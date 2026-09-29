@@ -38,9 +38,9 @@ from app.services.auth_service import DEMO_PROFILES
 
 
 def seed(db: SessionLocal = None) -> None:
+    import app.models  # noqa: F401
     from app.db.base import Base
     from app.db.session import engine
-    import app.models  # noqa: F401
 
     Base.metadata.create_all(bind=engine)
 

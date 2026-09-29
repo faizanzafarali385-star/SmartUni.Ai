@@ -36,9 +36,9 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
+import app.models  # noqa: F401
 from app.core.deps import get_db
 from app.db.base import Base
-import app.models  # noqa: F401
 from app.main import app
 from app.seed.seed_demo import seed
 
@@ -79,16 +79,21 @@ def run_smoke_test():
         student_data = login_res.json()
         student_token = student_data.get("accessToken") or student_data.get("access_token")
         student_headers = {"Authorization": f"Bearer {student_token}"}
-        print(f" [OK] Authenticated as {student_data['user']['name']} ({student_data['user']['email']})")
+        print(
+            f" [OK] Authenticated as {student_data['user']['name']} ({student_data['user']['email']})"
+        )
 
         dash_res = client.get("/api/v1/students/me", headers=student_headers)
         assert dash_res.status_code == 200, f"Dashboard fetch failed: {dash_res.text}"
         dash = dash_res.json()
-        roll_no = dash.get("profile", {}).get("rollNumber") or student_data["user"].get("rollNumber", "N/A")
-        overall_pct = dash["attendance"].get("overallPercentage") or dash["attendance"].get("overallAttendancePercent", "N/A")
+        roll_no = dash.get("profile", {}).get("rollNumber") or student_data["user"].get(
+            "rollNumber", "N/A"
+        )
+        overall_pct = dash["attendance"].get("overallPercentage") or dash["attendance"].get(
+            "overallAttendancePercent", "N/A"
+        )
         print(
-            f" [OK] Student Dashboard loaded: Roll No {roll_no}, "
-            f"Overall Attendance: {overall_pct}%"
+            f" [OK] Student Dashboard loaded: Roll No {roll_no}, Overall Attendance: {overall_pct}%"
         )
 
         # ── Step 2: CampusAI Tool Calling ─────────────────────────────────────
@@ -101,7 +106,7 @@ def run_smoke_test():
         assert ai_res.status_code == 200, f"AI chat failed: {ai_res.text}"
         ai_reply = ai_res.json()
         print(f" [OK] CampusAI responded (Model: {ai_reply.get('modelUsed', 'heuristic')}):")
-        safe_reply = ai_reply['reply'][:90].encode('ascii', errors='replace').decode('ascii')
+        safe_reply = ai_reply["reply"][:90].encode("ascii", errors="replace").decode("ascii")
         print(f'     "{safe_reply}..."')
 
         # ── Step 3: Fee Invoices & Payment ────────────────────────────────────
@@ -110,8 +115,12 @@ def run_smoke_test():
         assert invoices_res.status_code == 200
         invoices = invoices_res.json()
         assert len(invoices) > 0, "No fee invoices found"
-        pending_inv = next((inv for inv in invoices if inv["status"] in ("pending", "partial")), invoices[0])
-        print(f" [OK] Found Invoice: {pending_inv['invoiceNumber']} (Total: Rs.{pending_inv['totalAmount']}, Outstanding: Rs.{pending_inv['outstandingAmount']})")
+        pending_inv = next(
+            (inv for inv in invoices if inv["status"] in ("pending", "partial")), invoices[0]
+        )
+        print(
+            f" [OK] Found Invoice: {pending_inv['invoiceNumber']} (Total: Rs.{pending_inv['totalAmount']}, Outstanding: Rs.{pending_inv['outstandingAmount']})"
+        )
 
         # Step 1: Initiate checkout order for partial amount
         initiate_res = client.post(
@@ -121,7 +130,9 @@ def run_smoke_test():
         )
         assert initiate_res.status_code == 200, f"Payment initiation failed: {initiate_res.text}"
         checkout = initiate_res.json()
-        print(f" [OK] Payment checkout created: Order {checkout['orderId']} (Amount in paise: {checkout['amount']})")
+        print(
+            f" [OK] Payment checkout created: Order {checkout['orderId']} (Amount in paise: {checkout['amount']})"
+        )
 
         # Step 2: Verify payment with mock signature
         verify_res = client.post(
@@ -161,14 +172,18 @@ def run_smoke_test():
         assert ticket_res.status_code in (200, 201), f"Ticket creation failed: {ticket_res.text}"
         ticket = ticket_res.json()
         print(f" [OK] Ticket created: {ticket['ticketNumber']}")
-        print(f"     Category: {ticket['category']} | Assigned: {ticket['assignedDepartment']} | Status: {ticket['status']}")
+        print(
+            f"     Category: {ticket['category']} | Assigned: {ticket['assignedDepartment']} | Status: {ticket['status']}"
+        )
 
         # ── Step 5: Bonafide Certificate & QR Verification ────────────────────
         print("\n--- Step 5: Bonafide Certificate & Public Verification ---")
         # Login as Admin
         admin_login = client.post("/api/v1/auth/dev-login", json={"role": "admin"})
         assert admin_login.status_code == 200
-        admin_token = admin_login.json().get("accessToken") or admin_login.json().get("access_token")
+        admin_token = admin_login.json().get("accessToken") or admin_login.json().get(
+            "access_token"
+        )
         admin_headers = {"Authorization": f"Bearer {admin_token}"}
 
         cert_req = client.post(
@@ -220,7 +235,9 @@ def run_smoke_test():
         )
         assert order_res.status_code == 201, f"Canteen order failed: {order_res.text}"
         order = order_res.json()
-        print(f" [OK] Canteen Order placed: {order['tokenNumber']} (QR: {order['qrCodeValue'][:20]}...)")
+        print(
+            f" [OK] Canteen Order placed: {order['tokenNumber']} (QR: {order['qrCodeValue'][:20]}...)"
+        )
 
         # Advance order to ready
         ready_res = client.patch(
@@ -276,7 +293,9 @@ def run_smoke_test():
         analytics_res = client.get("/api/v1/admin/analytics", headers=admin_headers)
         assert analytics_res.status_code == 200
         admin_dash = analytics_res.json()
-        print(f" [OK] Active Students: {admin_dash['kpis']['activeStudents']} | Canteen Orders: {admin_dash['kpis']['canteenDailyOrderCount']}")
+        print(
+            f" [OK] Active Students: {admin_dash['kpis']['activeStudents']} | Canteen Orders: {admin_dash['kpis']['canteenDailyOrderCount']}"
+        )
         print(f"     SLA Compliance: {admin_dash['kpis']['grievanceSlaCompliancePct']}%")
 
         audit_res = client.get("/api/v1/admin/audit-logs?limit=5", headers=admin_headers)
