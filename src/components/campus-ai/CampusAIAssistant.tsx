@@ -38,7 +38,14 @@ import {
   Award
 } from 'lucide-react';
 
-export type VoicePersona = 'cool_buddy' | 'cyber_ai' | 'wise_prof' | 'sparky' | 'comedic';
+import {
+  analyzeEmotion,
+  EmotionAnalysis,
+  mapEmotionToMovement,
+  isHinglish,
+} from '../../utils/emotionEngine';
+
+export type VoicePersona = 'campus_ai' | 'cool_buddy' | 'cyber_ai' | 'wise_prof' | 'sparky' | 'comedic';
 
 export interface VoicePersonaConfig {
   id: VoicePersona;
@@ -53,6 +60,17 @@ export interface VoicePersonaConfig {
 }
 
 export const VOICE_PERSONAS: VoicePersonaConfig[] = [
+  {
+    id: 'campus_ai',
+    name: 'CampusAI (Cute & Witty)',
+    icon: '✨',
+    badge: 'CampusAI Companion',
+    tagline: 'Cute but mature voice with warm delivery, clear pronunciation & contextual wit!',
+    rate: 1.0,
+    pitch: 1.15,
+    soundType: 'chirp',
+    greetingSnippet: 'Hey Faizan! CampusAI active. Cute, witty, and ready with sharp campus insights!',
+  },
   {
     id: 'cool_buddy',
     name: 'Cool Swagger Buddy',
@@ -136,19 +154,41 @@ export const CampusAIAssistant: React.FC = () => {
   const [isThinking, setIsThinking] = useState(false);
   const [avatarState, setAvatarState] = useState<'idle' | 'listening' | 'thinking' | 'speaking' | 'success' | 'alert'>('idle');
   const [voiceEnabled, setVoiceEnabled] = useState(true);
-  const [voicePersona, setVoicePersona] = useState<VoicePersona>('cool_buddy');
+  const [voicePersona, setVoicePersona] = useState<VoicePersona>('campus_ai');
   const [sfxEnabled, setSfxEnabled] = useState(true);
   const [restStyle, setRestStyle] = useState<'alive' | 'chill' | 'zen'>('alive');
   const [speechVolume, setSpeechVolume] = useState(0);
   const [currentMovement, setCurrentMovement] = useState<RobotMovement>('auto');
   const [movementTab, setMovementTab] = useState<'all' | 'cool_funny' | 'work' | 'emotions' | 'status'>('all');
   const [activeEmotionMood, setActiveEmotionMood] = useState<string>('🤖 Rest Stance (Ready for Question)');
-  const [selectedVoiceSpeed, setSelectedVoiceSpeed] = useState<number>(1.05);
+  const [selectedVoiceSpeed, setSelectedVoiceSpeed] = useState<number>(1.0);
   const [copiedMsgId, setCopiedMsgId] = useState<string | null>(null);
   const [promptCategory, setPromptCategory] = useState<'all' | 'academics' | 'exams' | 'fees' | 'campus' | 'concepts'>('all');
   const [isStudioOpen, setIsStudioOpen] = useState(false);
   const [wearSunglasses, setWearSunglasses] = useState(false);
   const [wearHeadphones, setWearHeadphones] = useState(true);
+
+  // Contextual Personality & Emotion Engine State
+  const [isDebugMode, setIsDebugMode] = useState(false);
+  const [lipSyncViseme, setLipSyncViseme] = useState<'idle' | 'viseme_a' | 'viseme_e' | 'viseme_o' | 'speaking'>('idle');
+  const [currentEmotionAnalysis, setCurrentEmotionAnalysis] = useState<EmotionAnalysis>({
+    emotion: 'idle',
+    voice_style: 'warm_helpful',
+    expression: 'neutral',
+    gesture: 'none',
+    intensity: 0.35,
+    speaking_rate: 1.0,
+    pitch: 1.15,
+    pause_before: 0,
+    pause_after: 0,
+    isSarcastic: false,
+    sarcasmAllowed: true,
+    contextType: 'general',
+    hinglishDetected: false,
+    sequence: ['rest'],
+    moodLabel: '🤖 Rest Stance (Ready for Question)',
+    explanation: 'Rest posture with subtle breathing and natural gaze.',
+  });
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<any>(null);
@@ -630,8 +670,13 @@ export const CampusAIAssistant: React.FC = () => {
     };
   };
 
-  // Text-To-Speech with lip-sync synchronization & choreographed explaining movements + REAL AUDIBLE SFX
-  const speakText = (text: string, forceMovement?: RobotMovement, movementSequence?: RobotMovement[]) => {
+  // Text-To-Speech with lip-sync synchronization, comedic/dramatic pauses & choreographed explaining movements
+  const speakText = (
+    text: string,
+    forceMovement?: RobotMovement,
+    movementSequence?: RobotMovement[],
+    analysis?: EmotionAnalysis
+  ) => {
     if (!voiceEnabled || !window.speechSynthesis) return;
 
     window.speechSynthesis.cancel();
@@ -697,28 +742,62 @@ export const CampusAIAssistant: React.FC = () => {
 
     const currentPersona = VOICE_PERSONAS.find((p) => p.id === voicePersona) || VOICE_PERSONAS[0];
     const utterance = new SpeechSynthesisUtterance(cleanText);
-    utterance.rate = currentPersona.rate * selectedVoiceSpeed;
-    utterance.pitch = currentPersona.pitch;
+
+    // Voice personality calculation:
+    // Slightly elevated pitch (1.14 - 1.18), warm tone, clear pronunciation, medium speaking speed, natural pauses
+    // Sarcastic delivery relies heavily on timing & emphasis (pause_before + lower rate 0.92)
+    const baseRate = analysis ? analysis.speaking_rate : currentPersona.rate;
+    const basePitch = analysis ? analysis.pitch : currentPersona.pitch;
+
+    utterance.rate = baseRate * selectedVoiceSpeed;
+    utterance.pitch = basePitch;
 
     const voices = window.speechSynthesis.getVoices();
-    const naturalVoice = voices.find(
-      (v) =>
-        v.lang.startsWith('en') &&
-        (v.name.includes('Natural') ||
-          v.name.includes('Google') ||
-          v.name.includes('Samantha') ||
-          v.name.includes('Jenny') ||
-          v.name.includes('Karen') ||
-          v.name.includes('Victoria'))
-    );
-    if (naturalVoice) utterance.voice = naturalVoice;
+    // For Hinglish or Hindi speech, check if speech engine has Indian English or Hindi voice
+    if (analysis?.hinglishDetected) {
+      const indianVoice = voices.find(
+        (v) => (v.lang.includes('IN') || v.lang.includes('hi') || v.name.includes('India')) && !v.name.includes('child')
+      );
+      if (indianVoice) {
+        utterance.voice = indianVoice;
+      } else {
+        const naturalVoice = voices.find(
+          (v) =>
+            v.lang.startsWith('en') &&
+            (v.name.includes('Natural') ||
+              v.name.includes('Google') ||
+              v.name.includes('Samantha') ||
+              v.name.includes('Jenny') ||
+              v.name.includes('Karen') ||
+              v.name.includes('Victoria'))
+        );
+        if (naturalVoice) utterance.voice = naturalVoice;
+      }
+    } else {
+      const naturalVoice = voices.find(
+        (v) =>
+          v.lang.startsWith('en') &&
+          (v.name.includes('Natural') ||
+            v.name.includes('Google') ||
+            v.name.includes('Samantha') ||
+            v.name.includes('Jenny') ||
+            v.name.includes('Karen') ||
+            v.name.includes('Victoria'))
+      );
+      if (naturalVoice) utterance.voice = naturalVoice;
+    }
 
     utterance.onstart = () => {
       setAvatarState('speaking');
 
-      // Lip-sync simulation
+      // Lip-sync simulation with viseme cycling
+      const visemes: ('viseme_a' | 'viseme_e' | 'viseme_o')[] = ['viseme_a', 'viseme_e', 'viseme_o'];
+      let vIdx = 0;
       lipSyncIntervalRef.current = setInterval(() => {
-        setSpeechVolume(0.25 + Math.random() * 0.75);
+        const vol = 0.25 + Math.random() * 0.75;
+        setSpeechVolume(vol);
+        setLipSyncViseme(vol > 0.3 ? visemes[vIdx % visemes.length] : 'idle');
+        vIdx++;
       }, 100);
 
       // Movement Choreography during explaining:
@@ -757,6 +836,7 @@ export const CampusAIAssistant: React.FC = () => {
       if (lipSyncIntervalRef.current) clearInterval(lipSyncIntervalRef.current);
       setAvatarState('idle');
       setSpeechVolume(0);
+      setLipSyncViseme('idle');
 
       // Trigger punchline rimshot right as the joke punchline completes!
       if (hasBadumTss && sfxEnabled) {
@@ -765,7 +845,7 @@ export const CampusAIAssistant: React.FC = () => {
         setActiveEmotionMood('🥁 Ba-Dum-Tss! Deal With It!');
       }
 
-      // Return gently to resting stance after speech ends (sunglasses slide off)
+      // Return gently to resting stance after speech ends
       setTimeout(() => {
         setCurrentMovement('rest');
         setActiveEmotionMood('🤖 Rest Stance (Ready for Question)');
@@ -775,7 +855,15 @@ export const CampusAIAssistant: React.FC = () => {
     utterance.onend = stopSpeech;
     utterance.onerror = stopSpeech;
 
-    window.speechSynthesis.speak(utterance);
+    // Expressive comedic/dramatic pause timing
+    const pauseMs = (analysis?.pause_before || 0) * 1000;
+    if (pauseMs > 0) {
+      setTimeout(() => {
+        window.speechSynthesis.speak(utterance);
+      }, pauseMs);
+    } else {
+      window.speechSynthesis.speak(utterance);
+    }
   };
 
   const handleSend = async (textToSend?: string) => {
@@ -818,7 +906,8 @@ export const CampusAIAssistant: React.FC = () => {
 
       const data = await res.json();
       const replyText = data.reply || "I've checked your campus records.";
-      const fullEmotion = detectEmotionForQuestion(query, replyText);
+      const analysis = analyzeEmotion(query, replyText);
+      setCurrentEmotionAnalysis(analysis);
       const followUps = getFollowUpsForMessage(query, replyText);
 
       const botMsg: ChatMessage = {
@@ -828,21 +917,22 @@ export const CampusAIAssistant: React.FC = () => {
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         toolCall: data.toolCall,
         actionExecuted: data.actionExecuted,
-        emotionBadge: fullEmotion.mood,
+        emotionBadge: analysis.moodLabel,
         suggestedFollowUps: followUps,
       };
 
       setMessages((prev) => [...prev, botMsg]);
       setIsThinking(false);
 
-      setActiveEmotionMood(`🎭 Emotion: ${fullEmotion.mood}`);
-      speakText(replyText, undefined, fullEmotion.sequence);
+      setActiveEmotionMood(`🎭 Emotion: ${analysis.moodLabel}`);
+      speakText(replyText, undefined, analysis.sequence, analysis);
     } catch (err) {
       console.error(err);
       setIsThinking(false);
       setAvatarState('idle');
       const fallbackReply = 'I retrieved your campus data. All services are connected and ready.';
-      const fullEmotion = detectEmotionForQuestion(query, fallbackReply);
+      const analysis = analyzeEmotion(query, fallbackReply);
+      setCurrentEmotionAnalysis(analysis);
       const followUps = getFollowUpsForMessage(query, fallbackReply);
       setMessages((prev) => [
         ...prev,
@@ -851,12 +941,12 @@ export const CampusAIAssistant: React.FC = () => {
           sender: 'assistant',
           text: fallbackReply,
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          emotionBadge: fullEmotion.mood,
+          emotionBadge: analysis.moodLabel,
           suggestedFollowUps: followUps,
         },
       ]);
-      setActiveEmotionMood(`🎭 Emotion: ${fullEmotion.mood}`);
-      speakText(fallbackReply, undefined, fullEmotion.sequence);
+      setActiveEmotionMood(`🎭 Emotion: ${analysis.moodLabel}`);
+      speakText(fallbackReply, undefined, analysis.sequence, analysis);
     }
   };
 
@@ -868,24 +958,27 @@ export const CampusAIAssistant: React.FC = () => {
   }
 
   const QUICK_PROMPTS: QuickPromptItem[] = [
+    { category: 'fun', label: '😏 Sarcasm: Forgot Password', prompt: 'I forgot my password again.', icon: '🔑' },
+    { category: 'fun', label: '🌟 Sarcasm: Got 95% Marks', prompt: 'I got 95%!', icon: '🏆' },
+    { category: 'academics', label: '📊 Real Attendance (No Sarcasm)', prompt: 'What is my attendance?', icon: '📋' },
+    { category: 'campus', label: '📜 Apply Certificate (Workflow)', prompt: 'I need a certificate.', icon: '📑' },
+    { category: 'academics', label: '🇮🇳 Hinglish: Mera Attendance', prompt: 'Mera attendance kitna hai bhai?', icon: '🇮🇳' },
+    { category: 'campus', label: '🇮🇳 Hinglish: Certificate Help', prompt: 'Bhai certificate kaise apply karu?', icon: '🇮🇳' },
+    { category: 'academics', label: 'BCA AI-ML (Geeks of Gurukul)', prompt: 'Tell me about BCA AI-ML program overview, eligibility, and curriculum', icon: '🤖' },
+    { category: 'academics', label: 'BCA Cyber Security Details', prompt: 'Tell me about BCA Cyber Security, career outcomes, and subjects', icon: '🛡️' },
+    { category: 'academics', label: 'BCA IT Program Overview', prompt: 'Tell me about BCA Information Technology eligibility and semester curriculum', icon: '💻' },
+    { category: 'fees', label: 'University Fees Structure 2026-27', prompt: 'What are the official university fees for 2026-27 across programmes?', icon: '💳' },
+    { category: 'academics', label: 'FSIT Certificate Courses', prompt: 'What certificate courses are available in School of FSIT?', icon: '📜' },
     { category: 'fun', label: 'Ba-Dum-Tss! Joke & Rimshot', prompt: 'Tell me a funny campus or programming joke with a punchy Ba-dum-tss!', icon: '🥁' },
     { category: 'fun', label: 'Cry Over 71.9% CS604', prompt: 'Cry with me about having only 71.9% attendance in Software Engineering!', icon: '😭' },
     { category: 'fun', label: 'Angry Steam Meltdown', prompt: 'Show me your angriest robot tantrum with steam flying everywhere!', icon: '😤' },
-    { category: 'fun', label: 'Tell a Funny Joke', prompt: 'Tell me a funny campus or programming joke that will make me laugh!', icon: '😆' },
-    { category: 'fun', label: 'Cool Swagger Shades', prompt: 'Drop your sunglasses and show me your coolest swagger robot move!', icon: '😎' },
-    { category: 'fun', label: 'Drop DJ Beats', prompt: 'Put on your DJ headphones and drop some high-energy campus beats!', icon: '🎧' },
-    { category: 'fun', label: 'Popcorn Movie Mode', prompt: 'Grab your 3D glasses and popcorn, let us watch semester highlights!', icon: '🍿' },
-    { category: 'fun', label: 'Gym Motivation Flex', prompt: 'Flex those robotic muscles and motivate me to pump up my academic grades!', icon: '💪' },
     { category: 'academics', label: 'Attendance & Detention Risk', prompt: 'What is my current attendance status and am I at risk of detention?', icon: '📊' },
     { category: 'academics', label: "Today's Class Timetable", prompt: 'What classes and lab sessions do I have today?', icon: '🕒' },
     { category: 'exams', label: 'Upcoming Examination Schedule', prompt: 'When is my next examination and where is my seat hall?', icon: '📝' },
-    { category: 'exams', label: 'CS601 Study Strategy', prompt: 'Give me a study plan and key topics for Distributed Systems CS601', icon: '🎯' },
     { category: 'fees', label: 'Check Pending Fees', prompt: 'What are my pending fee dues and when is the payment deadline?', icon: '💰' },
     { category: 'campus', label: 'Track Campus Bus #4', prompt: 'Where is campus bus route #4 right now and what is the ETA?', icon: '🚌' },
     { category: 'campus', label: 'Report Hostel Wi-Fi Issue', prompt: 'Create a helpdesk ticket for hostel Block B Wi-Fi disconnect issue', icon: '🛠️' },
-    { category: 'campus', label: 'Apply Bonafide Certificate', prompt: 'I want to request a Bonafide Certificate for state scholarship', icon: '📜' },
-    { category: 'concepts', label: 'Explain Machine Learning', prompt: 'Can you explain the core concepts of Machine Learning in our CS603 syllabus?', icon: '🤖' },
-    { category: 'concepts', label: 'Distributed Systems vs Cloud', prompt: 'What is the relationship between Distributed Systems and Cloud Computing?', icon: '☁️' },
+    { category: 'concepts', label: 'Explain Machine Learning', prompt: 'Can you explain the core concepts of Machine Learning in our CS603 syllabus?', icon: '🧠' },
   ];
 
   interface RobotMovementItem {
@@ -1380,6 +1473,20 @@ export const CampusAIAssistant: React.FC = () => {
               <span className="hidden sm:inline text-[11px]">Rest</span>
             </button>
 
+            {/* Debug Mode (Personality & Emotion Inspector) */}
+            <button
+              onClick={() => setIsDebugMode(!isDebugMode)}
+              className={`p-2 rounded-xl border transition-all text-xs flex items-center gap-1.5 font-bold ${
+                isDebugMode
+                  ? 'bg-purple-500/20 border-purple-500/50 text-purple-600 dark:text-purple-300 ring-2 ring-purple-400/40 shadow-sm'
+                  : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-800 border-slate-200/80 dark:border-slate-700/60 text-slate-600 dark:text-slate-300'
+              }`}
+              title="Toggle Live Personality & Emotion Inspector (Debug Mode)"
+            >
+              <span>🛠️</span>
+              <span className="hidden sm:inline text-[11px]">Debug Mode</span>
+            </button>
+
             {/* Voice Mute Toggle */}
             <button
               onClick={() => setVoiceEnabled(!voiceEnabled)}
@@ -1405,6 +1512,195 @@ export const CampusAIAssistant: React.FC = () => {
             wearHeadphones={wearHeadphones}
             onMovementChange={(m) => setCurrentMovement(m)}
           />
+
+          {/* Live Debug Mode HUD Overlay: Shows Emotion, Voice Style, Expression, Gesture, Lip-Sync State, Speaking State */}
+          {isDebugMode && (
+            <div className="absolute inset-x-2 bottom-2 top-14 bg-slate-950/92 backdrop-blur-xl border border-purple-500/50 rounded-2xl p-3.5 text-xs text-slate-100 shadow-2xl z-30 flex flex-col justify-between overflow-y-auto">
+              <div>
+                {/* HUD Header */}
+                <div className="flex items-center justify-between border-b border-purple-500/30 pb-2 mb-3">
+                  <div className="flex items-center gap-2">
+                    <span className="w-2.5 h-2.5 rounded-full bg-purple-400 animate-pulse" />
+                    <h4 className="font-mono font-bold text-purple-300 text-xs tracking-wide">
+                      CampusAI Personality & Emotion Inspector (Debug HUD)
+                    </h4>
+                  </div>
+                  <button
+                    onClick={() => setIsDebugMode(false)}
+                    className="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-slate-200 transition-colors"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                {/* 6 Required Core Telemetry Fields */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-3 font-mono">
+                  {/* 1. Emotion */}
+                  <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5">
+                    <div className="text-[10px] text-slate-400 uppercase tracking-wider mb-1">Emotion</div>
+                    <div className="flex items-center gap-1.5 font-bold text-amber-300">
+                      <span>{currentEmotionAnalysis.emotion === 'playful_sarcasm' ? '😏' : currentEmotionAnalysis.emotion === 'concerned' ? '💙' : currentEmotionAnalysis.emotion === 'happy' ? '😊' : '🤖'}</span>
+                      <span className="capitalize">{currentEmotionAnalysis.emotion}</span>
+                    </div>
+                  </div>
+
+                  {/* 2. Voice Style */}
+                  <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5">
+                    <div className="text-[10px] text-slate-400 uppercase tracking-wider mb-1">Voice Style</div>
+                    <div className="font-bold text-sky-300 capitalize truncate">
+                      {currentEmotionAnalysis.voice_style}
+                    </div>
+                  </div>
+
+                  {/* 3. Expression */}
+                  <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5">
+                    <div className="text-[10px] text-slate-400 uppercase tracking-wider mb-1">Expression</div>
+                    <div className="font-bold text-emerald-300 capitalize">
+                      {currentEmotionAnalysis.expression}
+                    </div>
+                  </div>
+
+                  {/* 4. Gesture */}
+                  <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5">
+                    <div className="text-[10px] text-slate-400 uppercase tracking-wider mb-1">Gesture</div>
+                    <div className="font-bold text-violet-300 capitalize">
+                      {currentEmotionAnalysis.gesture}
+                    </div>
+                  </div>
+
+                  {/* 5. Lip-Sync State */}
+                  <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5">
+                    <div className="text-[10px] text-slate-400 uppercase tracking-wider mb-1">Lip-Sync State</div>
+                    <div className="flex items-center gap-1 font-bold text-pink-300">
+                      {avatarState === 'speaking' ? (
+                        <>
+                          <span className="w-2 h-2 rounded-full bg-pink-400 animate-ping" />
+                          <span>Active ({(speechVolume * 100).toFixed(0)}% • {lipSyncViseme})</span>
+                        </>
+                      ) : (
+                        <span className="text-slate-400 font-normal">Idle (0%)</span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* 6. Speaking State */}
+                  <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5">
+                    <div className="text-[10px] text-slate-400 uppercase tracking-wider mb-1">Speaking State</div>
+                    <div className="flex items-center gap-1 font-bold text-cyan-300 capitalize">
+                      <span
+                        className={`w-2 h-2 rounded-full ${
+                          avatarState === 'speaking'
+                            ? 'bg-sky-400 animate-pulse'
+                            : avatarState === 'thinking'
+                            ? 'bg-amber-400 animate-ping'
+                            : avatarState === 'listening'
+                            ? 'bg-rose-400 animate-ping'
+                            : 'bg-slate-500'
+                        }`}
+                      />
+                      <span>{avatarState}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Real-time Parameters & Safety Gauges */}
+                <div className="bg-slate-900/70 border border-slate-800 rounded-xl p-2.5 mb-3 font-mono space-y-2">
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="text-slate-400">Intensity:</span>
+                    <div className="flex items-center gap-2 w-36">
+                      <div className="flex-1 bg-slate-800 rounded-full h-2 overflow-hidden">
+                        <div
+                          className="bg-gradient-to-r from-purple-500 to-pink-500 h-full rounded-full transition-all duration-300"
+                          style={{ width: `${currentEmotionAnalysis.intensity * 100}%` }}
+                        />
+                      </div>
+                      <span className="text-purple-300 font-bold">{(currentEmotionAnalysis.intensity * 100).toFixed(0)}%</span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="text-slate-400">Timing & Delivery:</span>
+                    <span className="text-slate-300">
+                      Pause Pre: <span className="text-amber-300 font-bold">{currentEmotionAnalysis.pause_before}s</span> | Rate: <span className="text-sky-300 font-bold">{currentEmotionAnalysis.speaking_rate}x</span> | Pitch: <span className="text-pink-300 font-bold">{currentEmotionAnalysis.pitch}x</span>
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="text-slate-400">Sarcasm Safety Guard:</span>
+                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                      currentEmotionAnalysis.isSarcastic
+                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                        : currentEmotionAnalysis.sarcasmAllowed
+                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                        : 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
+                    }`}>
+                      {currentEmotionAnalysis.isSarcastic
+                        ? 'Active (Playful Sarcasm)'
+                        : currentEmotionAnalysis.sarcasmAllowed
+                        ? 'Standby (Safe Context)'
+                        : 'Suppressed (Serious/Academic Context)'}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="text-slate-400">Hinglish Mode:</span>
+                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                      currentEmotionAnalysis.hinglishDetected
+                        ? 'bg-orange-500/20 text-orange-300 border border-orange-500/30'
+                        : 'bg-slate-800 text-slate-400'
+                    }`}>
+                      {currentEmotionAnalysis.hinglishDetected ? '🇮🇳 Hinglish Active' : 'English Standard'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Live Interactive Emotion Trigger Tests */}
+              <div className="border-t border-purple-500/20 pt-2.5">
+                <div className="text-[10px] font-mono text-purple-300 uppercase tracking-wider mb-1.5 font-bold">
+                  Quick Interactive Verification Tests:
+                </div>
+                <div className="grid grid-cols-2 gap-1.5 font-mono text-[10px]">
+                  <button
+                    onClick={() => handleSend('I forgot my password again.')}
+                    className="p-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-300 text-left transition-all"
+                  >
+                    😏 Password Forgot (Sarcasm)
+                  </button>
+                  <button
+                    onClick={() => handleSend('I got 95%!')}
+                    className="p-1.5 rounded-lg bg-yellow-500/10 hover:bg-yellow-500/20 border border-yellow-500/30 text-yellow-300 text-left transition-all"
+                  >
+                    🌟 95% Marks (Playful Tease)
+                  </button>
+                  <button
+                    onClick={() => handleSend('What is my attendance?')}
+                    className="p-1.5 rounded-lg bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/30 text-sky-300 text-left transition-all"
+                  >
+                    📊 Attendance (No Sarcasm)
+                  </button>
+                  <button
+                    onClick={() => handleSend('I need a certificate.')}
+                    className="p-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-left transition-all"
+                  >
+                    📜 Certificate (No Sarcasm)
+                  </button>
+                  <button
+                    onClick={() => handleSend('Mera attendance kitna hai bhai?')}
+                    className="p-1.5 rounded-lg bg-orange-500/10 hover:bg-orange-500/20 border border-orange-500/30 text-orange-300 text-left transition-all"
+                  >
+                    🇮🇳 Hinglish: Attendance Query
+                  </button>
+                  <button
+                    onClick={() => handleSend('I am worried about failing CS604 attendance')}
+                    className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 text-left transition-all"
+                  >
+                    💙 Concerned / Reassuring
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Distinct Animated State Indicator HUD (Idle -> Listening -> Thinking -> Speaking) */}
           <div className="absolute top-3 left-3 flex items-center gap-2 bg-slate-900/90 backdrop-blur-md px-3 py-1.5 rounded-xl border border-slate-700/70 shadow-lg z-10 max-w-[70%]">

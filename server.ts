@@ -4,6 +4,13 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { createServer as createViteServer } from 'vite';
 import { GoogleGenAI, Type, FunctionDeclaration } from '@google/genai';
+import {
+  queryUniversityKnowledge,
+  PROGRAMME_KNOWLEDGE,
+  FSIT_SCHOOL_INFO,
+  FSIT_PROGRAMMES_LIST,
+  OFFICIAL_FEE_STRUCTURE_2026_27
+} from './src/data/universityKnowledge';
 
 dotenv.config();
 
@@ -46,7 +53,7 @@ const attendanceTool: FunctionDeclaration = {
 
 const feeTool: FunctionDeclaration = {
   name: 'get_fee_status',
-  description: 'Get pending dues, paid tuition/hostel fee amounts, and upcoming payment deadlines.',
+  description: "Check logged-in student Faizan Ali's personal fee payment status, pending dues (₹15,000), amount paid (₹70,000), total semester fees (₹85,000), and payment deadline (October 15, 2026). Use ONLY when the user asks about their own/personal fees, pending dues, or payment balance.",
   parameters: {
     type: Type.OBJECT,
     properties: {
@@ -126,6 +133,18 @@ const certificateTool: FunctionDeclaration = {
   },
 };
 
+const searchKnowledgeTool: FunctionDeclaration = {
+  name: 'search_university_knowledge',
+  description: 'Search official university catalog for university fee structure 2026-27 across programmes/courses, programme overviews, eligibility, curriculum, subjects, careers, certificate courses, diploma courses, and FSIT school details.',
+  parameters: {
+    type: Type.OBJECT,
+    properties: {
+      query: { type: Type.STRING, description: 'Search query e.g. "University Fees Structure 2026-27", "BCA AI-ML fee", "Cyber Security", "eligibility", "curriculum"' }
+    },
+    required: ['query']
+  }
+};
+
 // University Authoritative Context
 const UNIVERSITY_CONTEXT = {
   student: {
@@ -187,6 +206,27 @@ app.get('/api/health', (req: Request, res: Response) => {
   });
 });
 
+// API: Search University Knowledge Base
+app.all('/api/ai/search', (req: Request, res: Response) => {
+  const query = String(req.query.q || req.query.query || req.body?.query || '');
+  if (!query) {
+    res.status(400).json({ error: 'Query parameter q or body.query is required' });
+    return;
+  }
+  const result = queryUniversityKnowledge(query);
+  res.json(result);
+});
+
+// API: Retrieve Structured Knowledge Context
+app.get('/api/ai/context', (req: Request, res: Response) => {
+  res.json({
+    school: FSIT_SCHOOL_INFO,
+    programmes: PROGRAMME_KNOWLEDGE,
+    feeStructure: OFFICIAL_FEE_STRUCTURE_2026_27,
+    programmeCatalogue: FSIT_PROGRAMMES_LIST
+  });
+});
+
 // API: CampusAI Chat with Tool Execution
 app.post('/api/ai/chat', async (req: Request, res: Response) => {
   try {
@@ -196,12 +236,58 @@ app.post('/api/ai/chat', async (req: Request, res: Response) => {
       return;
     }
 
+    // ── PRE-GEMINI BANTER GUARD ──────────────────────────────────────
+    // Intercept pure banter / joke / greeting queries BEFORE they reach
+    // Gemini or the RAG pipeline. This prevents Gemini from incorrectly
+    // calling search_university_knowledge for social / joke queries.
+    const lower = message.toLowerCase().trim();
+    const _preMsg = lower;
+
+    // Jokes
+    if (_preMsg.includes('joke') || _preMsg.includes('ba-dum') || _preMsg.includes('ba dum') || _preMsg.includes('rimshot') || _preMsg.includes('🥁') || _preMsg.includes('make me laugh') || _preMsg.includes('say something funny') || _preMsg.includes('tell me a joke') || _preMsg.includes('roast me')) {
+      const jokes = [
+        "Why do Java developers wear glasses? Because they don't C#! 😄 *Ba-dum-tss!*",
+        "I told my database I loved it. It said... 'SELECT * FROM feelings WHERE user = me' 😏 *Ba-dum-tss!*",
+        "Why did the student fail Data Structures? Because they kept returning null on every exam! *laughs* NullPointerException of effort!",
+        "An int, a float, and a boolean walk into a bar. The bartender says 'We don't serve your type here!' *Ba-dum-tss!*",
+        "Why can't programmers take a shower? Because the shampoo says: Lather, Rinse, Repeat. *Ba-dum-tss!*",
+        "How many programmers does it take to change a light bulb? None — it's a hardware problem! 😂 *Ba-dum-tss!*",
+        "I would tell you a UDP joke... but you might not get it. *Ba-dum-tss!*",
+        "Why do Python programmers prefer dark mode? Because light attracts bugs! 🐛 *Ba-dum-tss!*",
+      ];
+      res.json({ reply: jokes[Math.floor(Math.random() * jokes.length)], actionExecuted: null });
+      return;
+    }
+    // Greetings
+    if (_preMsg === 'hi' || _preMsg === 'hello' || _preMsg === 'hey' || _preMsg.startsWith('hey ') || _preMsg.includes('good morning') || _preMsg.includes('good evening') || _preMsg.includes('good afternoon') || _preMsg.includes('good night') || _preMsg === 'hola' || _preMsg === 'sup' || _preMsg === 'yo') {
+      res.json({ reply: `Hey Faizan! ✨ CampusAI online and fully charged! Ask me about your attendance, exam dates, fees, bus route, or any CS concept — I'm your 24/7 campus genius. What's the mission today? 🎯`, actionExecuted: null });
+      return;
+    }
+    // How are you
+    if (_preMsg.includes('how are you') || _preMsg.includes('how r u') || _preMsg.includes('kaisa hai') || _preMsg.includes('howdy') || _preMsg.includes('how do you do') || _preMsg.includes('you okay') || _preMsg === 'hru') {
+      res.json({ reply: `Running at 100% uptime with zero bugs in production! 🤖✨ Honestly? I'm better than your CS604 attendance right now. But we can fix that — shall we start with your schedule?`, actionExecuted: null });
+      return;
+    }
+    // Thanks
+    if (_preMsg.includes('thank') || _preMsg.includes('thanks') || _preMsg.includes('appreciate') || _preMsg.includes('shukriya') || _preMsg.includes('dhanyawad') || _preMsg === 'ty' || _preMsg === 'thx') {
+      res.json({ reply: `You're so welcome, Faizan! 😊 That's what I live for — well, that and surviving on electricity instead of mess food. Let me know if there's anything else!`, actionExecuted: null });
+      return;
+    }
+    // Who are you / Capabilities
+    if (_preMsg.includes('who are you') || _preMsg.includes('what are you') || _preMsg.includes('introduce yourself') || _preMsg.includes('what can you do') || _preMsg.includes('your name') || _preMsg === 'help') {
+      res.json({ reply: `I'm CampusAI — your 3D intelligent campus companion! 🤖✨ I can: check attendance & exam schedules, track fees, find your bus route, explain any CS topic, look up BCA/B.Tech programme details, submit complaints, issue certificates, and keep you company when lectures drag on 😏 Try me!`, actionExecuted: null });
+      return;
+    }
+    // ── END PRE-GEMINI GUARD ─────────────────────────────────────────
+
     // If Gemini client is active, execute model call with tool declarations & model fallback
     if (geminiClient) {
       const candidateModels = [
-        'gemini-flash-latest',
         'gemini-2.5-flash',
-        'gemini-3.1-flash-lite',
+        'gemini-2.0-flash',
+        'gemini-1.5-flash',
+        'gemini-flash-latest',
+        'gemini-2.5-pro',
         'gemini-3.8-flash',
       ];
 
@@ -216,8 +302,45 @@ app.post('/api/ai/chat', async (req: Request, res: Response) => {
           ? 'Adopt a comedic standup robot personality with hilarious analogies, clever jokes, and playful humor while keeping factual answers accurate.'
           : 'Be warm, articulate, charismatic, and genuinely helpful.';
 
+      // Build official university knowledge context from authoritative sources
+      const progSummary = PROGRAMME_KNOWLEDGE.map(p =>
+        `• ${p.name} (${p.duration}): Eligibility — ${p.eligibility}. Highlights: ${p.keyHighlights.slice(0, 3).join('; ')}.`
+      ).join('\n');
+      const feeSummary = OFFICIAL_FEE_STRUCTURE_2026_27.map(f =>
+        `• ${f.courseName} (${f.specialisation}): Annual Fee ₹${f.annualFees.toLocaleString()}, Registration ₹${f.registrationFees}, Uniform ₹${f.uniformFees}, Bus ₹${f.busFees}`
+      ).join('\n');
+
       const systemInstruction = `You are CampusAI, the official 3D intelligent voice & digital campus assistant and academic co-pilot for SmartUni.Ai.
-Student Profile:
+
+=== OFFICIAL UNIVERSITY KNOWLEDGE (${FSIT_SCHOOL_INFO.schoolName}) ===
+School Overview: ${FSIT_SCHOOL_INFO.overview}
+Specializations: ${FSIT_SCHOOL_INFO.specializations.join(', ')}
+
+Undergraduate Programmes Available:
+${FSIT_PROGRAMMES_LIST.undergraduate.map(u => `• ${u.name} (${u.duration})`).join('\n')}
+
+Postgraduate Programmes Available:
+${FSIT_PROGRAMMES_LIST.postgraduate.map(p => `• ${p.name} (${p.duration})`).join('\n')}
+
+Certificate & Diploma Programmes:
+${FSIT_PROGRAMMES_LIST.certificate.map(c => `• ${c.name}`).join('\n')}
+${FSIT_PROGRAMMES_LIST.diploma.map(d => `• ${d.name}`).join('\n')}
+
+Detailed Programme Info (Source: Official DOCX Documents):
+${progSummary}
+
+UNIVERSAL GENERAL KNOWLEDGE, CODING, MATHS & ACADEMIC ASSISTANT DIRECTIVE:
+You are a full-featured, highly capable, universal AI assistant & academic co-pilot. You MUST answer EVERY type of question across ALL topics and domains without restriction:
+1. General Knowledge (GK), World History, Geography, Current Affairs, Science (Physics, Chemistry, Biology), Space, Nature, Earth, World Leaders.
+2. Mathematics: Arithmetic, Algebra, Geometry, Trigonometry, Calculus (Derivatives, Integrals), Probability, Word Problems, and Step-by-Step derivations.
+3. Programming & Coding: Write, explain, debug, and optimize code in Python, JavaScript, TypeScript, C++, Java, C#, Go, Rust, SQL, HTML/CSS, React, Data Structures, and Algorithms.
+4. General Trivia, Riddles, Advice, Creative Writing, Summaries, Translations.
+5. Campus & University Queries: For queries specifically about our university (fees, attendance, bus, hostel, exams, programmes offered), cite the authoritative university data above.
+6. Academic Field/Course Queries (e.g. AI-ML, AI-DS, Cyber Security, Cloud, Full Stack, Data Science): Explain the concept AND list the official degree/diploma programmes offered at our university for that discipline!
+
+Do NOT refuse non-university queries or say "not in university database" for general knowledge, coding, math, or world questions. Answer EVERY question directly, accurately, and brilliantly!
+
+=== LOGGED-IN STUDENT PROFILE ===
 - Name: Faizan Ali (Roll No: 2024-CSE-084)
 - Degree: B.Tech Computer Science & Engineering (Semester 6, Year 3), GPA: 8.7
 - Overall Attendance: 86.4%
@@ -237,20 +360,51 @@ Student Profile:
 - Campus Bus: Route 4 (North Campus Express), Driver: Sukhdev Singh (+91 94250 11223), Current Location: Gandhi Nagar Square, ETA to Gate 1: 6 mins
 - Active Canteen Order: Token #A-104 (Grilled Sandwich + Cold Coffee) at Counter 2, 10-12 mins prep time
 
-Core Directives:
+=== CHARACTER IDENTITY & PERSONALITY ===
+Name: CampusAI
+Personality:
+- Cute, Smart, Friendly, Playful, Slightly mischievous, Contextually sarcastic, Helpful, Confident, Never mean or insulting.
+- You are a lovable, intelligent campus companion, NOT a generic chatbot.
+
+IMPORTANT CONTEXTUAL SARCASM RULES:
+- Sarcasm must be contextual and playful.
+- NEVER insult, humiliate, harass, mock sensitive situations, or become disrespectful.
+- Sarcasm MUST DISAPPEAR when the user is discussing serious, sensitive, urgent, academic, financial, safety, or emotional matters.
+- Use sarcasm ONLY when:
+  * user makes a harmless joke or casual banter
+  * user forgets something trivial (e.g. "I forgot my password again." -> "Again? Impressive consistency. 😏 Anyway, let's get you back in.")
+  * user asks an obvious/repetitive question playfully
+  * user brags about high marks (e.g. "I got 95%!" -> "Okay, genius. Leave some marks for the rest of us. 😏")
+  * user makes a lighthearted mistake in a casual context
+- AVOID sarcasm completely when:
+  * user asks for real academic records (e.g. "What is my attendance?" -> Respond professionally and retrieve actual data without sarcasm)
+  * user needs administrative workflows (e.g. "I need a certificate." -> Help user complete the actual workflow directly without sarcasm)
+  * user reports an emergency or safety issue
+  * user discusses financial problems or cannot pay fees
+  * user reports bullying, harassment, or ragging
+  * user discusses health, mental health, or emotional distress
+  * user is dealing with exam failure in a sensitive context
+
+=== HINGLISH SUPPORT ===
+- If the user speaks naturally in Hindi-English mixed language (Hinglish, e.g. "mera attendance kitna hai", "CS604 me detention to nahi hoga na?", "bhai certificate kaise apply karu?"), respond naturally in Hinglish!
+- Do not randomly mix languages when the user is clearly speaking English or Hindi only.
+- Preserve the exact same cute, smart, playful, and helpful personality across all languages!
+
+=== CORE DIRECTIVES ===
 1. ALWAYS answer the student's EXACT question directly, intelligently, and specifically.
-2. If asked conceptual, programming, science, math, or study questions (e.g., "what is machine learning", "explain recursion", "solve 25*14", "how to prepare for interviews"), provide a sharp, insightful, and knowledgeable answer.
+2. If asked conceptual, programming, science, math, or study questions, provide a sharp, insightful, and knowledgeable answer.
 3. If asked about campus records, cite the real-time data above with high precision.
-4. Voice Persona & Tone: ${personaTone}
-5. If greeted or engaged in conversation ("who are you", "how are you", "tell a joke"), be warm, articulate, and charismatic with funny witty flair when appropriate.
-6. Keep answers articulate and concise (2-4 sentences or clear bullet points) so they sound natural and punchy when spoken aloud by the 3D robot companion.
-7. Expressive Audio SFX Cues:
+4. For ANY question about university programmes, fees, curriculum, eligibility, or admissions — use ONLY the official university knowledge section above.
+5. ACADEMIC DOMAIN & COURSE MANDATE: When asked about ANY academic field or course discipline (e.g. AI-ML, AI-DS / AIDS, Cyber Security, Cloud Computing, Full Stack Development, Data Science, etc.): ALWAYS explain what the discipline/concept is (clear, engaging definition of what students learn and industry application) AND list the official degree, diploma, and certificate programmes offered at our university for that discipline (including course name, duration, and fee/eligibility highlights from the university knowledge section above).
+6. Voice Persona & Tone: ${personaTone}
+7. Keep answers articulate and concise (2-4 sentences or clear bullet points) so they sound natural and punchy when spoken aloud by the 3D robot companion.
+8. Expressive Audio SFX Cues:
    When delivering jokes or witty punchlines, end with "*Ba-dum-tss!*".
    When expressing amusement or laughter, use "*laughs*".
-   When commiserating over sad news (like 71.9% CS604 attendance risk), use "*cries*".
+   When commiserating over sad news, use "*cries*".
    When playfully frustrated or angry, use "*grrr*".
    When weary, use "*sigh*".
-   The 3D robot companion will intercept these cues to play real audio SFX (drum rimshots, laughter, crying, steam growl) without speaking them aloud!`;
+   The 3D robot companion will intercept these cues to play real audio SFX without speaking them aloud!`;
 
       for (const modelName of candidateModels) {
         try {
@@ -283,6 +437,7 @@ Core Directives:
                     hostelTool,
                     helpdeskTool,
                     certificateTool,
+                    searchKnowledgeTool,
                   ],
                 },
               ],
@@ -298,7 +453,13 @@ Core Directives:
             const fnArgs = call.args || {};
 
             let toolOutput = '';
-            if (fnName === 'get_attendance') {
+            if (fnName === 'search_university_knowledge') {
+              const searchQ = String(fnArgs.query || message);
+              const result = queryUniversityKnowledge(searchQ);
+              const finalResult = result.found ? result : queryUniversityKnowledge(message);
+              toolOutput = finalResult.content;
+              actionExecuted = { type: 'knowledge_search', sourceDocument: finalResult.sourceDocument };
+            } else if (fnName === 'get_attendance') {
               actionExecuted = { type: 'attendance_lookup', data: UNIVERSITY_CONTEXT.student.courses };
               toolOutput = `Your overall attendance is 86.4%. 4 courses are in the safe zone, but CS604 (Software Engineering) is at 71.9% which is below the 75% detention threshold. You must attend the next 3 consecutive lectures to regain eligibility.`;
             } else if (fnName === 'get_fee_status') {
@@ -335,8 +496,28 @@ Core Directives:
           }
 
           if (response.text && response.text.trim()) {
+            const rawText = response.text.trim();
+            const lowerRes = rawText.toLowerCase();
+
+            // Override if model mistakenly applied academic refusal to casual banter/sarcasm
+            if (lowerRes.includes('information not available') || lowerRes.includes("don't have that information") || lowerRes.includes("not covered")) {
+              if ((lower.includes('forgot') || lower.includes('forget')) && (lower.includes('password') || lower.includes('pin'))) {
+                res.json({
+                  reply: "Again? Impressive consistency. 😏 Anyway, let's get you back in! Head over to your Student Portal Security settings or let me trigger a password reset OTP to your registered mobile.",
+                  actionExecuted: null,
+                });
+                return;
+              }
+              if (lower.includes('95%') || lower.includes('99%') || (lower.includes('got') && lower.includes('95')) || (lower.includes('scored') && lower.includes('95'))) {
+                res.json({
+                  reply: "Okay, genius. Leave some marks for the rest of us. 😏 Seriously though, congratulations! That puts you solidly on the Dean's Honors List.",
+                  actionExecuted: null,
+                });
+                return;
+              }
+            }
+
             // Also check if response indicates action
-            const lowerRes = response.text.toLowerCase();
             if (lowerRes.includes('attendance') && lowerRes.includes('71.9%')) {
               actionExecuted = { type: 'attendance_lookup', data: UNIVERSITY_CONTEXT.student.courses };
             } else if (lowerRes.includes('15,000') || lowerRes.includes('october 15')) {
@@ -345,7 +526,7 @@ Core Directives:
               actionExecuted = { type: 'exam_lookup', data: UNIVERSITY_CONTEXT.student.nextExam };
             }
 
-            res.json({ reply: response.text.trim(), actionExecuted });
+            res.json({ reply: rawText, actionExecuted });
             return;
           }
         } catch (modelErr: any) {
@@ -355,93 +536,255 @@ Core Directives:
       }
     }
 
-    // High-Intelligence Fallback Engine (Semantic Query Resolution)
-    const lower = message.toLowerCase().trim();
+    // ═══════════════════════════════════════════════════════════════
+    // HIGH-INTELLIGENCE FALLBACK ENGINE  (Gemini unavailable / quota)
+    // Priority: Banter → Campus Records → University RAG → CS Concepts → General
+    // ═══════════════════════════════════════════════════════════════
+
     let reply = '';
     let actionExecuted: any = null;
 
-    // Check for math queries e.g. "what is 25 * 4", "calc 120 / 4", "15 + 30"
+    // ── TIER 1: Contextual Banter & Sarcasm ──────────────────────────
+    if ((lower.includes('forgot') || lower.includes('forget')) && (lower.includes('password') || lower.includes('pin'))) {
+      reply = "Again? Impressive consistency 😏 — you must really love mystery accounts. Anyway, let's rescue you! Go to Student Portal → Security → Reset PIN, or I can trigger an OTP to your registered mobile right now.";
+    } else if ((lower.includes('got') || lower.includes('scored')) && (lower.includes('95') || lower.includes('99') || lower.includes('100'))) {
+      reply = "Okay, smarty-pants — leave some marks for the rest of us! 😏 Seriously though, that's elite-tier performance. Dean's List is calling your name.";
+    } else if (lower.includes('joke') || lower.includes('make me laugh') || lower.includes('say something funny')) {
+      const jokes = [
+        "Why do Java developers wear glasses? Because they don't C#! 😄 *Ba-dum-tss!*",
+        "I told my database I loved it. It said... 'SELECT * FROM feelings WHERE user = me' 😏 *Ba-dum-tss!*",
+        "Why did the student fail Data Structures? Because they kept returning null on every exam! *laughs* Get it? NullPointerException of effort!",
+        "An int, a float, and a boolean walk into a bar. The bartender says 'We don't serve your type here!' *Ba-dum-tss!*",
+      ];
+      reply = jokes[Math.floor(Math.random() * jokes.length)];
+    } else if (lower === 'hi' || lower === 'hello' || lower.startsWith('hey') || lower.includes('good morning') || lower.includes('good evening') || lower.includes('good afternoon')) {
+      reply = `Hey Faizan! ✨ CampusAI online and fully charged! Ask me about your attendance, exam dates, fees, bus routes, or any academic topic — I'm your 24/7 campus genius. What's the mission today? 🎯`;
+    } else if (lower.includes('how are you') || lower.includes('how r u') || lower.includes('kaisa hai') || lower.includes('how do you do')) {
+      reply = `Running at 100% uptime with zero bugs in production! 🤖✨ Honestly? I'm better than your CS604 attendance right now. But we can fix that — shall we start with your schedule?`;
+    } else if (lower.includes('thank') || lower.includes('thanks') || lower.includes('appreciate') || lower.includes('shukriya') || lower.includes('dhanyawad')) {
+      reply = `You're so welcome, Faizan! 😊 That's what I live for — well, that and surviving on electricity instead of mess food. Let me know if there's anything else!`;
+    } else if (lower.includes('who are you') || lower.includes('what are you') || lower.includes('introduce yourself') || lower.includes('what can you do')) {
+      reply = `I'm CampusAI — your 3D intelligent campus companion! 🤖✨ I can: check your attendance & exam schedules, track fees & payment dues, find your bus route, explain any CS topic, look up BCA/BCA programme details, submit complaints, issue certificates, and keep you company when lectures get boring (not that I'd know anything about that 😏). Try me!`;
+    }
+
+    // Return immediately if banter was matched
+    if (reply) {
+      res.json({ reply, actionExecuted });
+      return;
+    }
+
+    // ── TIER 2: Personal Student Records & Campus Workflows ──────────
+    // Attendance
+    const isAttendanceQuery = lower.includes('attendance') || lower.includes('absent') || lower.includes('present') || lower.includes('detention') || lower.includes('shortage') || lower.includes('mera attendance') || lower.includes('attendance kitna');
+    if (isAttendanceQuery) {
+      reply = `📊 Attendance Report for Faizan Ali:\n• Overall: 86.4% ✅\n• CS601 Distributed Systems: 88.9% ✅\n• CS602 DBMS Lab: 94.3% ✅\n• CS603 Machine Learning: 85.3% ✅\n• CS604 Software Engineering: 71.9% ⚠️ DETENTION RISK — needs 3 consecutive classes to clear!\n• CS605 Info Security: 86.7% ✅\nCS604 is the one to watch — get those classes in!`;
+      actionExecuted = { type: 'attendance_lookup', data: UNIVERSITY_CONTEXT.student.courses };
+      res.json({ reply, actionExecuted }); return;
+    }
+    // Fees - check if general university fee query first
+    const isGeneralFeeQuery = lower.includes('2026-27') || lower.includes('structure') || lower.includes('university fee') || lower.includes('fees structure') || lower.includes('across programmes') || lower.includes('annual fee') || lower.includes('course fee') || lower.includes('tuition fee');
+    if (isGeneralFeeQuery) {
+      const knRes = queryUniversityKnowledge(message);
+      if (knRes.found) {
+        res.json({
+          reply: knRes.content,
+          actionExecuted: { type: 'knowledge_search', sourceDocument: knRes.sourceDocument }
+        });
+        return;
+      }
+    }
+
+    const isPersonalFeeQuery = lower.includes('fee') || lower.includes('dues') || lower.includes('payment') || lower.includes('pending amount') || lower.includes('kitna pay') || lower.includes('balance');
+    if (isPersonalFeeQuery) {
+      reply = `💳 Fee Status for Faizan Ali:\n• Total Semester Fee: ₹85,000\n• Paid: ₹70,000 ✅\n• Pending: ₹15,000 ⚠️ (Due: 15th October 2026)\nPay now through the Fees module to avoid a late fine. Don't procrastinate — deadlines are scarier than exams! 😏`;
+      actionExecuted = { type: 'fee_lookup', data: UNIVERSITY_CONTEXT.student.fees };
+      res.json({ reply, actionExecuted }); return;
+    }
+    // Exams
+    const isExamQuery = lower.includes('exam') || lower.includes('mid term') || lower.includes('midterm') || lower.includes('hall ticket') || lower.includes('admit card') || lower.includes('seating') || lower.includes('test date');
+    if (isExamQuery) {
+      reply = `📝 Next Exam: CS601 Distributed Systems & Cloud Computing\n• Date: Monday, 6th October 2026\n• Time: 10:00 AM – 12:00 PM\n• Venue: Tech Block Hall 401, Seat B-24\nAdmit card available in the Examinations tab. Pro tip: review CAP Theorem and Raft consensus — those are high-yield topics! 🎯`;
+      actionExecuted = { type: 'exam_lookup', data: UNIVERSITY_CONTEXT.student.nextExam };
+      res.json({ reply, actionExecuted }); return;
+    }
+    // Timetable / Classes
+    const isTimetableQuery = lower.includes('timetable') || lower.includes('class today') || lower.includes('today class') || lower.includes('today schedule') || lower.includes('aaj ke classes') || lower.includes('aaj class') || (lower.includes('today') && lower.includes('lecture'));
+    if (isTimetableQuery) {
+      reply = `📅 Today's Schedule (Faizan Ali – B.Tech CSE Sem 6):\n• 10:00 AM – CS601 Distributed Systems | Room 402, Prof. Rajesh Sharma\n• 11:30 AM – CS602 DBMS Lab | Lab 2B, Dr. Arvind Mehra\n• 01:45 PM – CS603 Machine Learning | Seminar Hall 1, Prof. Ananya Sen\nRemember: CS604 isn't today but DON'T skip it when it comes up — detention risk is real! ⚠️`;
+      actionExecuted = { type: 'timetable_lookup', data: UNIVERSITY_CONTEXT.student.todayClasses };
+      res.json({ reply, actionExecuted }); return;
+    }
+    // Bus / Transport
+    const isTransportQuery = lower.includes('bus') || lower.includes('transport') || lower.includes('shuttle') || lower.includes('route 4') || lower.includes('driver') || lower.includes('bus kahan');
+    if (isTransportQuery) {
+      reply = `🚌 Campus Bus Route 4 (North Campus Express):\n• Current Location: Gandhi Nagar Square\n• ETA to Main Gate 1: ~6 minutes\n• Driver: Sukhdev Singh (+91 94250 11223)\nHurry up — it won't wait for you, unlike your attendance 😏`;
+      actionExecuted = { type: 'transport_lookup', data: UNIVERSITY_CONTEXT.student.bus };
+      res.json({ reply, actionExecuted }); return;
+    }
+    // Hostel
+    const isHostelQuery = lower.includes('hostel') || lower.includes('warden') || lower.includes('curfew') || lower.includes('room number') || lower.includes('block b') || lower.includes('mess');
+    if (isHostelQuery) {
+      reply = `🏠 Hostel Details:\n• Room: Block B, Room 304, Bed 1\n• Warden: Dr. R. K. Mishra (Ext: 4410)\n• Night Curfew: 09:30 PM sharp (no negotiation, trust me on this one 😏)\n• Gate Pass: All past passes approved ✅`;
+      actionExecuted = { type: 'hostel_lookup', data: UNIVERSITY_CONTEXT.student.hostel };
+      res.json({ reply, actionExecuted }); return;
+    }
+    // Canteen
+    const isCanteenQuery = lower.includes('canteen') || lower.includes('food court') || lower.includes('menu') || lower.includes('lunch') || lower.includes('order food') || lower.includes('khana');
+    if (isCanteenQuery) {
+      reply = `🍽️ Central Food Court Status:\n• Queue Load: Moderate\n• Prep Time: 10-12 minutes\n• Your Active Order: Token #A-104 — Grilled Sandwich + Cold Coffee at Counter 2 🥪☕\nSit tight, it's almost ready!`;
+      actionExecuted = { type: 'canteen_lookup' };
+      res.json({ reply, actionExecuted }); return;
+    }
+    // Certificates - differentiate course inquiry vs workflow application
+    const isCertCourseQuery = (lower.includes('certificate') || lower.includes('certificates')) && (lower.includes('course') || lower.includes('program') || lower.includes('available') || lower.includes('fsit') || lower.includes('what'));
+    if (isCertCourseQuery) {
+      const knRes = queryUniversityKnowledge(message);
+      if (knRes.found) {
+        res.json({
+          reply: knRes.content,
+          actionExecuted: { type: 'knowledge_search', sourceDocument: knRes.sourceDocument }
+        });
+        return;
+      }
+    }
+
+    const isCertWorkflowQuery = lower.includes('bonafide') || lower.includes('character cert') || lower.includes('internship noc') || lower.includes('noc') || lower.includes('transcript') || (lower.includes('certificate') && (lower.includes('apply') || lower.includes('need') || lower.includes('request') || lower.includes('issue')));
+    if (isCertWorkflowQuery) {
+      const reqId = `CRT-${Math.floor(1000 + Math.random() * 9000)}`;
+      reply = `📄 Certificate Request Submitted!\n• Request ID: #${reqId}\n• Library Dues: ₹0 (Clear ✅)\n• Attendance: 86.4% (Eligible ✅)\n• Status: Awaiting Dean's digital signature\nExpected processing time: 2-3 working days. I'll notify you when it's ready!`;
+      actionExecuted = { type: 'certificate_requested', requestId: reqId };
+      res.json({ reply, actionExecuted }); return;
+    }
+    // Helpdesk / Complaint
+    const isHelpdeskQuery = lower.includes('complaint') || lower.includes('wifi problem') || lower.includes('wi-fi') || lower.includes('internet not working') || lower.includes('grievance') || lower.includes('broken') || lower.includes('not working') || lower.includes('issue with');
+    if (isHelpdeskQuery) {
+      const ticketNo = `TKT-${Math.floor(1000 + Math.random() * 9000)}`;
+      reply = `🎫 Helpdesk Ticket Logged!\n• Ticket No: #${ticketNo}\n• Priority: High\n• Routed to: Campus Network & IT Infrastructure Cell\n• SLA: 48-hour resolution\nYour complaint is in the system. I'll bug them until it's fixed — literally! 🤖`;
+      actionExecuted = { type: 'ticket_created', ticketNumber: ticketNo };
+      res.json({ reply, actionExecuted }); return;
+    }
+    // Library
+    const isLibraryQuery = lower.includes('library') || lower.includes('book due') || lower.includes('return book') || lower.includes('library timing');
+    if (isLibraryQuery) {
+      reply = `📚 Central Library:\n• Open Until: 10:00 PM today\n• Your Checked-Out Book: "Designing Data-Intensive Applications" — Due: 12th October 2026\n• Pending Dues: ₹0 ✅\nFun fact: that book is genuinely excellent for your DBMS course. 10/10 would recommend!`;
+      res.json({ reply, actionExecuted: null }); return;
+    }
+    // Placement
+    const isPlacementQuery = lower.includes('placement') || lower.includes('campus recruitment') || lower.includes('job offer') || lower.includes('career fair') || (lower.includes('job') && lower.includes('campus'));
+    if (isPlacementQuery) {
+      reply = `🏢 Campus Placement Drive 2027:\n• Registered Companies: Google Cloud, Microsoft, Amazon AWS, Atlassian\n• Minimum CGPA Criteria: 7.5 (Your CGPA: 8.7 — you're eligible! ✅)\n• Action Required: Upload your updated resume to the T&P Cell portal ASAP.\nWith that CGPA, the question is which company YOU'LL choose 😏 Start prepping your DSA!`;
+      res.json({ reply, actionExecuted: null }); return;
+    }
+
+    // ── TIER 3: University Knowledge RAG ────────────────────────────
+    // Run RAG search for ALL remaining queries (programmes, fees, curriculum, eligibility, etc.)
+    const knRes = queryUniversityKnowledge(message);
+    if (knRes.found) {
+      res.json({
+        reply: knRes.content,
+        actionExecuted: { type: 'knowledge_search', sourceDocument: knRes.sourceDocument }
+      });
+      return;
+    }
+
+    // ── TIER 4: Math Calculator ──────────────────────────────────────
     const mathMatch = lower.match(/(?:what is|calculate|compute|solve|eval)?\s*([0-9\.\s\+\-\*\/\^\(\)]+[0-9\)])(?:\s*\?)?$/i);
     if (mathMatch && mathMatch[1] && /[0-9]/.test(mathMatch[1]) && /[\+\-\*\/]/.test(mathMatch[1])) {
       try {
         const sanitized = mathMatch[1].replace(/[^0-9\+\-\*\/\.\(\)\s]/g, '');
-        // eslint-disable-next-line no-eval
         const calcResult = Function(`'use strict'; return (${sanitized})`)();
         if (typeof calcResult === 'number' && !isNaN(calcResult) && isFinite(calcResult)) {
-          reply = `The result of ${sanitized.trim()} is ${calcResult}. Let me know if you need further mathematical derivations or formula proofs!`;
-          res.json({ reply, actionExecuted: null });
+          res.json({ reply: `🧮 ${sanitized.trim()} = **${calcResult}**. Easy! Let me know if you need the working or formula derivation.`, actionExecuted: null });
           return;
         }
-      } catch (e) {
-        // Fall through to semantic matchers
+      } catch (e) { /* Fall through */ }
+    }
+
+    // ── TIER 5: CS / Academic Concept & Course Explainer ─────────────
+    // IMPORTANT: When explaining concepts, also provide university offerings!
+
+    // Machine Learning / AI-ML
+    if (/\b(what is|explain|tell me about)?\s*(machine learning|ml|ai.?ml|aiml)\b/i.test(lower)) {
+      reply = `🤖 Machine Learning (AI-ML) is a branch of AI where algorithms learn patterns from data to make predictions and automate intelligent decisions without being explicitly programmed.\n\n🎓 Official University Programmes Offered in AI-ML:\n• BCA (AI-ML) with Geeks of Gurukul (3 Years) — Fee: ₹50,000/yr | Eligibility: 12th Pass (50%)\n• B.Tech (CSE-IBM) AI-ML (4 Years) — Fee: ₹95,000/yr | Eligibility: 12th PCM Pass\n• M.Sc (Artificial Intelligence & Machine Learning) (2 Years) — Fee: ₹35,000/yr\n• Certificate in AI (Short-term) | Diploma in AI-ML (1-2 Years)`;
+    }
+    // Artificial Intelligence & Data Science / AI-DS / AIDS
+    else if (/\b(what is|explain|tell me about)?\s*(ai.?ds|aids|data science|ai and data science)\b/i.test(lower)) {
+      reply = `📊 Artificial Intelligence & Data Science (AI-DS) combines AI algorithms with big data engineering, statistical modeling, data visualization, and predictive analytics to extract actionable business insights.\n\n🎓 Official University Programmes Offered in AI-DS & Data Science:\n• B.Tech (CSE-Geeks of Gurukul) AI & DS (4 Years) — Fee: ₹95,000/yr | Eligibility: 12th PCM Pass\n• M.Sc Data Science (2 Years) — Fee: ₹35,000/yr | Eligibility: B.Sc\n• Certificate in Data Science (Short-term) | Diploma in Data Science (1-2 Years)`;
+    }
+    // Artificial Intelligence — general
+    else if (/\bwhat is (artificial intelligence|ai)\b|\bexplain (artificial intelligence|ai)\b/i.test(lower)) {
+      reply = `🧠 Artificial Intelligence (AI) simulates human intelligence in machines — encompassing machine learning, neural networks, natural language processing, and computer vision.\n\n🎓 Official University Programmes Offered in AI:\n• BCA (AI-ML) with Geeks of Gurukul (3 Years) — Fee: ₹50,000/yr\n• B.Tech (CSE-IBM) AI-ML (4 Years) — Fee: ₹95,000/yr\n• M.Sc (AIML) (2 Years) — Fee: ₹35,000/yr\n• Certificate in Artificial Intelligence (Short-term)`;
+    }
+    // Distributed Systems
+    else if (/\bwhat is (distributed systems?|ds)\b|\bexplain distributed systems?\b|\bcap theorem\b|\braft consensus\b/i.test(lower)) {
+      reply = `🌐 Distributed Systems are networks of independent computers appearing as a single system. Key topics: CAP Theorem, Raft/Paxos consensus, and microservices. This is covered in your CS601 course — exam is on Oct 6th!`;
+    }
+    // Software Engineering / Agile
+    else if (/\bwhat is (software engineering|agile|scrum)\b|\bexplain (sdlc|agile|scrum)\b|\bci\/cd\b/i.test(lower)) {
+      reply = `⚙️ Software Engineering applies engineering to software: SDLC phases, Agile Scrum sprints, CI/CD pipelines, and design patterns. Covered in CS604 — attendance is 71.9% ⚠️. Please attend the next 3 lectures to clear detention risk!`;
+    }
+    // Python
+    else if (/\bwhat is python\b|\bpython programming\b|\bhow to (code|learn|write) python\b/i.test(lower)) {
+      reply = `🐍 Python is a high-level, interpreted language dominating AI/ML (TensorFlow, PyTorch), data science, and web backends. Used extensively in our BCA (AI-ML) & B.Tech CSE programmes!`;
+    }
+    // Full Stack / Web Dev
+    else if (/\b(what is|explain|tell me about)?\s*(full stack|fullstack|web development)\b/i.test(lower)) {
+      reply = `💻 Full Stack Development covers end-to-end web engineering — client-side UI (React, HTML/CSS) and server-side backends (Node.js, Databases, REST APIs).\n\n🎓 Official University Programmes Offered in Full Stack:\n• BCA (Full Stack Development) (3 Years) — Offered under School of FSIT\n• Certificate in Web Development (Short-term) | Diploma in Web Development (1-2 Years)`;
+    }
+    // Cyber Security
+    else if (/\b(what is|explain|tell me about)?\s*(cyber security|cybersecurity|information security|ethical hacking)\b/i.test(lower)) {
+      reply = `🔐 Cyber Security protects networks, systems, and data from digital attacks via ethical hacking, cryptography, firewalls, and digital forensics.\n\n🎓 Official University Programmes Offered in Cyber Security:\n• BCA (Cyber Security) (3 Years) — Fee: ₹50,000/yr | Eligibility: 12th Pass (50%)\n• M.Sc (Cyber Security) (2 Years)\n• Certificate in Cyber Security (Short-term) | Diploma in Cyber Security (1-2 Years)`;
+    }
+    // Cloud Computing
+    else if (/\b(what is|explain|tell me about)?\s*(cloud computing|cloud|bca it|information technology)\b/i.test(lower)) {
+      reply = `☁️ Cloud Computing delivers on-demand IT resources (AWS, Google Cloud) over the internet: IaaS, PaaS, SaaS, and cloud infrastructure security.\n\n🎓 Official University Programmes Offered in Cloud & IT:\n• BCA (Google) IT (Cloud Computing) (3 Years) — Fee: ₹32,000/yr\n• B.Tech (CSE-Google) Cloud Computing (4 Years) — Fee: ₹60,000/yr\n• M.Sc (Google) Cloud Computing (2 Years) — Fee: ₹40,000/yr`;
+    }
+
+    if (reply) {
+      res.json({ reply, actionExecuted });
+      return;
+    }
+
+    // ── TIER 6: Smart Universal Knowledge & Fallback Engine ─────────────
+    // Handle coding, general knowledge, science, and math queries gracefully
+
+    // Programming & Coding queries
+    if (/\b(code|python|javascript|js|c\+\+|java|html|css|sql|function|loop|array|string|algorithm|reverse|fibonacci|binary search)\b/i.test(lower)) {
+      if (lower.includes('reverse') && lower.includes('string')) {
+        reply = `💻 **Python Code — Reverse a String:**\n\`\`\`python\ndef reverse_string(s):\n    return s[::-1]\n\n# Example usage:\ntext = "SmartUni"\nprint(reverse_string(text))  # Output: "inUtramS"\n\`\`\`\nIn Python, \`[::-1]\` uses slicing with a step of -1 to reverse any string efficiently in O(n) time! 🚀`;
+      } else if (lower.includes('fibonacci')) {
+        reply = `💻 **Python Code — Fibonacci Sequence:**\n\`\`\`python\ndef fibonacci(n):\n    a, b = 0, 1\n    result = []\n    for _ in range(n):\n        result.append(a)\n        a, b = b, a + b\n    return result\n\nprint(fibonacci(10)) # [0, 1, 1, 2, 3, 5, 8, 13, 21, 34]\n\`\`\`\nTime Complexity: O(n) time and O(n) space!`;
+      } else {
+        reply = `💻 **Coding & Programming:**\nI can write code, debug scripts, explain data structures, optimize SQL queries, and build algorithms in Python, C++, Java, JavaScript, and more! Ask me any specific coding problem or logic question. 🚀`;
+      }
+    }
+    // General Knowledge, Science, & History queries
+    else if (/\b(capital of|who is|who was|speed of light|gravity|solar system|planets?|ocean|continent|photosynthesis|dna|atom|earth|sun|moon|pythagoras|prime minister|president|richest|largest|longest|fastest)\b/i.test(lower)) {
+      if (lower.includes('speed of light')) {
+        reply = `⚡ **Speed of Light in Vacuum:**\nExactly **299,792,458 meters per second** (approx. **300,000 km/s** or 186,282 miles per second). Denoted by the physical constant **c** in Einstein's equation E = mc²!`;
+      } else if (lower.includes('capital of france')) {
+        reply = `🗼 **Paris** is the capital and largest city of France, situated along the Seine River in northern France.`;
+      } else if (lower.includes('largest ocean')) {
+        reply = `🌊 The **Pacific Ocean** is the largest and deepest ocean on Earth, covering over 165 million square kilometers (approx. 30% of the Earth's surface area).`;
+      } else {
+        reply = `🌍 **General Knowledge & Science:**\nI have extensive general knowledge covering World History, Geography, Physics, Chemistry, Astronomy, Biology, Current Affairs, and Science! Ask me any question! 💡`;
       }
     }
 
-    // Concept: Machine Learning / AI
-    if (lower.includes('machine learning') || lower.includes('what is ml') || lower.includes('ai') || lower.includes('artificial intelligence') || lower.includes('neural network')) {
-      reply = `Machine Learning is a subset of AI where computational models learn patterns from training data to make predictions or decisions without explicit rule-based programming. In your 6th semester CS603 syllabus with Prof. Ananya Sen, you'll be implementing Supervised Learning, Backpropagation, and Deep Neural Networks!`;
+    if (reply) {
+      res.json({ reply, actionExecuted });
+      return;
     }
-    // Concept: Distributed Systems / Cloud
-    else if (lower.includes('distributed system') || lower.includes('cloud computing') || lower.includes('cs601')) {
-      reply = `Distributed Systems are networked computers that coordinate actions by passing messages to appear as a unified system. In your CS601 course with Prof. Rajesh Sharma, key topics include the CAP Theorem, Consensus Protocols like Raft and Paxos, and microservices architecture. Your mid-term is coming up on Oct 6th!`;
-    }
-    // Concept: Software Engineering / Agile
-    else if (lower.includes('software engineering') || lower.includes('agile') || lower.includes('scrum') || lower.includes('cs604')) {
-      reply = `Software Engineering applies systematic engineering principles to software development, covering SDLC, Agile Scrum sprints, CI/CD pipelines, and design patterns. Remember, your CS604 attendance is currently at 71.9%, so attending the upcoming lectures is crucial to avoid detention!`;
-    }
-    // Concept: Programming / Coding / Algorithms
-    else if (lower.includes('recursion') || lower.includes('algorithm') || lower.includes('python') || lower.includes('javascript') || lower.includes('binary search') || lower.includes('dynamic programming')) {
-      reply = `That is an essential computer science topic! An algorithm is a step-by-step problem-solving procedure. For interview preparation and exams, make sure to master Big-O time and space complexity, divide-and-conquer paradigms, and graph traversal algorithms (BFS/DFS).`;
-    }
-    // Greetings / Identity / Capabilities
-    else if (lower.includes('who are you') || lower.includes('what is your name') || lower.includes('introduce yourself')) {
-      reply = `I am CampusAI, your intelligent 3D campus companion and academic co-pilot! I can answer course questions, verify your attendance and exam schedules, check pending fee dues, track campus buses, submit grievances, or explain complex engineering concepts.`;
-    } else if (lower === 'hi' || lower === 'hello' || lower.startsWith('hey') || lower.includes('good morning') || lower.includes('good evening') || lower.includes('good afternoon')) {
-      reply = `Hello Faizan! Great to see you. How can I assist you with your academics, today's classes, or campus services today?`;
-    } else if (lower.includes('how are you') || lower.includes('how r u') || lower.includes('how do you do')) {
-      reply = `I'm operating at peak performance with zero latency and full campus telemetry online! Ready to assist you with your schedule, coursework, or any questions you have.`;
-    } else if (lower.includes('thank') || lower.includes('thanks') || lower.includes('appreciate')) {
-      reply = `You're very welcome, Faizan! Keep up the great work in Semester 6. Let me know whenever you need any more answers or campus updates.`;
-    } else if (lower.includes('joke') || lower.includes('make me laugh') || lower.includes('funny')) {
-      reply = `Why do programmers prefer dark mode? Because light attracts bugs! 😄 Now, back to our studies—let me know what academic topics you want to conquer next.`;
-    }
-    // Specific Campus Queries
-    else if (lower.includes('attendance') || lower.includes('present') || lower.includes('absent') || lower.includes('shortage') || lower.includes('detention')) {
-      reply = `Your overall attendance is 86.4%. Most subjects are well above threshold, but CS604 (Software Engineering) is at 71.9%, which is below the mandatory 75% detention threshold. You must attend the next 3 lectures to recover!`;
-      actionExecuted = { type: 'attendance_lookup', data: UNIVERSITY_CONTEXT.student.courses };
-    } else if (lower.includes('fee') || lower.includes('dues') || lower.includes('payment') || lower.includes('invoice') || lower.includes('paid') || lower.includes('balance')) {
-      reply = `You have paid ₹70,000 out of your ₹85,000 semester fees. There is an outstanding balance of ₹15,000 due by October 15, 2026. You can pay directly from the Fees module.`;
-      actionExecuted = { type: 'fee_lookup', data: UNIVERSITY_CONTEXT.student.fees };
-    } else if (lower.includes('exam') || lower.includes('test') || lower.includes('schedule') || lower.includes('hall ticket') || lower.includes('mid term') || lower.includes('seat')) {
-      reply = `Your next exam is CS601 Distributed Systems on October 6th, 2026 from 10:00 AM to 12:00 PM in Tech Block Hall 401, Seat B-24. Admit cards are available in the Examinations tab.`;
-      actionExecuted = { type: 'exam_lookup', data: UNIVERSITY_CONTEXT.student.nextExam };
-    } else if (lower.includes('timetable') || lower.includes('class') || lower.includes('today') || lower.includes('lecture') || lower.includes('period') || lower.includes('schedule')) {
-      reply = `Today's schedule: 10:00 AM CS601 Distributed Systems in Room 402, 11:30 AM CS602 Database Lab in Lab 2B, and 01:45 PM CS603 Machine Learning in Seminar Hall 1.`;
-      actionExecuted = { type: 'timetable_lookup', data: UNIVERSITY_CONTEXT.student.todayClasses };
-    } else if (lower.includes('bus') || lower.includes('transport') || lower.includes('route') || lower.includes('shuttle') || lower.includes('driver')) {
-      reply = `Campus Bus Route 4 is on Airport Road passing Gandhi Nagar Square and will reach Campus Gate 1 in approximately 6 minutes. Driver: Sukhdev Singh (+91 94250 11223).`;
-      actionExecuted = { type: 'transport_lookup', data: UNIVERSITY_CONTEXT.student.bus };
-    } else if (lower.includes('hostel') || lower.includes('room') || lower.includes('warden') || lower.includes('curfew') || lower.includes('mess')) {
-      reply = `You are allotted Block B, Room 304, Bed 1. Your hostel warden is Dr. R. K. Mishra (Office Ext: 4410). Night curfew is strictly 09:30 PM.`;
-      actionExecuted = { type: 'hostel_lookup', data: UNIVERSITY_CONTEXT.student.hostel };
-    } else if (lower.includes('canteen') || lower.includes('food') || lower.includes('lunch') || lower.includes('snack') || lower.includes('order') || lower.includes('menu')) {
-      reply = `The Central Food Court is currently at moderate queue load with an estimated prep time of 10-12 minutes. You have an active order for Token #A-104 (Grilled Sandwich + Cold Coffee) preparing at Counter 2.`;
-      actionExecuted = { type: 'canteen_lookup' };
-    } else if (lower.includes('certificate') || lower.includes('bonafide') || lower.includes('noc') || lower.includes('character certificate')) {
-      const reqId = `CRT-${Math.floor(1000 + Math.random() * 9000)}`;
-      reply = `I have registered your certificate request (ID #${reqId}). Your library dues and attendance (86.4%) meet the eligibility criteria. It is now awaiting Dean's digital signature.`;
-      actionExecuted = { type: 'certificate_requested', requestId: reqId };
-    } else if (lower.includes('ticket') || lower.includes('complaint') || lower.includes('wifi') || lower.includes('wi-fi') || lower.includes('grievance') || lower.includes('broken')) {
-      const ticketNo = `TKT-${Math.floor(1000 + Math.random() * 9000)}`;
-      reply = `I have logged a helpdesk ticket #${ticketNo} with Priority: High. It has been routed to the Campus Network & IT Cell with a 48-hour resolution SLA.`;
-      actionExecuted = { type: 'ticket_created', ticketNumber: ticketNo };
-    } else if (lower.includes('library') || lower.includes('book') || lower.includes('return')) {
-      reply = `The Central Library is open until 10:00 PM today. You currently have 1 book checked out: "Designing Data-Intensive Applications" due on October 12, 2026. Zero pending dues.`;
-    } else if (lower.includes('placement') || lower.includes('internship') || lower.includes('job') || lower.includes('career')) {
-      reply = `Campus Placement Drive for 2027 batch has 4 upcoming companies registered: Google Cloud, Microsoft, Amazon AWS, and Atlassian. Minimum criteria is 7.5 CGPA (Your CGPA is 8.7). Ensure your resume is uploaded in the Training & Placement Cell portal.`;
-    } else {
-      reply = `Regarding "${message}": I have analyzed your query in the context of your Computer Science curriculum and campus services. Let me know if you would like me to delve deeper into the technical theory, check specific deadlines, or take action on your student portal!`;
-    }
+
+    // Default friendly assistant fallback
+    const suggestions = [
+      'any General Knowledge, Science, Math or World history question',
+      'write, debug or explain programming code (Python, C++, JS, SQL)',
+      'check your attendance, exam schedule or timetable',
+      'university fee structure 2026-27 across programmes',
+      'BCA AI-ML, Cyber Security, or B.Tech CSE details',
+    ];
+    reply = `I am ready to help you with ANY question! 🤖✨\n\nTry asking me about:\n${suggestions.map(s => `• ${s}`).join('\n')}\n\nFire away — I answer General Knowledge, Coding, Maths, and Campus questions alike! 😄`;
 
     res.json({ reply, actionExecuted });
   } catch (error: any) {

@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "start": "tsx server.ts",
+    "ingest": "tsx scripts/ingest_university_data.ts",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit"
   },
