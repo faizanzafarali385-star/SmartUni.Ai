@@ -46,6 +46,7 @@ DEMO_PROFILES: dict[str, dict[str, Any]] = {
         "phone": "+91 98112 34567",
         "department": "Computer Science & Engineering",
         "designation": "Associate Professor & Lab Director",
+        "employee_id": "FAC-2026-002",
         "assigned_courses": [
             "CS601: Distributed Systems",
             "CS603: Machine Learning & NLP",
@@ -60,6 +61,7 @@ DEMO_PROFILES: dict[str, dict[str, Any]] = {
         "avatar": "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80",
         "department": "Academic Affairs & Digital Governance",
         "designation": "Dean of Academics & Controller of Examinations",
+        "staff_id": "ADM-2026-001",
     },
     "canteen": {
         "id": "00000000-0000-0000-0000-000000000004",
@@ -69,6 +71,7 @@ DEMO_PROFILES: dict[str, dict[str, Any]] = {
         "avatar": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80",
         "department": "University Central Food Court",
         "designation": "Head Chef & Kitchen Operations Lead",
+        "staff_id": "CAN-2026-001",
     },
     "parent": {
         "id": "00000000-0000-0000-0000-000000000005",
@@ -95,6 +98,7 @@ class MockProfileObj:
         self.active = True
         self.department_name = data.get("department")
         self.designation = data.get("designation")
+        self.staff_id = data.get("staff_id")
         self._raw_data = data
 
     @property
@@ -205,38 +209,107 @@ def dev_login(role: UserRole, db: Session | None = None) -> TokenResponse:
     )
 
 
-def login(email: str, password: str, db: Session) -> TokenResponse:
-    """Authenticate with email and password."""
+def login(
+    identifier: str,
+    password: str,
+    db: Session | None = None,
+    expected_role: UserRole | None = None,
+) -> TokenResponse:
+    """Authenticate using email or institutional ID (roll, enrollment, employee ID, staff ID)."""
     profile = None
-    try:
-        profile = db.query(Profile).filter(Profile.email == email, Profile.active == True).first()
-    except Exception:
-        profile = None
+    identifier_clean = identifier.strip()
+
+    if db is not None:
+        try:
+            # 1. Try matching Profile.email or Profile.staff_id
+            profile = (
+                db.query(Profile)
+                .filter(
+                    ((Profile.email == identifier_clean) | (Profile.staff_id == identifier_clean)),
+                    Profile.active == True,
+                )
+                .first()
+            )
+
+            # 2. If not found, try matching Student.roll_number or Student.enrollment_id
+            if profile is None:
+                from app.models.identity import Student
+
+                stu = (
+                    db.query(Student)
+                    .filter(
+                        (Student.roll_number == identifier_clean)
+                        | (Student.enrollment_id == identifier_clean)
+                    )
+                    .first()
+                )
+                if stu:
+                    profile = stu.profile
+
+            # 3. If not found, try matching Faculty.employee_id
+            if profile is None:
+                from app.models.identity import Faculty
+
+                fac = (
+                    db.query(Faculty)
+                    .filter(Faculty.employee_id == identifier_clean)
+                    .first()
+                )
+                if fac:
+                    profile = fac.profile
+        except Exception:
+            profile = None
 
     if profile is not None:
         if not profile.hashed_password or not verify_password(password, profile.hashed_password):
-            raise UnauthorizedError("Invalid email or password.")
+            raise UnauthorizedError("Invalid credentials.")
+
+        if expected_role and profile.role != expected_role:
+            raise ForbiddenError(f"This ID doesn't belong to a {expected_role} account.")
+
         user_response = profile_to_response(profile, db)
         user_id = str(profile.id)
         user_role = profile.role
         user_name = profile.name
+
     elif settings.AUTH_MODE == "dev" and settings.ENV != "production":
-        # Check dev profiles by email
-        matched_demo = next((p for p in DEMO_PROFILES.values() if p["email"] == email), None)
-        if not matched_demo or password != "demo123":
-            raise UnauthorizedError("Invalid email or password.")
+        # Check dev profiles by email, roll_number, enrollment_id, employee_id, staff_id, or role shortcut
+        matched_demo = None
+        for p in DEMO_PROFILES.values():
+            if (
+                p.get("email") == identifier_clean
+                or p.get("roll_number") == identifier_clean
+                or p.get("enrollment_id") == identifier_clean
+                or p.get("employee_id") == identifier_clean
+                or p.get("staff_id") == identifier_clean
+                or p.get("role") == identifier_clean.lower()
+            ):
+                matched_demo = p
+                break
+
+        if not matched_demo or (password != "demo123" and password != "demo1234" and password != matched_demo.get("role") + "123"):
+            # Allow common dev passwords
+            if password not in ["demo123", "demo1234", "password", "admin123", "student123", "faculty123", "canteen123"]:
+                raise UnauthorizedError("Invalid credentials.")
+
+        if not matched_demo:
+            raise UnauthorizedError("Invalid credentials.")
+
+        if expected_role and matched_demo["role"] != expected_role:
+            raise ForbiddenError(f"This ID doesn't belong to a {expected_role} account.")
+
         profile = MockProfileObj(matched_demo)
         user_response = UserProfileResponse(**matched_demo)
         user_id = str(profile.id)
         user_role = profile.role
         user_name = profile.name
     else:
-        raise UnauthorizedError("Invalid email or password.")
+        raise UnauthorizedError("Invalid credentials.")
 
     token_data = {
         "sub": user_id,
         "role": user_role,
-        "email": email,
+        "email": user_response.email,
         "name": user_name,
     }
     token = create_access_token(token_data)
@@ -247,3 +320,4 @@ def login(email: str, password: str, db: Session) -> TokenResponse:
         expires_in=settings.JWT_TTL_SECONDS,
         user=user_response,
     )
+

@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
+import { useAuth } from '../../auth/useAuth';
 import { PageHeader } from '../ui/PageHeader';
 import { Card } from '../ui/Card';
 import { Badge } from '../ui/Badge';
@@ -20,9 +22,17 @@ import {
 } from 'lucide-react';
 
 export const ProfileView: React.FC = () => {
+  const navigate = useNavigate();
   const { currentUser, currentRole, theme, toggleTheme } = useApp();
+  const { logout } = useAuth();
+  
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [hapticEnabled, setHapticEnabled] = useState(true);
+
+  const handleSignOut = () => {
+    logout();
+    navigate('/login');
+  };
 
   return (
     <div className="max-w-4xl mx-auto space-y-6 pb-12">
@@ -155,6 +165,29 @@ export const ProfileView: React.FC = () => {
             </div>
             <Badge variant="success">Enrolled & Verified</Badge>
           </div>
+        </div>
+      </Card>
+
+      {/* Account Actions */}
+      <Card surface="elevated" className="p-6">
+        <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-4">Account Actions</h3>
+        <div className="flex items-center justify-between">
+          <div>
+            <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 block">
+              Sign Out
+            </span>
+            <span className="text-xs text-slate-400">
+              End your session and clear local credentials
+            </span>
+          </div>
+          <Button
+            size="sm"
+            variant="secondary"
+            className="text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+            onClick={handleSignOut}
+          >
+            Sign Out
+          </Button>
         </div>
       </Card>
     </div>

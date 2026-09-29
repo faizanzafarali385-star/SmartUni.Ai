@@ -37,6 +37,7 @@ class Profile(Base, TimestampMixin):
     role: Mapped[str] = mapped_column(String(20), nullable=False)
     # role must be one of: student, faculty, admin, canteen, parent
     phone: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    staff_id: Mapped[str | None] = mapped_column(String(50), unique=True, nullable=True, index=True)
     avatar: Mapped[str | None] = mapped_column(Text, nullable=True)
     active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
@@ -100,6 +101,7 @@ class Faculty(Base, UUIDPrimaryKey, TimestampMixin):
     profile: Mapped[Profile] = relationship(back_populates="faculty")
 
     cabin_number: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    employee_id: Mapped[str | None] = mapped_column(String(50), unique=True, nullable=True, index=True)
 
     def __repr__(self) -> str:
         return f"<Faculty profile_id={self.profile_id}>"

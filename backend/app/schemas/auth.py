@@ -10,10 +10,21 @@ UserRole = Literal["student", "faculty", "admin", "canteen", "parent"]
 
 
 class LoginRequest(CamelModel):
-    """Email and password login request."""
+    """Email or institutional ID + password login request."""
 
-    email: str
+    email: str | None = None
+    identifier: str | None = None
     password: str
+    expected_role: UserRole | None = None
+
+
+class ChangePasswordRequest(CamelModel):
+    old_password: str
+    new_password: str
+
+
+class ForgotPasswordRequest(CamelModel):
+    email_or_identifier: str
 
 
 class DevLoginRequest(CamelModel):

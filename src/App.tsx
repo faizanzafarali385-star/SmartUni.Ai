@@ -2,7 +2,12 @@ import React, { useState, Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { AppProvider, useApp } from './context/AppContext';
+import { AppProvider } from './context/AppContext';
+import { AuthProvider } from './auth/AuthProvider';
+import { LoginPage } from './auth/LoginPage';
+import { ProtectedRoute } from './app/ProtectedRoute';
+import { RoleRedirect } from './app/RoleRedirect';
+
 import { Header } from './components/common/Header';
 import { Sidebar } from './components/common/Sidebar';
 import { MobileBottomBar } from './components/common/MobileBottomBar';
@@ -10,8 +15,11 @@ import { JudgeTourModal } from './components/common/JudgeTourModal';
 import { useMotionPreset } from './hooks/useMotionPreset';
 import { Skeleton } from './components/ui/Skeleton';
 
-// Core and Lazy-loaded view components
+// Portals and Views
 import { StudentDashboard } from './components/dashboard/StudentDashboard';
+import { FacultyLayout } from './layouts/FacultyLayout';
+import { AdminLayout } from './layouts/AdminLayout';
+import { CanteenLayout } from './layouts/CanteenLayout';
 
 const CampusAIAssistant = lazy(() =>
   import('./components/campus-ai/CampusAIAssistant').then((m) => ({ default: m.CampusAIAssistant }))
@@ -65,44 +73,12 @@ const DesignSystemShowcase = lazy(() =>
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 1000 * 60 * 5, // 5 minutes
+      staleTime: 1000 * 60 * 5,
       retry: 1,
     },
   },
 });
 
-// Role Guard Component
-const RoleGuard: React.FC<{
-  allowedRoles: string[];
-  children: React.ReactNode;
-  fallbackMessage?: string;
-}> = ({ allowedRoles, children }) => {
-  const { currentRole, setCurrentRole } = useApp();
-
-  if (!allowedRoles.includes(currentRole)) {
-    return (
-      <div className="max-w-md mx-auto my-12 p-6 rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/50 dark:bg-amber-950/20 text-center space-y-4">
-        <h3 className="text-base font-bold text-slate-900 dark:text-white">
-          Restricted Viewport ({allowedRoles.join('/')} Only)
-        </h3>
-        <p className="text-xs text-slate-600 dark:text-slate-400">
-          This module is designed for institutional {allowedRoles.join(' and ')} staff. Currently logged in as{' '}
-          <strong className="capitalize">{currentRole}</strong>.
-        </p>
-        <button
-          onClick={() => setCurrentRole(allowedRoles[0] as any)}
-          className="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white shadow-sm hover:bg-indigo-700 transition-colors"
-        >
-          Switch to {allowedRoles[0]} Role
-        </button>
-      </div>
-    );
-  }
-
-  return <>{children}</>;
-};
-
-// Route Viewport Skeleton fallback
 const RouteFallback: React.FC = () => (
   <div className="max-w-6xl mx-auto space-y-4 py-6 px-2">
     <Skeleton className="h-8 w-48" />
@@ -116,24 +92,24 @@ const RouteFallback: React.FC = () => (
   </div>
 );
 
-const AppLayout: React.FC = () => {
+// Student App Shell Layout (Unchanged)
+const StudentAppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { pageTransition } = useMotionPreset();
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased transition-colors duration-200 selection:bg-indigo-500/20 dark:selection:bg-indigo-500/30 selection:text-indigo-800 dark:selection:text-indigo-200">
-      {/* Top Universal Header */}
       <Header onToggleSidebar={() => setSidebarOpen(!sidebarOpen)} />
-
-      {/* Main Structural Body */}
-      <div className="flex-1 flex w-full max-w-[1700px] mx-auto overflow-hidden pb-16 md:pb-0">
-        {/* Navigation Sidebar */}
-        <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
-
-        {/* Dynamic Route Viewport with animated page transition */}
+      {/* Sidebar rendered outside normal flow since it's fixed */}
+      <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+      {/* Main content: left padding driven by CSS var --sidebar-w (set by Sidebar) */}
+      <div
+        className="pb-16 md:pb-0 transition-[padding-left] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] flex-1"
+        style={{ paddingLeft: 'var(--sidebar-w, 0px)' }}
+      >
         <main
-          className="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-6 relative focus:outline-none"
+          className="p-3 sm:p-5 lg:p-6 w-full max-w-[1700px] mx-auto focus:outline-none"
           tabIndex={-1}
         >
           <AnimatePresence mode="wait">
@@ -145,53 +121,12 @@ const AppLayout: React.FC = () => {
               exit="exit"
               className="w-full"
             >
-              <Suspense fallback={<RouteFallback />}>
-                <Routes location={location}>
-                  <Route path="/" element={<StudentDashboard />} />
-                  <Route path="/campus-ai" element={<CampusAIAssistant />} />
-                  <Route path="/attendance" element={<AttendanceOverviewView />} />
-                  <Route path="/attendance/verify" element={<SmartAttendView />} />
-                  <Route path="/smart-attend" element={<Navigate to="/attendance/verify" replace />} />
-                  <Route path="/academics" element={<AcademicsView />} />
-                  <Route path="/exams" element={<ExamsView />} />
-                  <Route path="/fees" element={<FeesView />} />
-                  <Route path="/certificates" element={<CertificatesView />} />
-                  <Route path="/canteen" element={<SmartCanteenView />} />
-                  <Route path="/helpdesk" element={<HelpdeskView />} />
-                  <Route path="/transport-hostel" element={<TransportHostelView />} />
-                  <Route path="/transport" element={<Navigate to="/transport-hostel" replace />} />
-                  <Route path="/campus-life" element={<CampusLifeView />} />
-                  <Route path="/notifications" element={<NotificationsView />} />
-                  <Route path="/profile" element={<ProfileView />} />
-                  <Route
-                    path="/faculty"
-                    element={
-                      <RoleGuard allowedRoles={['faculty', 'admin']}>
-                        <FacultyDashboard />
-                      </RoleGuard>
-                    }
-                  />
-                  <Route
-                    path="/admin"
-                    element={
-                      <RoleGuard allowedRoles={['admin']}>
-                        <AdminAnalyticsView />
-                      </RoleGuard>
-                    }
-                  />
-                  <Route path="/design-system" element={<DesignSystemShowcase />} />
-                  <Route path="*" element={<Navigate to="/" replace />} />
-                </Routes>
-              </Suspense>
+              <Suspense fallback={<RouteFallback />}>{children}</Suspense>
             </motion.div>
           </AnimatePresence>
         </main>
       </div>
-
-      {/* Mobile Bottom Tab Bar */}
       <MobileBottomBar onOpenSidebar={() => setSidebarOpen(true)} />
-
-      {/* Guided Judge Evaluation Tour Modal */}
       <JudgeTourModal />
     </div>
   );
@@ -201,9 +136,92 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AppProvider>
-        <BrowserRouter>
-          <AppLayout />
-        </BrowserRouter>
+        <AuthProvider>
+          <BrowserRouter>
+            <Routes>
+              {/* Public Login Route */}
+              <Route path="/login" element={<LoginPage />} />
+
+              {/* Faculty Portal Route */}
+              <Route
+                path="/faculty/*"
+                element={
+                  <ProtectedRoute allowedRoles={['faculty']}>
+                    <FacultyLayout>
+                      <Suspense fallback={<RouteFallback />}>
+                        <FacultyDashboard />
+                      </Suspense>
+                    </FacultyLayout>
+                  </ProtectedRoute>
+                }
+              />
+
+              {/* Admin Portal Route */}
+              <Route
+                path="/admin/*"
+                element={
+                  <ProtectedRoute allowedRoles={['admin']}>
+                    <AdminLayout>
+                      <Suspense fallback={<RouteFallback />}>
+                        <AdminAnalyticsView />
+                      </Suspense>
+                    </AdminLayout>
+                  </ProtectedRoute>
+                }
+              />
+
+              {/* Canteen Staff Portal Route */}
+              <Route
+                path="/canteen-staff/*"
+                element={
+                  <ProtectedRoute allowedRoles={['canteen']}>
+                    <CanteenLayout>
+                      <div className="max-w-4xl mx-auto space-y-6 py-6">
+                        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6">
+                          <h2 className="text-xl font-bold text-white">Canteen Staff Terminal</h2>
+                          <p className="text-xs text-slate-400 mt-1">Live order queue and token verification</p>
+                        </div>
+                      </div>
+                    </CanteenLayout>
+                  </ProtectedRoute>
+                }
+              />
+
+              {/* Student Portal & Default Routes */}
+              <Route
+                path="/*"
+                element={
+                  <ProtectedRoute allowedRoles={['student', 'faculty', 'admin', 'canteen']}>
+                    <RoleRedirect>
+                      <StudentAppShell>
+                        <Routes>
+                          <Route path="/" element={<StudentDashboard />} />
+                          <Route path="/campus-ai" element={<CampusAIAssistant />} />
+                          <Route path="/attendance" element={<AttendanceOverviewView />} />
+                          <Route path="/attendance/verify" element={<SmartAttendView />} />
+                          <Route path="/smart-attend" element={<Navigate to="/attendance/verify" replace />} />
+                          <Route path="/academics" element={<AcademicsView />} />
+                          <Route path="/exams" element={<ExamsView />} />
+                          <Route path="/fees" element={<FeesView />} />
+                          <Route path="/certificates" element={<CertificatesView />} />
+                          <Route path="/canteen" element={<SmartCanteenView />} />
+                          <Route path="/helpdesk" element={<HelpdeskView />} />
+                          <Route path="/transport-hostel" element={<TransportHostelView />} />
+                          <Route path="/transport" element={<Navigate to="/transport-hostel" replace />} />
+                          <Route path="/campus-life" element={<CampusLifeView />} />
+                          <Route path="/notifications" element={<NotificationsView />} />
+                          <Route path="/profile" element={<ProfileView />} />
+                          <Route path="/design-system" element={<DesignSystemShowcase />} />
+                          <Route path="*" element={<Navigate to="/" replace />} />
+                        </Routes>
+                      </StudentAppShell>
+                    </RoleRedirect>
+                  </ProtectedRoute>
+                }
+              />
+            </Routes>
+          </BrowserRouter>
+        </AuthProvider>
       </AppProvider>
     </QueryClientProvider>
   );

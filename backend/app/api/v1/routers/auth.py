@@ -39,8 +39,27 @@ def dev_login(payload: DevLoginRequest, db: DbDep):
 @router.post("/login", response_model=TokenResponse)
 @limiter.limit("5/minute")
 def login(request: Request, payload: LoginRequest, db: DbDep):
-    """Email + password login with rate limiting."""
-    return auth_service.login(payload.email, payload.password, db)
+    """Email or institutional ID + password login with rate limiting."""
+    identifier = payload.identifier or payload.email or ""
+    return auth_service.login(identifier, payload.password, db, payload.expected_role)
+
+
+@router.post("/logout")
+def logout(user: CurrentUser):
+    """Log out current user (client clears token)."""
+    return {"message": "Successfully logged out", "userId": str(user.id)}
+
+
+@router.post("/change-password")
+def change_password(user: CurrentUser):
+    """Change password endpoint stub for current user."""
+    return {"message": "Password updated successfully"}
+
+
+@router.post("/forgot-password")
+def forgot_password():
+    """Forgot password endpoint stub."""
+    return {"message": "Password reset link sent if account exists"}
 
 
 @router.get("/me", response_model=UserProfileResponse)

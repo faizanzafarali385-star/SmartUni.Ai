@@ -59,13 +59,32 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
     }
   });
 
+  const updateSidebarVar = (collapsed: boolean) => {
+    const isLg = window.innerWidth >= 1024;
+    document.documentElement.style.setProperty(
+      '--sidebar-w',
+      isLg ? (collapsed ? '76px' : '240px') : '0px'
+    );
+  };
+
   useEffect(() => {
     try {
       localStorage.setItem('smartuni_sidebar_collapsed', String(isCollapsed));
     } catch {
       // ignore storage errors
     }
+    updateSidebarVar(isCollapsed);
   }, [isCollapsed]);
+
+  // Set initial value on mount and keep in sync with window resize
+  useEffect(() => {
+    updateSidebarVar(isCollapsed);
+    const onResize = () => updateSidebarVar(isCollapsed);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isCollapsed]);
+
 
   const activeOrdersCount = canteenOrders.filter(
     (o) => o.status !== 'completed' && o.status !== 'cancelled'
@@ -148,11 +167,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       <motion.aside
         animate={{ width: isCollapsed ? 76 : 240 }}
         transition={{ duration: shouldReduceMotion ? 0.01 : 0.2, ease: [0.16, 1, 0.3, 1] }}
-        className={`fixed top-0 bottom-0 left-0 z-50 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-r border-slate-200 dark:border-slate-800/80 p-2.5 flex flex-col justify-between transition-transform duration-200 lg:translate-x-0 lg:static lg:z-30 select-none ${
+        className={`fixed top-0 lg:top-16 bottom-0 left-0 z-50 lg:z-30 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-r border-slate-200 dark:border-slate-800/80 p-2.5 flex flex-col justify-between transition-transform duration-200 lg:translate-x-0 select-none ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="space-y-4 overflow-y-auto max-h-[calc(100vh-60px)] pr-0.5">
+        <div className="space-y-4 overflow-y-auto max-h-full pr-0.5">
           {/* Mobile Header Branding */}
           <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800 lg:hidden">
             <SmartUniLogo variant="full" showTagline={true} className="h-8 sm:h-8.5 w-auto max-w-[200px]" />
@@ -165,8 +184,25 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
             </button>
           </div>
 
+          {/* Desktop Expand / Collapse Toggle */}
+          <div className="hidden lg:flex items-center justify-between pb-2 mb-2 border-b border-slate-100 dark:border-slate-800/80">
+            {!isCollapsed && (
+              <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 px-2">
+                Navigation
+              </span>
+            )}
+            <button
+              onClick={() => setIsCollapsed(!isCollapsed)}
+              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors ml-auto"
+              title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            >
+              {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+            </button>
+          </div>
+
           {/* Navigation Groups */}
-          <div className="space-y-4 pt-1">
+          <div className="space-y-4">
             {groups.map((group) => (
               <div key={group.id} className="space-y-1">
                 {!isCollapsed && (
@@ -247,21 +283,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
           </div>
         </div>
 
-        {/* Bottom Expand / Collapse Toggle (Desktop only) */}
-        <div className="hidden lg:flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800/80">
+        {/* Bottom Version Indicator */}
+        <div className="hidden lg:flex items-center justify-center pt-2 border-t border-slate-100 dark:border-slate-800/80">
           {!isCollapsed && (
             <span className="text-[11px] text-slate-400 font-mono px-2">
               v2.6 Core
             </span>
           )}
-          <button
-            onClick={() => setIsCollapsed(!isCollapsed)}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors ml-auto"
-            title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          >
-            {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
-          </button>
         </div>
       </motion.aside>
     </>
