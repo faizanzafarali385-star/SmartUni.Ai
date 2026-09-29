@@ -449,7 +449,7 @@ export const SmartCanteenView: React.FC = () => {
                               initial={{ width: 0 }}
                               animate={{
                                 width:
-                                  order.status === 'placed'
+                                  order.status === 'new'
                                     ? '25%'
                                     : order.status === 'preparing'
                                     ? '60%'
@@ -461,7 +461,7 @@ export const SmartCanteenView: React.FC = () => {
                             />
                           </div>
                           <div className="flex justify-between text-[10px] font-mono text-slate-400">
-                            <span className={order.status === 'placed' ? 'text-indigo-600 font-bold' : ''}>Placed</span>
+                            <span className={order.status === 'new' ? 'text-indigo-600 font-bold' : ''}>Placed</span>
                             <span className={order.status === 'preparing' ? 'text-indigo-600 font-bold' : ''}>Preparing</span>
                             <span className={order.status === 'ready' ? 'text-emerald-500 font-bold' : ''}>Ready</span>
                           </div>

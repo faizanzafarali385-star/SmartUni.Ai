@@ -21,7 +21,7 @@ const MainContent: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const shouldReduceMotion = useReducedMotion();
 
-  const pageVariants = {
+  const pageVariants: any = {
     initial: {
       opacity: 0,
       y: shouldReduceMotion ? 0 : 8,

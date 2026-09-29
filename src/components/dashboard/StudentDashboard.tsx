@@ -93,14 +93,14 @@ export const StudentDashboard: React.FC = () => {
     },
   };
 
-  const cardVariants = {
+  const cardVariants: any = {
     hidden: { opacity: 0, y: shouldReduceMotion ? 0 : 12 },
     visible: {
       opacity: 1,
       y: 0,
       transition: {
         duration: shouldReduceMotion ? 0.01 : 0.25,
-        ease: [0.25, 1, 0.5, 1],
+        ease: 'easeOut',
       },
     },
   };
