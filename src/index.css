@@ -6,10 +6,11 @@
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
 
-  /* Semantic Theme Tokens - Light Mode */
+  /* ── Campus Aurora Tokens: Light Mode ── */
   --bg-page: #f8fafc;
   --bg-surface: #ffffff;
   --bg-surface-elevated: #ffffff;
+  --bg-surface-overlay: #ffffff;
   --bg-subtle: #f1f5f9;
   --bg-muted: #e2e8f0;
 
@@ -17,28 +18,61 @@
   --text-secondary: #475569;
   --text-muted: #64748b;
 
-  --accent-primary: #4f46e5; /* Clean Indigo */
+  /* Brand Primary (Electric Indigo 600 anchor) */
+  --color-primary-50: #eef2ff;
+  --color-primary-100: #e0e7ff;
+  --color-primary-200: #c7d2fe;
+  --color-primary-300: #a5b4fc;
+  --color-primary-400: #818cf8;
+  --color-primary-500: #6366f1;
+  --color-primary-600: #4f46e5;
+  --color-primary-700: #4338ca;
+  --color-primary-800: #3730a3;
+  --color-primary-900: #312e81;
+  --color-primary-950: #1e1b4b;
+
+  --accent-primary: #4f46e5;
   --accent-primary-hover: #4338ca;
   --accent-primary-fg: #ffffff;
 
+  /* AI Accent (Aurora Violet reserved strictly for AI moments) */
+  --accent-ai: #7c3aed;
+  --accent-ai-hover: #6d28d9;
+  --accent-ai-subtle: #f5f3ff;
+  --accent-ai-fg: #ffffff;
+
+  /* Semantic Feedback */
+  --color-success: #10b981;
+  --color-success-bg: #ecfdf5;
+  --color-warning: #f59e0b;
+  --color-warning-bg: #fffbeb;
+  --color-danger: #f43f5e;
+  --color-danger-bg: #fff1f2;
+  --color-info: #0284c7;
+  --color-info-bg: #f0f9ff;
+
+  /* Hairline Borders */
   --border-subtle: #e2e8f0;
   --border-default: #cbd5e1;
   --border-focus: #6366f1;
 
-  --radius-sm: 0.5rem;
-  --radius-md: 0.875rem;
-  --radius-lg: 1.25rem;
-  --radius-xl: 1.75rem;
+  /* Radii */
+  --radius-sm: 0.375rem; /* 6px controls */
+  --radius-md: 0.75rem;  /* 12px cards */
+  --radius-lg: 1.25rem;  /* 20px hero & overlays */
 
-  --shadow-subtle: 0 1px 3px 0 rgba(15, 23, 42, 0.05);
-  --shadow-card: 0 10px 25px -5px rgba(15, 23, 42, 0.06), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
-  --shadow-elevated: 0 20px 35px -10px rgba(15, 23, 42, 0.12);
+  /* Elevation Shadows */
+  --shadow-subtle: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
+  --shadow-card: 0 4px 16px -2px rgba(15, 23, 42, 0.05), 0 2px 6px -2px rgba(15, 23, 42, 0.03);
+  --shadow-elevated: 0 12px 28px -6px rgba(15, 23, 42, 0.1), 0 6px 12px -4px rgba(15, 23, 42, 0.04);
 }
 
 .dark {
-  --bg-page: #020617;
+  /* ── Campus Aurora Tokens: Dark Mode (Layered Surfaces) ── */
+  --bg-page: #030712;
   --bg-surface: #0f172a;
   --bg-surface-elevated: #1e293b;
+  --bg-surface-overlay: #1e293b;
   --bg-subtle: #0f172a;
   --bg-muted: #1e293b;
 
@@ -50,13 +84,27 @@
   --accent-primary-hover: #818cf8;
   --accent-primary-fg: #ffffff;
 
-  --border-subtle: #1e293b;
+  --accent-ai: #a855f7;
+  --accent-ai-hover: #c084fc;
+  --accent-ai-subtle: rgba(124, 58, 237, 0.15);
+  --accent-ai-fg: #ffffff;
+
+  --color-success: #34d399;
+  --color-success-bg: rgba(6, 78, 59, 0.35);
+  --color-warning: #fbbf24;
+  --color-warning-bg: rgba(120, 53, 15, 0.35);
+  --color-danger: #fb7185;
+  --color-danger-bg: rgba(136, 19, 55, 0.35);
+  --color-info: #38bdf8;
+  --color-info-bg: rgba(12, 74, 110, 0.35);
+
+  --border-subtle: rgba(51, 65, 85, 0.7);
   --border-default: #334155;
   --border-focus: #818cf8;
 
-  --shadow-subtle: 0 1px 3px 0 rgba(0, 0, 0, 0.3);
-  --shadow-card: 0 10px 25px -5px rgba(0, 0, 0, 0.4), 0 8px 10px -6px rgba(0, 0, 0, 0.3);
-  --shadow-elevated: 0 20px 40px -10px rgba(0, 0, 0, 0.6);
+  --shadow-subtle: 0 1px 2px 0 rgba(0, 0, 0, 0.4);
+  --shadow-card: 0 4px 20px -2px rgba(0, 0, 0, 0.45);
+  --shadow-elevated: 0 16px 36px -6px rgba(0, 0, 0, 0.65);
 }
 
 @layer base {
@@ -78,12 +126,18 @@
     font-family: var(--font-mono);
   }
 
+  /* Metric tabular numbers */
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
   /* Accessible interactive focus visible */
   button:focus-visible,
   a:focus-visible,
   input:focus-visible,
   select:focus-visible,
-  textarea:focus-visible {
+  textarea:focus-visible,
+  [tabindex="0"]:focus-visible {
     outline: 2px solid var(--accent-primary);
     outline-offset: 2px;
   }
@@ -98,11 +152,11 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(100, 116, 139, 0.3);
+  background: rgba(100, 116, 139, 0.25);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(99, 102, 241, 0.6);
+  background: rgba(99, 102, 241, 0.5);
 }
 
 /* Accessibility: respect reduced motion preferences */
@@ -115,36 +169,19 @@
   }
 }
 
-/* Base surface utility classes */
-.app-surface {
+/* Surface Utility Classes */
+.aurora-surface {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-card);
 }
 
-.app-surface-elevated {
+.aurora-surface-elevated {
   background-color: var(--bg-surface-elevated);
   border: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-elevated);
 }
 
-.btn-primary {
-  background-color: var(--accent-primary);
-  color: var(--accent-primary-fg);
-  transition: all 0.15s ease-in-out;
-}
-.btn-primary:hover {
-  background-color: var(--accent-primary-hover);
-  box-shadow: 0 4px 14px 0 rgba(79, 70, 229, 0.35);
-}
-
-/* Keep inputs clean and crisp across both themes */
-input, textarea, select {
-  background-color: var(--bg-surface);
-  color: var(--text-primary);
-  border-color: var(--border-default);
-}
-
-input:focus, textarea:focus, select:focus {
-  border-color: var(--border-focus);
+.aurora-border {
+  border-color: var(--border-subtle);
 }

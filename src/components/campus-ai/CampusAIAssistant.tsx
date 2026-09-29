@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Avatar3DCanvas, RobotMovement } from './Avatar3DCanvas';
 import { useApp } from '../../context/AppContext';
@@ -44,6 +45,14 @@ import {
   mapEmotionToMovement,
   isHinglish,
 } from '../../utils/emotionEngine';
+import {
+  ElevenLabsSettings,
+  DEFAULT_ELEVENLABS_SETTINGS,
+  requestElevenLabsAudio,
+  playAudioWithLipSync,
+  stopElevenLabsAudio,
+} from '../../utils/elevenLabsAudio';
+import { ElevenLabsVoiceModal } from './ElevenLabsVoiceModal';
 
 export type VoicePersona = 'campus_ai' | 'cool_buddy' | 'cyber_ai' | 'wise_prof' | 'sparky' | 'comedic';
 
@@ -141,6 +150,8 @@ interface ChatMessage {
 
 export const CampusAIAssistant: React.FC = () => {
   const { currentUser, setActiveTab } = useApp();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const promptHandledRef = useRef<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: 'm-intro',
@@ -167,6 +178,23 @@ export const CampusAIAssistant: React.FC = () => {
   const [isStudioOpen, setIsStudioOpen] = useState(false);
   const [wearSunglasses, setWearSunglasses] = useState(false);
   const [wearHeadphones, setWearHeadphones] = useState(true);
+
+  // ElevenLabs AI Voice Integration State
+  const [isElevenLabsModalOpen, setIsElevenLabsModalOpen] = useState(false);
+  const [elevenLabsSettings, setElevenLabsSettings] = useState<ElevenLabsSettings>(() => {
+    try {
+      const saved = localStorage.getItem('smartuni_elevenlabs_settings');
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return DEFAULT_ELEVENLABS_SETTINGS;
+  });
+
+  const handleSaveElevenLabsSettings = (newSettings: ElevenLabsSettings) => {
+    setElevenLabsSettings(newSettings);
+    try {
+      localStorage.setItem('smartuni_elevenlabs_settings', JSON.stringify(newSettings));
+    } catch {}
+  };
 
   // Contextual Personality & Emotion Engine State
   const [isDebugMode, setIsDebugMode] = useState(false);
@@ -233,6 +261,7 @@ export const CampusAIAssistant: React.FC = () => {
   useEffect(() => {
     return () => {
       if (window.speechSynthesis) window.speechSynthesis.cancel();
+      stopElevenLabsAudio();
       if (lipSyncIntervalRef.current) clearInterval(lipSyncIntervalRef.current);
       if (explanationSequenceTimerRef.current) clearTimeout(explanationSequenceTimerRef.current);
     };
@@ -675,11 +704,13 @@ export const CampusAIAssistant: React.FC = () => {
     text: string,
     forceMovement?: RobotMovement,
     movementSequence?: RobotMovement[],
-    analysis?: EmotionAnalysis
+    analysis?: EmotionAnalysis,
+    overrideSettings?: ElevenLabsSettings
   ) => {
-    if (!voiceEnabled || !window.speechSynthesis) return;
+    if (!voiceEnabled) return;
 
-    window.speechSynthesis.cancel();
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    stopElevenLabsAudio();
     if (lipSyncIntervalRef.current) clearInterval(lipSyncIntervalRef.current);
     if (explanationSequenceTimerRef.current) clearTimeout(explanationSequenceTimerRef.current);
 
@@ -740,71 +771,30 @@ export const CampusAIAssistant: React.FC = () => {
       return;
     }
 
-    const currentPersona = VOICE_PERSONAS.find((p) => p.id === voicePersona) || VOICE_PERSONAS[0];
-    const utterance = new SpeechSynthesisUtterance(cleanText);
+    const stopSpeech = () => {
+      if (lipSyncIntervalRef.current) clearInterval(lipSyncIntervalRef.current);
+      setAvatarState('idle');
+      setSpeechVolume(0);
+      setLipSyncViseme('idle');
 
-    // Voice personality calculation:
-    // Slightly elevated pitch (1.14 - 1.18), warm tone, clear pronunciation, medium speaking speed, natural pauses
-    // Sarcastic delivery relies heavily on timing & emphasis (pause_before + lower rate 0.92)
-    const baseRate = analysis ? analysis.speaking_rate : currentPersona.rate;
-    const basePitch = analysis ? analysis.pitch : currentPersona.pitch;
-
-    utterance.rate = baseRate * selectedVoiceSpeed;
-    utterance.pitch = basePitch;
-
-    const voices = window.speechSynthesis.getVoices();
-    // For Hinglish or Hindi speech, check if speech engine has Indian English or Hindi voice
-    if (analysis?.hinglishDetected) {
-      const indianVoice = voices.find(
-        (v) => (v.lang.includes('IN') || v.lang.includes('hi') || v.name.includes('India')) && !v.name.includes('child')
-      );
-      if (indianVoice) {
-        utterance.voice = indianVoice;
-      } else {
-        const naturalVoice = voices.find(
-          (v) =>
-            v.lang.startsWith('en') &&
-            (v.name.includes('Natural') ||
-              v.name.includes('Google') ||
-              v.name.includes('Samantha') ||
-              v.name.includes('Jenny') ||
-              v.name.includes('Karen') ||
-              v.name.includes('Victoria'))
-        );
-        if (naturalVoice) utterance.voice = naturalVoice;
+      // Trigger punchline rimshot right as the joke punchline completes!
+      if (hasBadumTss && sfxEnabled) {
+        robotAudio.badumTss();
+        setCurrentMovement('cool_shades');
+        setActiveEmotionMood('🥁 Ba-Dum-Tss! Deal With It!');
       }
-    } else {
-      const naturalVoice = voices.find(
-        (v) =>
-          v.lang.startsWith('en') &&
-          (v.name.includes('Natural') ||
-            v.name.includes('Google') ||
-            v.name.includes('Samantha') ||
-            v.name.includes('Jenny') ||
-            v.name.includes('Karen') ||
-            v.name.includes('Victoria'))
-      );
-      if (naturalVoice) utterance.voice = naturalVoice;
-    }
 
-    utterance.onstart = () => {
-      setAvatarState('speaking');
+      // Return gently to resting stance after speech ends
+      setTimeout(() => {
+        setCurrentMovement('rest');
+        setActiveEmotionMood('🤖 Rest Stance (Ready for Question)');
+      }, hasBadumTss ? 3500 : 1000);
+    };
 
-      // Lip-sync simulation with viseme cycling
-      const visemes: ('viseme_a' | 'viseme_e' | 'viseme_o')[] = ['viseme_a', 'viseme_e', 'viseme_o'];
-      let vIdx = 0;
-      lipSyncIntervalRef.current = setInterval(() => {
-        const vol = 0.25 + Math.random() * 0.75;
-        setSpeechVolume(vol);
-        setLipSyncViseme(vol > 0.3 ? visemes[vIdx % visemes.length] : 'idle');
-        vIdx++;
-      }, 100);
-
-      // Movement Choreography during explaining:
+    const triggerMovementChoreography = () => {
       if (forceMovement) {
         setCurrentMovement(forceMovement);
       } else if (hasBadumTss) {
-        // Anticipating punchline!
         setCurrentMovement('laughing_cheer');
       } else if (hasLaugh) {
         setCurrentMovement('laughing_cheer');
@@ -832,38 +822,122 @@ export const CampusAIAssistant: React.FC = () => {
       }
     };
 
-    const stopSpeech = () => {
-      if (lipSyncIntervalRef.current) clearInterval(lipSyncIntervalRef.current);
-      setAvatarState('idle');
-      setSpeechVolume(0);
-      setLipSyncViseme('idle');
+    // Helper: Browser Web Speech API fallback
+    const fallbackBrowserTTS = () => {
+      if (!window.speechSynthesis) return;
 
-      // Trigger punchline rimshot right as the joke punchline completes!
-      if (hasBadumTss && sfxEnabled) {
-        robotAudio.badumTss();
-        setCurrentMovement('cool_shades');
-        setActiveEmotionMood('🥁 Ba-Dum-Tss! Deal With It!');
+      const currentPersona = VOICE_PERSONAS.find((p) => p.id === voicePersona) || VOICE_PERSONAS[0];
+      const utterance = new SpeechSynthesisUtterance(cleanText);
+
+      const baseRate = analysis ? analysis.speaking_rate : currentPersona.rate;
+      const basePitch = analysis ? analysis.pitch : currentPersona.pitch;
+
+      utterance.rate = baseRate * selectedVoiceSpeed;
+      utterance.pitch = basePitch;
+
+      const voices = window.speechSynthesis.getVoices();
+      if (analysis?.hinglishDetected) {
+        const indianVoice = voices.find(
+          (v) => (v.lang.includes('IN') || v.lang.includes('hi') || v.name.includes('India')) && !v.name.includes('child')
+        );
+        if (indianVoice) {
+          utterance.voice = indianVoice;
+        } else {
+          const naturalVoice = voices.find(
+            (v) =>
+              v.lang.startsWith('en') &&
+              (v.name.includes('Natural') ||
+                v.name.includes('Google') ||
+                v.name.includes('Samantha') ||
+                v.name.includes('Jenny') ||
+                v.name.includes('Karen') ||
+                v.name.includes('Victoria'))
+          );
+          if (naturalVoice) utterance.voice = naturalVoice;
+        }
+      } else {
+        const naturalVoice = voices.find(
+          (v) =>
+            v.lang.startsWith('en') &&
+            (v.name.includes('Natural') ||
+              v.name.includes('Google') ||
+              v.name.includes('Samantha') ||
+              v.name.includes('Jenny') ||
+              v.name.includes('Karen') ||
+              v.name.includes('Victoria'))
+        );
+        if (naturalVoice) utterance.voice = naturalVoice;
       }
 
-      // Return gently to resting stance after speech ends
-      setTimeout(() => {
-        setCurrentMovement('rest');
-        setActiveEmotionMood('🤖 Rest Stance (Ready for Question)');
-      }, hasBadumTss ? 3500 : 1000);
+      utterance.onstart = () => {
+        setAvatarState('speaking');
+        const visemes: ('viseme_a' | 'viseme_e' | 'viseme_o')[] = ['viseme_a', 'viseme_e', 'viseme_o'];
+        let vIdx = 0;
+        lipSyncIntervalRef.current = setInterval(() => {
+          const vol = 0.25 + Math.random() * 0.75;
+          setSpeechVolume(vol);
+          setLipSyncViseme(vol > 0.3 ? visemes[vIdx % visemes.length] : 'idle');
+          vIdx++;
+        }, 100);
+
+        triggerMovementChoreography();
+      };
+
+      utterance.onend = stopSpeech;
+      utterance.onerror = stopSpeech;
+
+      const pauseMs = (analysis?.pause_before || 0) * 1000;
+      if (pauseMs > 0) {
+        setTimeout(() => {
+          window.speechSynthesis.speak(utterance);
+        }, pauseMs);
+      } else {
+        window.speechSynthesis.speak(utterance);
+      }
     };
 
-    utterance.onend = stopSpeech;
-    utterance.onerror = stopSpeech;
+    // ElevenLabs AI Neural Voice Pipeline
+    const currentSettings = overrideSettings || elevenLabsSettings;
+    if (currentSettings.enabled) {
+      setAvatarState('thinking');
+      requestElevenLabsAudio(cleanText, currentSettings)
+        .then((res) => {
+          if (res.success && res.audioDataUrl) {
+            setAvatarState('speaking');
+            triggerMovementChoreography();
 
-    // Expressive comedic/dramatic pause timing
-    const pauseMs = (analysis?.pause_before || 0) * 1000;
-    if (pauseMs > 0) {
-      setTimeout(() => {
-        window.speechSynthesis.speak(utterance);
-      }, pauseMs);
-    } else {
-      window.speechSynthesis.speak(utterance);
+            playAudioWithLipSync(res.audioDataUrl, {
+              onStart: () => {
+                setAvatarState('speaking');
+              },
+              onAmplitude: (amp) => {
+                setSpeechVolume(amp);
+                setLipSyncViseme(amp > 0.2 ? 'viseme_a' : 'idle');
+              },
+              onEnd: stopSpeech,
+              onError: () => {
+                fallbackBrowserTTS();
+              },
+            });
+            return;
+          }
+
+          // Fallback to browser speech if API key is not configured or offline
+          fallbackBrowserTTS();
+        })
+        .catch(() => {
+          fallbackBrowserTTS();
+        });
+      return;
     }
+
+    // Default to browser TTS
+    fallbackBrowserTTS();
+  };
+
+  const handleTestVoice = (voiceId: string, testText: string) => {
+    const testConfig = { ...elevenLabsSettings, voiceId, enabled: true };
+    speakText(testText, 'wave_hello', ['wave_hello', 'thumbs_up'], undefined, testConfig);
   };
 
   const handleSend = async (textToSend?: string) => {
@@ -949,6 +1023,17 @@ export const CampusAIAssistant: React.FC = () => {
       speakText(fallbackReply, undefined, analysis.sequence, analysis);
     }
   };
+
+  // Deep-link prompt trigger (from command palette, search, or external link)
+  useEffect(() => {
+    const promptParam = searchParams.get('prompt');
+    if (promptParam && promptParam.trim() && promptHandledRef.current !== promptParam) {
+      promptHandledRef.current = promptParam;
+      const text = promptParam.trim();
+      setSearchParams({}, { replace: true });
+      handleSend(text);
+    }
+  }, [searchParams]);
 
   interface QuickPromptItem {
     label: string;
@@ -1409,6 +1494,29 @@ export const CampusAIAssistant: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-1.5 flex-wrap">
+            {/* ElevenLabs Neural Voice Trigger Button */}
+            <button
+              onClick={() => setIsElevenLabsModalOpen(true)}
+              className="px-2.5 py-1.5 rounded-xl border border-violet-300 dark:border-violet-700/60 bg-gradient-to-r from-violet-500/10 to-indigo-500/10 hover:from-violet-500/20 hover:to-indigo-500/20 text-violet-700 dark:text-violet-300 font-semibold text-xs flex items-center gap-1.5 transition-all shadow-xs"
+              title="Connect & change ElevenLabs AI voice models with real-time lip-sync"
+            >
+              <Volume2 className="w-3.5 h-3.5 text-violet-600 dark:text-violet-400" />
+              <span className="font-bold">ElevenLabs Voice</span>
+              <span className="text-[10px] px-1.5 py-0.2 rounded bg-violet-200 dark:bg-violet-900/60 text-violet-800 dark:text-violet-200 font-mono font-bold">
+                {elevenLabsSettings.voiceId === 'lPHbLfNtSlP1adO8KMDI'
+                  ? '3D Robo'
+                  : elevenLabsSettings.voiceId === 'pNInz6obpgDQGcFmaJgB'
+                  ? 'Adam'
+                  : elevenLabsSettings.voiceId === '21m00Tcm4TlvDq8ikWAM'
+                  ? 'Rachel'
+                  : elevenLabsSettings.voiceId === 'ErXwobaYiN019PkySvjV'
+                  ? 'Antoni'
+                  : elevenLabsSettings.voiceId === 'EXAVITQu4vr4xnSDxMaL'
+                  ? 'Bella'
+                  : elevenLabsSettings.voiceId.slice(0, 4) + '...'}
+              </span>
+            </button>
+
             {/* Voice Persona Selector */}
             <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800/80 p-0.5 rounded-xl border border-slate-200/80 dark:border-slate-700/60">
               {VOICE_PERSONAS.map((vp) => (
@@ -2394,6 +2502,15 @@ export const CampusAIAssistant: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* ElevenLabs AI Voice Selector & Configuration Modal */}
+      <ElevenLabsVoiceModal
+        isOpen={isElevenLabsModalOpen}
+        onClose={() => setIsElevenLabsModalOpen(false)}
+        settings={elevenLabsSettings}
+        onSaveSettings={handleSaveElevenLabsSettings}
+        onTestVoice={handleTestVoice}
+      />
     </div>
   );
 };

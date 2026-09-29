@@ -1,5 +1,4 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import api from '../api/client';
 import {
   UserProfile,
   UserRole,
@@ -115,13 +114,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   // Data collections
-  const [courses, setCourses] = useState<CourseSchedule[]>(MOCK_COURSES);
+  const [courses] = useState<CourseSchedule[]>(MOCK_COURSES);
   const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>(MOCK_ATTENDANCE_RECORDS);
   const [canteenMenu, setCanteenMenu] = useState<CanteenMenuItem[]>(MOCK_CANTEEN_MENU);
   const [canteenOrders, setCanteenOrders] = useState<CanteenOrder[]>(MOCK_CANTEEN_ORDERS);
   const [certificateRequests, setCertificateRequests] = useState<CertificateRequest[]>(MOCK_CERTIFICATES);
   const [helpdeskTickets, setHelpdeskTickets] = useState<HelpdeskTicket[]>(MOCK_HELPDESK_TICKETS);
-  const [exams, setExams] = useState<ExamRecord[]>(MOCK_EXAMS);
+  const [exams] = useState<ExamRecord[]>(MOCK_EXAMS);
   const [feeInvoices, setFeeInvoices] = useState<FeeInvoice[]>(MOCK_FEES);
   const [busRoutes, setBusRoutes] = useState<BusRoute[]>(MOCK_BUS_ROUTES);
   const [notifications, setNotifications] = useState<NotificationItem[]>(MOCK_NOTIFICATIONS);
@@ -131,69 +130,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [facultySessionActive, setFacultySessionActive] = useState<boolean>(true);
   const [activeCourseId, setActiveCourseId] = useState<string>('CS601');
 
-  // Compute active user profile based on role with live backend sync
-  const [currentUser, setCurrentUser] = useState<UserProfile>(() =>
+  // Compute active user profile based on role
+  const currentUser: UserProfile =
     currentRole === 'student'
       ? MOCK_STUDENT
       : currentRole === 'faculty'
       ? MOCK_FACULTY
       : currentRole === 'admin'
       ? MOCK_ADMIN
-      : MOCK_CANTEEN_STAFF
-  );
-
-  // Synchronize authentication and live data whenever role changes
-  useEffect(() => {
-    let isMounted = true;
-    const defaultUser =
-      currentRole === 'student'
-        ? MOCK_STUDENT
-        : currentRole === 'faculty'
-        ? MOCK_FACULTY
-        : currentRole === 'admin'
-        ? MOCK_ADMIN
-        : MOCK_CANTEEN_STAFF;
-    setCurrentUser(defaultUser);
-
-    api.auth.devLogin(currentRole).then(({ profile }) => {
-      if (!isMounted) return;
-      setCurrentUser(profile);
-
-      // Fetch live data in parallel
-      Promise.allSettled([
-        api.academics.getCourses(),
-        api.academics.getAttendanceHistory(),
-        api.canteen.getMenu(),
-        api.canteen.getOrders(),
-        api.certificates.getCertificates(),
-        api.helpdesk.getTickets(),
-        api.academics.getExams(),
-        api.fees.getInvoices(),
-        api.transport.getRoutes(),
-        api.notifications.getNotifications(),
-        api.admin.getAuditLogs(),
-      ]).then(results => {
-        if (!isMounted) return;
-        if (results[0].status === 'fulfilled' && Array.isArray(results[0].value) && results[0].value.length) setCourses(results[0].value);
-        if (results[1].status === 'fulfilled' && Array.isArray(results[1].value) && results[1].value.length) setAttendanceRecords(results[1].value);
-        if (results[2].status === 'fulfilled' && Array.isArray(results[2].value) && results[2].value.length) setCanteenMenu(results[2].value);
-        if (results[3].status === 'fulfilled' && Array.isArray(results[3].value) && results[3].value.length) setCanteenOrders(results[3].value);
-        if (results[4].status === 'fulfilled' && Array.isArray(results[4].value) && results[4].value.length) setCertificateRequests(results[4].value);
-        if (results[5].status === 'fulfilled' && Array.isArray(results[5].value) && results[5].value.length) setHelpdeskTickets(results[5].value);
-        if (results[6].status === 'fulfilled' && Array.isArray(results[6].value) && results[6].value.length) setExams(results[6].value);
-        if (results[7].status === 'fulfilled' && Array.isArray(results[7].value) && results[7].value.length) setFeeInvoices(results[7].value);
-        if (results[8].status === 'fulfilled' && Array.isArray(results[8].value) && results[8].value.length) setBusRoutes(results[8].value);
-        if (results[9].status === 'fulfilled' && Array.isArray(results[9].value) && results[9].value.length) setNotifications(results[9].value);
-        if (results[10].status === 'fulfilled' && Array.isArray(results[10].value) && results[10].value.length) setAuditLogs(results[10].value);
-      });
-    }).catch(err => {
-      console.warn('[AppContext] Offline or backend unreachable, using campus seed data:', err);
-    });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [currentRole]);
+      : MOCK_CANTEEN_STAFF;
 
   // Real-time bus simulation (subtle coordinates and ETA changes)
   useEffect(() => {
@@ -247,16 +192,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       },
       ...prev,
     ]);
-
-    // Live API synchronization
-    api.attendance.markAttendance({
-      sessionId: 'session-cs601',
-      latitude: recordData.coordinates?.lat,
-      longitude: recordData.coordinates?.lng,
-      faceConfidence: recordData.faceConfidence,
-      livenessVerified: recordData.livenessVerified,
-      verificationMethod: recordData.verificationMethod,
-    }).catch(err => console.debug('[Attendance] Offline sync fallback:', err));
 
     return newRecord;
   };
@@ -318,13 +253,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ...prev,
     ]);
 
-    // Live API synchronization
-    api.canteen.createOrder({
-      items: items.map(i => ({ menuItemId: i.itemId, quantity: i.quantity })),
-      pickupTime,
-      paymentMethod,
-    }).catch(err => console.debug('[Canteen] Offline sync fallback:', err));
-
     return newOrder;
   };
 
@@ -354,9 +282,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return ord;
       })
     );
-
-    // Live API synchronization
-    api.canteen.updateOrderStatus(orderId, status).catch(err => console.debug('[Canteen] Status sync fallback:', err));
   };
 
   // Action: Create Certificate Request
@@ -394,9 +319,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ...prev,
     ]);
 
-    // Live API synchronization
-    api.certificates.requestCertificate(certificateType, purpose).catch(err => console.debug('[Certificates] Request sync fallback:', err));
-
     return newReq;
   };
 
@@ -428,9 +350,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       },
       ...prev,
     ]);
-
-    // Live API synchronization
-    api.certificates.approve(certificateId).catch(err => console.debug('[Certificates] Approve sync fallback:', err));
   };
 
   // Action: Create Helpdesk Ticket
@@ -462,14 +381,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ...prev,
     ]);
 
-    // Live API synchronization
-    api.helpdesk.createTicket({
-      subject: ticketData.subject,
-      description: ticketData.description,
-      category: ticketData.category,
-      priority: ticketData.priority,
-    }).catch(err => console.debug('[Helpdesk] Ticket sync fallback:', err));
-
     return newTicket;
   };
 
@@ -488,9 +399,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return t;
       })
     );
-
-    // Live API synchronization
-    api.helpdesk.resolveTicket(ticketId, notes).catch(err => console.debug('[Helpdesk] Resolve sync fallback:', err));
   };
 
   // Action: Pay Fees
@@ -524,15 +432,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       },
       ...prev,
     ]);
-
-    // Live API synchronization
-    api.fees.initiatePayment(invoiceId, amount).catch(err => console.debug('[Fees] Payment sync fallback:', err));
   };
 
   const markNotificationRead = (id: string) => {
     setNotifications(prev => prev.map(n => (n.id === id ? { ...n, read: true } : n)));
-    // Live API synchronization
-    api.notifications.markRead(id).catch(err => console.debug('[Notifications] Mark read fallback:', err));
   };
 
   const startDemoTour = () => {

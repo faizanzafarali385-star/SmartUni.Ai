@@ -540,7 +540,6 @@ IMPORTANT CONTEXTUAL SARCASM RULES:
     // HIGH-INTELLIGENCE FALLBACK ENGINE  (Gemini unavailable / quota)
     // Priority: Banter → Campus Records → University RAG → CS Concepts → General
     // ═══════════════════════════════════════════════════════════════
-
     let reply = '';
     let actionExecuted: any = null;
 
@@ -883,6 +882,253 @@ Return JSON matching:
     });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
+  }
+});
+
+// Curated standard ElevenLabs Voice library with verified voice IDs & personality descriptions
+const CURATED_ELEVENLABS_VOICES = [
+  {
+    voice_id: 'pNInz6obpgDQGcFmaJgB',
+    name: 'Adam',
+    gender: 'Male',
+    accent: 'American',
+    category: 'premade',
+    tag: 'Deep, Confident & Warm',
+    description: 'Deep authoritative baritone, perfect for official campus advice and academic lectures.',
+    preview_url: 'https://storage.googleapis.com/eleven-public-prod/premade/voices/pNInz6obpgDQGcFmaJgB/6a451e08-9df2-4217-ba50-93c66f50b2b8.mp3',
+  },
+  {
+    voice_id: '21m00Tcm4TlvDq8ikWAM',
+    name: 'Rachel',
+    gender: 'Female',
+    accent: 'American',
+    category: 'premade',
+    tag: 'Calm, Clear & Professional',
+    description: 'Crisp, articulate and comforting female voice, ideal for student guidance.',
+    preview_url: 'https://storage.googleapis.com/eleven-public-prod/premade/voices/21m00Tcm4TlvDq8ikWAM/sample.mp3',
+  },
+  {
+    voice_id: 'ErXwobaYiN019PkySvjV',
+    name: 'Antoni',
+    gender: 'Male',
+    accent: 'American',
+    category: 'premade',
+    tag: 'Energetic, Friendly & Crisp',
+    description: 'Youthful collegiate cadence with warm resonance and natural pronunciation.',
+    preview_url: 'https://storage.googleapis.com/eleven-public-prod/premade/voices/ErXwobaYiN019PkySvjV/sample.mp3',
+  },
+  {
+    voice_id: 'EXAVITQu4vr4xnSDxMaL',
+    name: 'Bella',
+    gender: 'Female',
+    accent: 'American',
+    category: 'premade',
+    tag: 'Bright, Expressive & Lively',
+    description: 'High emotional dynamism with vivid inflections for witty student interactions.',
+    preview_url: 'https://storage.googleapis.com/eleven-public-prod/premade/voices/EXAVITQu4vr4xnSDxMaL/sample.mp3',
+  },
+  {
+    voice_id: 'yoZ06aMxZJJ28mfd3POQ',
+    name: 'Sam',
+    gender: 'Male',
+    accent: 'American',
+    category: 'premade',
+    tag: 'Dynamic, Confident & Modern',
+    description: 'Contemporary tech-focused tone, crisp diction and modern cadence.',
+    preview_url: 'https://storage.googleapis.com/eleven-public-prod/premade/voices/yoZ06aMxZJJ28mfd3POQ/sample.mp3',
+  },
+  {
+    voice_id: 'AZnzlk1XvdvUeBnXmlld',
+    name: 'Domi',
+    gender: 'Female',
+    accent: 'American',
+    category: 'premade',
+    tag: 'Warm, Empathetic & Caring',
+    description: 'Empathetic and thoughtful tone, ideal for wellness advice and grievance resolution.',
+    preview_url: 'https://storage.googleapis.com/eleven-public-prod/premade/voices/AZnzlk1XvdvUeBnXmlld/sample.mp3',
+  },
+  {
+    voice_id: 'MF3mGyEYCl7XYWbV9V6O',
+    name: 'Elli',
+    gender: 'Female',
+    accent: 'American',
+    category: 'premade',
+    tag: 'Youthful, Upbeat & Cheerful',
+    description: 'Energetic student companion voice, high clarity with playful expressions.',
+    preview_url: 'https://storage.googleapis.com/eleven-public-prod/premade/voices/MF3mGyEYCl7XYWbV9V6O/sample.mp3',
+  },
+  {
+    voice_id: 'TxGEqnHWrfWFTfGW9XjX',
+    name: 'Josh',
+    gender: 'Male',
+    accent: 'American',
+    category: 'premade',
+    tag: 'Deep, Narrative & Thoughtful',
+    description: 'Rich low resonance, storytelling delivery and engaging pacing.',
+    preview_url: 'https://storage.googleapis.com/eleven-public-prod/premade/voices/TxGEqnHWrfWFTfGW9XjX/sample.mp3',
+  },
+  {
+    voice_id: 'JBFqnCBsd6RMkjVDRZzb',
+    name: 'George',
+    gender: 'Male',
+    accent: 'British',
+    category: 'premade',
+    tag: 'British Scholarly & Refined',
+    description: 'Distinguished academic Oxford cadence with erudite scholarly phrasing.',
+    preview_url: 'https://storage.googleapis.com/eleven-public-prod/premade/voices/JBFqnCBsd6RMkjVDRZzb/sample.mp3',
+  },
+  {
+    voice_id: 'XB0fDUnXU5powFXDhCwa',
+    name: 'Charlotte',
+    gender: 'Female',
+    accent: 'English-Swedish',
+    category: 'premade',
+    tag: 'Gentle, Sophisticated & Calming',
+    description: 'Soft-spoken, melodic Scandinavian-English tone for calm explanations.',
+    preview_url: 'https://storage.googleapis.com/eleven-public-prod/premade/voices/XB0fDUnXU5powFXDhCwa/sample.mp3',
+  },
+];
+
+// GET /api/ai/elevenlabs/voices
+app.get('/api/ai/elevenlabs/voices', async (req: Request, res: Response) => {
+  const apiKey = process.env.ELEVENLABS_API_KEY;
+  const configured = Boolean(apiKey && apiKey.trim().length > 0);
+
+  if (!configured) {
+    return res.json({
+      configured: false,
+      defaultVoiceId: process.env.ELEVENLABS_DEFAULT_VOICE_ID || 'pNInz6obpgDQGcFmaJgB',
+      voices: CURATED_ELEVENLABS_VOICES,
+      message: 'ELEVENLABS_API_KEY is not configured in environment. Displaying curated neural voice library with high-fidelity browser fallback.',
+    });
+  }
+
+  try {
+    const liveResponse = await fetch('https://api.elevenlabs.io/v1/voices', {
+      headers: {
+        'xi-api-key': apiKey!,
+      },
+    });
+
+    if (liveResponse.ok) {
+      const data: any = await liveResponse.json();
+      const liveVoices = (data.voices || []).map((v: any) => ({
+        voice_id: v.voice_id,
+        name: v.name,
+        gender: v.labels?.gender || 'Unspecified',
+        accent: v.labels?.accent || 'Neutral',
+        category: v.category || 'premade',
+        tag: v.labels?.description || v.labels?.['use case'] || 'Neural Voice',
+        description: v.labels?.description || 'ElevenLabs Neural Voice',
+        preview_url: v.preview_url,
+      }));
+
+      // Combine curated voices with custom / cloned voices from account
+      const customVoices = liveVoices.filter((lv: any) => !CURATED_ELEVENLABS_VOICES.some(cv => cv.voice_id === lv.voice_id));
+
+      return res.json({
+        configured: true,
+        defaultVoiceId: process.env.ELEVENLABS_DEFAULT_VOICE_ID || 'pNInz6obpgDQGcFmaJgB',
+        voices: [...CURATED_ELEVENLABS_VOICES, ...customVoices],
+      });
+    } else {
+      console.warn('ElevenLabs voices API responded with status:', liveResponse.status);
+      return res.json({
+        configured: true,
+        defaultVoiceId: process.env.ELEVENLABS_DEFAULT_VOICE_ID || 'pNInz6obpgDQGcFmaJgB',
+        voices: CURATED_ELEVENLABS_VOICES,
+      });
+    }
+  } catch (err: any) {
+    console.warn('Failed to query live ElevenLabs voices:', err.message);
+    return res.json({
+      configured: true,
+      defaultVoiceId: process.env.ELEVENLABS_DEFAULT_VOICE_ID || 'pNInz6obpgDQGcFmaJgB',
+      voices: CURATED_ELEVENLABS_VOICES,
+    });
+  }
+});
+
+// POST /api/ai/elevenlabs/tts
+app.post('/api/ai/elevenlabs/tts', async (req: Request, res: Response) => {
+  try {
+    const {
+      text,
+      voiceId = process.env.ELEVENLABS_DEFAULT_VOICE_ID || 'pNInz6obpgDQGcFmaJgB',
+      modelId = 'eleven_turbo_v2_5',
+      stability = 0.5,
+      similarityBoost = 0.75,
+      style = 0.0,
+      useSpeakerBoost = true,
+    } = req.body;
+
+    if (!text || typeof text !== 'string' || !text.trim()) {
+      return res.status(400).json({ error: 'Text parameter is required' });
+    }
+
+    const apiKey = process.env.ELEVENLABS_API_KEY;
+    if (!apiKey || !apiKey.trim()) {
+      return res.json({
+        success: false,
+        fallback: true,
+        message: 'No ELEVENLABS_API_KEY set in server environment. Client should use browser speech synthesis with real-time lip sync.',
+      });
+    }
+
+    // Call ElevenLabs API
+    const response = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}`, {
+      method: 'POST',
+      headers: {
+        'xi-api-key': apiKey.trim(),
+        'Content-Type': 'application/json',
+        'Accept': 'audio/mpeg',
+      },
+      body: JSON.stringify({
+        text: text.slice(0, 2500), // Protect payload limits
+        model_id: modelId,
+        voice_settings: {
+          stability: Number(stability) || 0.5,
+          similarity_boost: Number(similarityBoost) || 0.75,
+          style: Number(style) || 0.0,
+          use_speaker_boost: Boolean(useSpeakerBoost),
+        },
+      }),
+    });
+
+    if (!response.ok) {
+      let errorDetails = 'ElevenLabs generation failed';
+      try {
+        const errorJson: any = await response.json();
+        errorDetails = errorJson.detail?.message || JSON.stringify(errorJson);
+      } catch {
+        errorDetails = await response.text();
+      }
+      console.warn('ElevenLabs API error:', errorDetails);
+      return res.json({
+        success: false,
+        fallback: true,
+        error: errorDetails,
+      });
+    }
+
+    const arrayBuffer = await response.arrayBuffer();
+    const base64Audio = Buffer.from(arrayBuffer).toString('base64');
+    const audioDataUrl = `data:audio/mpeg;base64,${base64Audio}`;
+
+    res.json({
+      success: true,
+      audioDataUrl,
+      voiceId,
+      modelId,
+      format: 'mp3',
+    });
+  } catch (err: any) {
+    console.error('Error in ElevenLabs TTS handler:', err);
+    res.json({
+      success: false,
+      fallback: true,
+      error: err.message,
+    });
   }
 });
 

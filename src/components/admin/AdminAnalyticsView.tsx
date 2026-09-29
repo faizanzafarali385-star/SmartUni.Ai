@@ -1,5 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
+import { PageHeader } from '../ui/PageHeader';
+import { Card } from '../ui/Card';
+import { Badge } from '../ui/Badge';
+import { Button } from '../ui/Button';
 import {
   BarChart3,
   TrendingUp,
@@ -12,167 +16,277 @@ import {
   Lock,
   Layers,
   Sparkles,
-  Server
+  Server,
+  Download,
+  Filter,
+  ArrowDownRight
 } from 'lucide-react';
+import {
+  AreaChart,
+  Area,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer
+} from 'recharts';
 
 export const AdminAnalyticsView: React.FC = () => {
-  const { auditLogs, helpdeskTickets, certificateRequests, canteenOrders } = useApp();
+  const { auditLogs, certificateRequests, canteenOrders } = useApp();
+  const [showTableAlt, setShowTableAlt] = useState(false);
+
+  // Time-series attendance trend data
+  const attendanceTrendData = [
+    { week: 'Week 1', rate: 82.1, benchmark: 75 },
+    { week: 'Week 2', rate: 84.5, benchmark: 75 },
+    { week: 'Week 3', rate: 83.2, benchmark: 75 },
+    { week: 'Week 4', rate: 87.0, benchmark: 75 },
+    { week: 'Week 5', rate: 85.8, benchmark: 75 },
+    { week: 'Week 6 (Current)', rate: 86.4, benchmark: 75 },
+  ];
+
+  const departmentData = [
+    { dept: 'CSE', attendance: 86.4, students: 480 },
+    { dept: 'IT', attendance: 89.1, students: 360 },
+    { dept: 'ECE', attendance: 82.3, students: 310 },
+    { dept: 'MECH', attendance: 79.5, students: 240 },
+    { dept: 'CIVIL', attendance: 84.0, students: 200 },
+  ];
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 p-2">
-      {/* Header Banner */}
-      <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 border border-indigo-500/20 rounded-3xl p-6 shadow-xl relative overflow-hidden">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
+    <div className="max-w-7xl mx-auto space-y-6 pb-12">
+      <PageHeader
+        title="University Operational Analytics & Governance"
+        subtitle="Cross-departmental attendance telemetry, grievance SLA compliance, and cryptographic audit records."
+        badge={<Badge variant="success">All Systems Operational</Badge>}
+        action={
+          <div className="flex items-center gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setShowTableAlt(!showTableAlt)}
+            >
+              {showTableAlt ? 'Show Charts' : 'Accessible Table View'}
+            </Button>
+            <Button
+              size="sm"
+              variant="primary"
+              leftIcon={<Download className="w-3.5 h-3.5" />}
+              onClick={() => alert('Official Institutional Analytics Report exported in CSV format.')}
+            >
+              Export Report
+            </Button>
+          </div>
+        }
+      />
+
+      {/* Anomaly Callout Banner */}
+      <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="p-2 rounded-xl bg-amber-100 dark:bg-amber-900/60 text-amber-700 dark:text-amber-400 shrink-0">
+            <AlertTriangle className="w-5 h-5" />
+          </div>
           <div>
-            <div className="flex items-center gap-2 mb-2">
-              <span className="px-3 py-1 rounded-full text-xs font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-mono">
-                Executive Governance Portal
-              </span>
-              <span className="text-xs text-emerald-400 font-medium flex items-center gap-1">
-                <ShieldCheck className="w-3.5 h-3.5" />
-                Immutable RBAC & Audit Trails
-              </span>
-            </div>
-            <h1 className="text-2xl lg:text-3xl font-bold text-white tracking-tight">
-              University Operational Analytics
-            </h1>
-            <p className="text-sm text-slate-300 mt-1">
-              Cross-departmental attendance telemetry, service turnaround SLAs, and tamper-proof administrative logs.
+            <h4 className="text-xs font-bold text-amber-900 dark:text-amber-200">
+              Department Attendance Anomaly Detected
+            </h4>
+            <p className="text-xs text-amber-700 dark:text-amber-300">
+              Attendance in Mechanical Engineering dropped 2.8% this week. Automated recovery advisory dispatched to department head.
             </p>
           </div>
-
-          <div className="flex items-center gap-2 text-xs font-mono bg-slate-900/90 border border-slate-700/80 px-4 py-2.5 rounded-2xl">
-            <Server className="w-4 h-4 text-emerald-400" />
-            <span>Campus Nodes: <strong>All Healthy</strong></span>
-          </div>
         </div>
+        <span className="text-[11px] font-mono font-bold text-amber-700 dark:text-amber-400 shrink-0">
+          Threshold: 75% Rule
+        </span>
       </div>
 
-      {/* KPI Cards */}
+      {/* Top 4 Executive KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {[
-          { label: 'Campus Overall Attendance', val: '86.4%', sub: '+2.4% vs last week', color: 'text-emerald-400', icon: Users },
-          { label: 'Canteen Daily Volume', val: `${canteenOrders.length * 120} Orders`, sub: 'Peak lunch rush: 1:15 PM', color: 'text-amber-400', icon: TrendingUp },
-          { label: 'Grievance SLA Compliance', val: '94.2%', sub: 'Avg resolve time 21.4 hrs', color: 'text-sky-400', icon: CheckCircle2 },
-          { label: 'Credentials Issued', val: `${certificateRequests.length} Digitally Signed`, sub: 'Dean sign-off zero backlog', color: 'text-indigo-400', icon: ShieldCheck },
+          { label: 'Campus Overall Attendance', val: '86.4%', sub: '+2.4% vs last week', icon: Users, color: 'text-emerald-600 dark:text-emerald-400' },
+          { label: 'Canteen Daily Volume', val: `${canteenOrders.length * 120} Orders`, sub: 'Peak lunch rush: 1:15 PM', icon: TrendingUp, color: 'text-amber-600 dark:text-amber-400' },
+          { label: 'Grievance SLA Compliance', val: '94.2%', sub: 'Avg resolve time 21.4 hrs', icon: CheckCircle2, color: 'text-sky-600 dark:text-sky-400' },
+          { label: 'Credentials Issued', val: `${certificateRequests.length} Signed`, sub: 'Zero Dean backlog', icon: ShieldCheck, color: 'text-indigo-600 dark:text-indigo-400' },
         ].map((kpi, i) => {
           const Icon = kpi.icon;
           return (
-            <div key={i} className="bg-slate-900/80 border border-slate-800 rounded-3xl p-5 shadow-2xl space-y-2">
+            <Card key={i} surface="base" className="p-4 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs text-slate-400">{kpi.label}</span>
+                <span className="text-xs text-slate-500 uppercase font-mono font-bold">{kpi.label}</span>
                 <Icon className={`w-4 h-4 ${kpi.color}`} />
               </div>
-              <p className={`text-2xl font-black font-mono ${kpi.color}`}>{kpi.val}</p>
-              <p className="text-[11px] text-slate-500">{kpi.sub}</p>
-            </div>
+              <p className={`text-2xl font-extrabold font-mono tabular-nums ${kpi.color}`}>{kpi.val}</p>
+              <p className="text-[11px] text-slate-400 font-mono">{kpi.sub}</p>
+            </Card>
           );
         })}
       </div>
 
-      {/* Departmental Metrics & Grievance Distribution */}
+      {/* Recharts Analytics Charts or Accessible Tables */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Attendance by Department */}
-        <div className="lg:col-span-6 bg-slate-900/80 backdrop-blur-xl border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-4">
-          <h2 className="text-base font-bold text-white flex items-center gap-2">
-            <BarChart3 className="w-5 h-5 text-indigo-400" />
-            Departmental Attendance Benchmark
-          </h2>
+        {/* Attendance Trend Chart */}
+        <Card surface="elevated" className="lg:col-span-7 p-5 space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <TrendingUp className="w-4 h-4 text-indigo-500" />
+                <span>Institutional Attendance Trend (6-Week Window)</span>
+              </h3>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Consistently maintains +11.4% above regulatory 75% threshold
+              </p>
+            </div>
+            <Badge variant="success">86.4% Current</Badge>
+          </div>
 
-          <div className="space-y-3 pt-2">
-            {[
-              { dept: 'Computer Science & Engineering', pct: 86.4, students: 480 },
-              { dept: 'Information Technology', pct: 89.1, students: 360 },
-              { dept: 'Electronics & Communication', pct: 82.3, students: 310 },
-              { dept: 'Mechanical Engineering', pct: 79.5, students: 240 },
-              { dept: 'Civil Engineering', pct: 84.0, students: 200 },
-            ].map(d => (
-              <div key={d.dept} className="space-y-1.5">
-                <div className="flex justify-between text-xs">
-                  <span className="font-semibold text-slate-200">{d.dept}</span>
-                  <span className="font-mono text-indigo-300 font-bold">{d.pct}% ({d.students} students)</span>
-                </div>
-                <div className="h-2 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
-                  <div
-                    className="h-full bg-gradient-to-r from-indigo-500 to-cyan-400 rounded-full"
-                    style={{ width: `${d.pct}%` }}
+          {!showTableAlt ? (
+            <div className="h-64 w-full pt-4">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={attendanceTrendData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="attendGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#4f46e5" stopOpacity={0.4} />
+                      <stop offset="95%" stopColor="#4f46e5" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" opacity={0.15} />
+                  <XAxis dataKey="week" tick={{ fontSize: 11 }} />
+                  <YAxis domain={[70, 95]} tick={{ fontSize: 11 }} />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                      border: '1px solid rgba(51, 65, 85, 0.5)',
+                      borderRadius: '0.75rem',
+                      color: '#ffffff',
+                      fontSize: '12px',
+                    }}
                   />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+                  <Area type="monotone" dataKey="rate" stroke="#4f46e5" strokeWidth={2.5} fill="url(#attendGrad)" />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs text-left">
+                <thead className="text-[10px] text-slate-400 uppercase font-mono border-b">
+                  <tr>
+                    <th className="py-2">Week</th>
+                    <th>Attendance %</th>
+                    <th>Regulatory Benchmark</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {attendanceTrendData.map((row) => (
+                    <tr key={row.week}>
+                      <td className="py-2 font-medium">{row.week}</td>
+                      <td className="font-mono">{row.rate}%</td>
+                      <td className="font-mono text-slate-400">{row.benchmark}%</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
 
-        {/* Grievance Category Breakdown */}
-        <div className="lg:col-span-6 bg-slate-900/80 backdrop-blur-xl border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-4">
-          <h2 className="text-base font-bold text-white flex items-center gap-2">
-            <Layers className="w-5 h-5 text-indigo-400" />
-            AI Grievance Classification Breakdown
-          </h2>
-
-          <div className="grid grid-cols-2 gap-3 pt-2">
-            {[
-              { cat: 'IT & Wi-Fi', count: 18, share: '38%', color: 'border-sky-500/40 bg-sky-950/20' },
-              { cat: 'Hostel Affairs', count: 14, share: '29%', color: 'border-amber-500/40 bg-amber-950/20' },
-              { cat: 'Examinations', count: 9, share: '19%', color: 'border-indigo-500/40 bg-indigo-950/20' },
-              { cat: 'Campus Facilities', count: 7, share: '14%', color: 'border-emerald-500/40 bg-emerald-950/20' },
-            ].map(g => (
-              <div key={g.cat} className={`p-4 rounded-2xl border ${g.color} space-y-1`}>
-                <p className="text-xs font-bold text-white">{g.cat}</p>
-                <div className="flex items-baseline gap-2">
-                  <span className="text-2xl font-black font-mono text-white">{g.count}</span>
-                  <span className="text-xs text-slate-400">{g.share}</span>
-                </div>
-                <p className="text-[10px] text-slate-400">Gemini Classified</p>
-              </div>
-            ))}
+        {/* Departmental Benchmark Bar Chart */}
+        <Card surface="elevated" className="lg:col-span-5 p-5 space-y-4">
+          <div>
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <BarChart3 className="w-4 h-4 text-indigo-500" />
+              <span>Departmental Attendance</span>
+            </h3>
+            <p className="text-xs text-slate-400 mt-0.5">
+              Comparative student presence across engineering branches
+            </p>
           </div>
-        </div>
+
+          {!showTableAlt ? (
+            <div className="h-64 w-full pt-4">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={departmentData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" opacity={0.15} />
+                  <XAxis dataKey="dept" tick={{ fontSize: 11 }} />
+                  <YAxis domain={[60, 100]} tick={{ fontSize: 11 }} />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                      border: '1px solid rgba(51, 65, 85, 0.5)',
+                      borderRadius: '0.75rem',
+                      color: '#ffffff',
+                      fontSize: '12px',
+                    }}
+                  />
+                  <Bar dataKey="attendance" fill="#6366f1" radius={[6, 6, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs text-left">
+                <thead className="text-[10px] text-slate-400 uppercase font-mono border-b">
+                  <tr>
+                    <th className="py-2">Branch</th>
+                    <th>Attendance %</th>
+                    <th>Students</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {departmentData.map((d) => (
+                    <tr key={d.dept}>
+                      <td className="py-2 font-medium">{d.dept}</td>
+                      <td className="font-mono">{d.attendance}%</td>
+                      <td className="font-mono">{d.students}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
       </div>
 
       {/* Immutable Security Audit Trail Log */}
-      <div className="bg-slate-900/80 backdrop-blur-xl border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+      <Card surface="base" className="p-5 space-y-4">
+        <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
           <div>
-            <h2 className="text-base font-bold text-white flex items-center gap-2">
-              <Lock className="w-5 h-5 text-indigo-400" />
-              Cryptographic University Audit Trail
-            </h2>
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <Lock className="w-4 h-4 text-indigo-500" />
+              <span>Immutable Institutional Audit Log</span>
+            </h3>
             <p className="text-xs text-slate-400 mt-0.5">
-              Zero-trust log of high-value administrative changes, biometric verifications, and fee receipts.
+              Cryptographic tamper-proof record of biometric verifications, fee receipts, and Dean digital sign-offs.
             </p>
           </div>
-          <span className="text-xs font-mono text-slate-400 bg-slate-950 px-3 py-1 rounded-full border border-slate-800">
-            Append-Only Log
-          </span>
+          <Badge variant="default">Append-Only Ledger</Badge>
         </div>
 
-        <div className="space-y-3 max-h-96 overflow-y-auto pr-1">
-          {auditLogs.map(log => (
+        <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+          {auditLogs.map((log) => (
             <div
               key={log.id}
-              className="bg-slate-950/70 border border-slate-800/80 hover:border-slate-700 rounded-2xl p-4 transition-all text-xs space-y-2"
+              className="bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800 rounded-xl p-3.5 text-xs space-y-1.5"
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                 <div className="flex items-center gap-2">
-                  <span className="px-2 py-0.5 rounded font-mono font-bold text-[10px] bg-indigo-950 text-indigo-300 border border-indigo-900/40">
+                  <span className="px-2 py-0.5 rounded font-mono font-bold text-[10px] bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
                     {log.action}
                   </span>
-                  <span className="text-slate-300 font-semibold">{log.performedBy}</span>
+                  <span className="font-semibold text-slate-800 dark:text-slate-200">{log.performedBy}</span>
                 </div>
                 <span className="text-[11px] font-mono text-slate-400">{log.timestamp}</span>
               </div>
-
-              <p className="text-slate-300 leading-relaxed">{log.details}</p>
-
-              <div className="flex justify-between items-center text-[10px] text-slate-500 font-mono pt-1 border-t border-slate-800/60">
+              <p className="text-slate-600 dark:text-slate-300 leading-relaxed">{log.details}</p>
+              <div className="flex justify-between items-center text-[10px] text-slate-400 font-mono pt-1 border-t border-slate-100 dark:border-slate-800">
                 <span>Entity: {log.targetEntity} #{log.entityId}</span>
                 <span>Node IP: {log.ipAddress}</span>
               </div>
             </div>
           ))}
         </div>
-      </div>
+      </Card>
     </div>
   );
 };

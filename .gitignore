@@ -7,20 +7,6 @@ coverage/
 .env*
 !.env.example
 
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
-*.db
-*.sqlite3
-.pytest_cache/
-.ruff_cache/
-.coverage
-htmlcov/
-.venv/
-env/
-venv/
-
 # Raw private university source documents (do not commit proprietary data)
 *.docx
 *.xlsx

@@ -1,317 +1,373 @@
-import React, { useState } from 'react';
-import { useScroll, useMotionValueEvent, motion, AnimatePresence } from 'framer-motion';
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useApp } from '../../context/AppContext';
-import { UserRole } from '../../types';
+import { SmartUniLogo } from './SmartUniLogo';
+import { CommandPalette } from './CommandPalette';
 import {
+  Menu,
+  Moon,
+  Sun,
   Bell,
-  Sparkles,
+  Search,
   SlidersHorizontal,
   ChevronDown,
-  Check,
-  Menu,
+  Sparkles,
+  ShieldAlert,
   GraduationCap,
-  Sun,
-  Moon,
-  ShieldCheck,
-  User,
-  X
+  Briefcase,
+  Utensils,
+  CheckCircle2,
+  X,
+  ArrowRight
 } from 'lucide-react';
+import { UserRole } from '../../types';
 
 interface HeaderProps {
   onToggleSidebar?: () => void;
+  contextualAction?: React.ReactNode;
 }
 
-export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
+export const Header: React.FC<HeaderProps> = ({ onToggleSidebar, contextualAction }) => {
+  const navigate = useNavigate();
   const {
     currentRole,
     setCurrentRole,
     currentUser,
     notifications,
     markNotificationRead,
-    setActiveTab,
     startDemoTour,
     theme,
-    toggleTheme
+    toggleTheme,
   } = useApp();
 
   const [isScrolled, setIsScrolled] = useState(false);
-  const [isNotifDropdownOpen, setIsNotifDropdownOpen] = useState(false);
   const [isDemoControlsOpen, setIsDemoControlsOpen] = useState(false);
+  const [isNotifDropdownOpen, setIsNotifDropdownOpen] = useState(false);
+  const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
 
-  const { scrollY } = useScroll();
-  useMotionValueEvent(scrollY, 'change', (latest) => {
-    setIsScrolled(latest > 8);
-  });
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 10);
+    };
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
-  const unreadCount = notifications.filter(n => !n.read).length;
+  const unreadCount = notifications.filter((n) => !n.read).length;
 
-  const roles: { role: UserRole; label: string; icon: string; title: string; desc: string }[] = [
-    { role: 'student', label: 'Student Persona', icon: '🎓', title: 'Faizan Ali', desc: 'B.Tech CSE Sem 6 • ID: 21BCSE089' },
-    { role: 'faculty', label: 'Faculty Persona', icon: '👨‍🏫', title: 'Prof. Rajesh Sharma', desc: 'Head of Labs • Computer Science' },
-    { role: 'admin', label: 'Administrator', icon: '🏛️', title: 'Dr. Sunita Verma', desc: 'Dean of Academic Affairs' },
-    { role: 'canteen', label: 'Canteen Staff', icon: '🍳', title: 'Ramesh Kumar', desc: 'Kitchen Lead • Central Cafeteria' },
+  const roles: { id: UserRole; label: string; icon: React.ComponentType<{ className?: string }>; desc: string }[] = [
+    { id: 'student', label: 'Student (Faizan)', icon: GraduationCap, desc: 'B.Tech CSE - 6th Sem' },
+    { id: 'faculty', label: 'Faculty (Prof. Sharma)', icon: Briefcase, desc: 'CS Dept Head' },
+    { id: 'admin', label: 'Campus Admin', icon: ShieldAlert, desc: 'Full System Analytics' },
+    { id: 'canteen', label: 'Canteen Staff', icon: Utensils, desc: 'Kitchen Order Queue' },
   ];
 
   return (
-    <header
-      className={`sticky top-0 z-40 w-full bg-white/90 dark:bg-slate-950/90 backdrop-blur-md px-4 py-2.5 transition-all duration-200 border-b ${
-        isScrolled
-          ? 'border-slate-200 dark:border-slate-800 shadow-md shadow-slate-900/5'
-          : 'border-slate-100 dark:border-slate-900 shadow-none'
-      }`}
-    >
-      <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
-        {/* Left: Mobile Toggle & Brand Logo */}
-        <div className="flex items-center gap-3">
-          {onToggleSidebar && (
-            <button
-              onClick={onToggleSidebar}
-              aria-label="Toggle Navigation Sidebar"
-              className="lg:hidden p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 transition-colors focus-visible:outline-none"
-            >
-              <Menu className="w-5 h-5" />
-            </button>
-          )}
+    <>
+      <header
+        className={`sticky top-0 z-40 w-full bg-white/95 dark:bg-slate-950/95 backdrop-blur-md px-2.5 sm:px-4 lg:px-6 py-1.5 sm:py-2 transition-all duration-200 border-b ${
+          isScrolled
+            ? 'border-slate-200 dark:border-slate-800 shadow-md shadow-slate-900/5'
+            : 'border-slate-100 dark:border-slate-900 shadow-none'
+        }`}
+      >
+        <div className="w-full max-w-[1700px] mx-auto flex items-center justify-between gap-2 sm:gap-4">
+          {/* Left: Mobile Toggle & Brand Logo */}
+          <div className="flex items-center gap-1 sm:gap-2.5 shrink-0 -ml-1 sm:ml-0">
+            {onToggleSidebar && (
+              <button
+                onClick={onToggleSidebar}
+                aria-label="Toggle Navigation Sidebar"
+                className="lg:hidden p-1.5 sm:p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 transition-colors focus-visible:outline-none shrink-0"
+              >
+                <Menu className="w-5 h-5" />
+              </button>
+            )}
 
-          <div
-            onClick={() => setActiveTab('dashboard')}
-            className="cursor-pointer flex items-center gap-2.5 group select-none"
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => e.key === 'Enter' && setActiveTab('dashboard')}
-            aria-label="Go to Dashboard"
-          >
-            <div className="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-sm shadow-indigo-600/30 group-hover:bg-indigo-500 transition-colors">
-              <GraduationCap className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-1.5 leading-none">
-                <span className="text-base font-bold tracking-tight text-slate-900 dark:text-white font-mono">
-                  SmartUni<span className="text-indigo-600 dark:text-indigo-400">.Ai</span>
-                </span>
-                <span className="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800">
-                  Campus OS
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 tracking-normal hidden sm:block mt-0.5">
-                Intelligent University Digital Workspace
-              </p>
+            <div
+              onClick={() => navigate('/')}
+              className="cursor-pointer flex items-center justify-start group select-none transition-transform hover:opacity-95 active:scale-[0.99] py-0.5"
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => e.key === 'Enter' && navigate('/')}
+              aria-label="SmartUni.Ai - Return to Dashboard"
+            >
+              <SmartUniLogo
+                variant="full"
+                showTagline={true}
+                className="h-8 xs:h-8.5 sm:h-9.5 md:h-10.5 lg:h-11 w-auto max-w-[190px] xs:max-w-[220px] sm:max-w-[260px] md:max-w-[300px] transition-transform duration-200 group-hover:scale-[1.02]"
+              />
             </div>
           </div>
-        </div>
 
-        {/* Right: Actions, Demo Controls, Theme Toggle, Notifications & Profile */}
-        <div className="flex items-center gap-2">
-          {/* Demo Controls Popover Trigger (Consolidates Role Switcher & Judge Demo Tour) */}
-          <div className="relative">
+          {/* Center: Global Search Trigger Button (Desktop & Tablet) */}
+          <div className="hidden md:flex flex-1 max-w-md mx-3">
             <button
-              onClick={() => {
-                setIsDemoControlsOpen(!isDemoControlsOpen);
-                setIsNotifDropdownOpen(false);
-              }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-medium border flex items-center gap-2 transition-all ${
-                isDemoControlsOpen
-                  ? 'bg-indigo-50 dark:bg-indigo-950/40 border-indigo-300 dark:border-indigo-700 text-indigo-600 dark:text-indigo-300 shadow-sm'
-                  : 'bg-slate-100/80 dark:bg-slate-900/80 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800'
-              }`}
-              title="Open Judge & Demo Controls"
-              aria-expanded={isDemoControlsOpen}
-              aria-label="Demo controls"
+              onClick={() => setIsCommandPaletteOpen(true)}
+              className="w-full flex items-center justify-between px-3 py-1.5 rounded-xl text-xs bg-slate-100/80 dark:bg-slate-900/80 hover:bg-slate-200/80 dark:hover:bg-slate-800/80 border border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 transition-all select-none group"
+              aria-label="Open search command palette"
             >
-              <SlidersHorizontal className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-              <span className="hidden sm:inline font-semibold">Demo Controls</span>
-              <span className="text-[11px] px-1.5 py-0.2 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 capitalize font-mono">
-                {currentRole}
-              </span>
-              <ChevronDown className={`w-3 h-3 text-slate-400 transition-transform ${isDemoControlsOpen ? 'rotate-180' : ''}`} />
+              <div className="flex items-center gap-2 truncate">
+                <Search className="w-4 h-4 text-slate-400 group-hover:text-indigo-500 transition-colors shrink-0" />
+                <span className="truncate">Search courses, attendance, fees, certificates...</span>
+              </div>
+              <kbd className="hidden lg:inline-flex items-center gap-0.5 text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 shrink-0 ml-2">
+                <span>⌘</span>K
+              </kbd>
+            </button>
+          </div>
+
+          {/* Right: Actions, Demo Controls, Theme Toggle, Notifications & Profile */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {/* Mobile Search Icon Button */}
+            <button
+              onClick={() => setIsCommandPaletteOpen(true)}
+              className="md:hidden p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900"
+              aria-label="Open search"
+            >
+              <Search className="w-4 h-4" />
             </button>
 
-            {/* Compact Demo Controls Popover */}
-            <AnimatePresence>
-              {isDemoControlsOpen && (
-                <motion.div
-                  initial={{ opacity: 0, y: 6, scale: 0.98 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 6, scale: 0.98 }}
-                  transition={{ duration: 0.15 }}
-                  className="absolute right-0 mt-2 w-72 sm:w-80 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl p-3 z-50 space-y-3"
-                >
-                  <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
-                    <div>
-                      <h4 className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                        <SlidersHorizontal className="w-3.5 h-3.5 text-indigo-500" />
-                        Judge & Demo Harness
-                      </h4>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400">Switch user context or launch guided tour</p>
-                    </div>
-                    <button
-                      onClick={() => setIsDemoControlsOpen(false)}
-                      className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  </div>
+            {/* Optional Contextual Action Slot */}
+            {contextualAction && (
+              <div className="hidden sm:block">
+                {contextualAction}
+              </div>
+            )}
 
-                  {/* Guided Tour Primary Action */}
-                  <button
-                    onClick={() => {
-                      setIsDemoControlsOpen(false);
-                      startDemoTour();
-                    }}
-                    className="w-full py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-sm transition-all"
+            {/* Demo Controls Popover Trigger */}
+            <div className="relative">
+              <button
+                onClick={() => {
+                  setIsDemoControlsOpen(!isDemoControlsOpen);
+                  setIsNotifDropdownOpen(false);
+                }}
+                className={`px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-medium border flex items-center gap-1.5 sm:gap-2 transition-all ${
+                  isDemoControlsOpen
+                    ? 'bg-indigo-50 dark:bg-indigo-950/40 border-indigo-300 dark:border-indigo-700 text-indigo-600 dark:text-indigo-300 shadow-sm'
+                    : 'bg-slate-100/80 dark:bg-slate-900/80 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800'
+                }`}
+                title="Open Judge & Demo Controls"
+                aria-expanded={isDemoControlsOpen}
+                aria-label="Demo controls"
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                <span className="hidden sm:inline font-semibold">Demo Controls</span>
+                <span className="text-[11px] px-1.5 py-0.2 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 capitalize font-mono">
+                  {currentRole}
+                </span>
+                <ChevronDown className={`w-3 h-3 text-slate-400 transition-transform ${isDemoControlsOpen ? 'rotate-180' : ''}`} />
+              </button>
+
+              {/* Compact Demo Controls Popover */}
+              <AnimatePresence>
+                {isDemoControlsOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 6, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 6, scale: 0.98 }}
+                    transition={{ duration: 0.15 }}
+                    className="absolute right-0 mt-2 w-72 sm:w-80 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl p-3 z-50 space-y-3"
                   >
-                    <Sparkles className="w-4 h-4" />
-                    <span>Start Judge Evaluation Tour</span>
-                  </button>
+                    <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
+                      <div>
+                        <h4 className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                          <SlidersHorizontal className="w-3.5 h-3.5 text-indigo-500" />
+                          Judge & Demo Controls
+                        </h4>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400">Switch user context or launch guided tour</p>
+                      </div>
+                      <button
+                        onClick={() => setIsDemoControlsOpen(false)}
+                        className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                        aria-label="Close controls"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
 
-                  {/* Persona Switcher List */}
-                  <div className="space-y-1">
-                    <p className="text-[11px] font-mono uppercase tracking-wider text-slate-400 font-bold px-1">
-                      Active User Persona
-                    </p>
-                    {roles.map((r) => {
-                      const isSelected = currentRole === r.role;
-                      return (
-                        <button
-                          key={r.role}
+                    {/* Guided Tour Primary Action */}
+                    <button
+                      onClick={() => {
+                        setIsDemoControlsOpen(false);
+                        startDemoTour();
+                      }}
+                      className="w-full py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-sm transition-all"
+                    >
+                      <Sparkles className="w-4 h-4" />
+                      <span>Start Judge Evaluation Tour</span>
+                    </button>
+
+                    {/* Persona Switcher List */}
+                    <div className="space-y-1">
+                      <p className="text-[11px] font-mono uppercase tracking-wider text-slate-400 font-bold px-1">
+                        Active User Persona
+                      </p>
+                      <div className="grid grid-cols-1 gap-1">
+                        {roles.map((r) => {
+                          const Icon = r.icon;
+                          const isActive = currentRole === r.id;
+                          return (
+                            <button
+                              key={r.id}
+                              onClick={() => {
+                                setCurrentRole(r.id);
+                                setIsDemoControlsOpen(false);
+                                if (r.id === 'faculty') navigate('/faculty');
+                                else if (r.id === 'admin') navigate('/admin');
+                                else if (r.id === 'canteen') navigate('/canteen');
+                                else navigate('/');
+                              }}
+                              className={`flex items-center justify-between px-2.5 py-2 rounded-xl text-left text-xs transition-colors ${
+                                isActive
+                                  ? 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 font-semibold border border-indigo-200 dark:border-indigo-800'
+                                  : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 border border-transparent'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2">
+                                <div className={`p-1.5 rounded-lg ${isActive ? 'bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'}`}>
+                                  <Icon className="w-4 h-4" />
+                                </div>
+                                <div>
+                                  <span className="block font-medium">{r.label}</span>
+                                  <span className="text-[10px] text-slate-400 block">{r.desc}</span>
+                                </div>
+                              </div>
+                              {isActive && <CheckCircle2 className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
+            {/* Theme Toggle Button */}
+            <button
+              onClick={toggleTheme}
+              className="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 border border-slate-200/80 dark:border-slate-800 transition-colors"
+              title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              aria-label="Toggle visual theme"
+            >
+              {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-700" />}
+            </button>
+
+            {/* Notifications Popover Trigger */}
+            <div className="relative">
+              <button
+                onClick={() => {
+                  setIsNotifDropdownOpen(!isNotifDropdownOpen);
+                  setIsDemoControlsOpen(false);
+                }}
+                className={`relative p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 border border-slate-200/80 dark:border-slate-800 transition-colors ${
+                  isNotifDropdownOpen ? 'bg-slate-100 dark:bg-slate-900' : ''
+                }`}
+                title="Notifications"
+                aria-expanded={isNotifDropdownOpen}
+                aria-label="Notifications"
+              >
+                <Bell className="w-4 h-4" />
+                {unreadCount > 0 && (
+                  <span className="absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-950 animate-pulse" />
+                )}
+              </button>
+
+              {/* Notifications Preview Popover */}
+              <AnimatePresence>
+                {isNotifDropdownOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 6, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 6, scale: 0.98 }}
+                    transition={{ duration: 0.15 }}
+                    className="absolute right-0 mt-2 w-80 sm:w-88 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl z-50 overflow-hidden"
+                  >
+                    <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-xs font-bold text-slate-900 dark:text-white">Notifications</span>
+                        {unreadCount > 0 && (
+                          <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-rose-50 dark:bg-rose-950/50 text-rose-600 font-semibold border border-rose-200 dark:border-rose-900">
+                            {unreadCount} new
+                          </span>
+                        )}
+                      </div>
+                      <button
+                        onClick={() => {
+                          setIsNotifDropdownOpen(false);
+                          navigate('/notifications');
+                        }}
+                        className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
+                      >
+                        <span>View all</span>
+                        <ArrowRight className="w-3 h-3" />
+                      </button>
+                    </div>
+
+                    <div className="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/60">
+                      {notifications.slice(0, 5).map((n) => (
+                        <div
+                          key={n.id}
                           onClick={() => {
-                            setCurrentRole(r.role);
-                            if (r.role === 'faculty') setActiveTab('faculty');
-                            else if (r.role === 'canteen') setActiveTab('canteen');
-                            else if (r.role === 'admin') setActiveTab('admin');
-                            else setActiveTab('dashboard');
-                            setIsDemoControlsOpen(false);
+                            markNotificationRead(n.id);
+                            if (n.actionLink) {
+                              setIsNotifDropdownOpen(false);
+                              navigate(n.actionLink);
+                            }
                           }}
-                          className={`w-full text-left p-2 rounded-xl transition-all flex items-center justify-between ${
-                            isSelected
-                              ? 'bg-slate-100 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white'
-                              : 'hover:bg-slate-50 dark:hover:bg-slate-800/40 text-slate-700 dark:text-slate-300'
+                          className={`p-3 text-left transition-colors cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/60 ${
+                            !n.read ? 'bg-indigo-50/40 dark:bg-indigo-950/20' : ''
                           }`}
                         >
-                          <div className="flex items-center gap-2.5">
-                            <span className="text-base">{r.icon}</span>
-                            <div>
-                              <p className="text-xs font-bold leading-tight flex items-center gap-1.5">
-                                {r.label}
-                                {isSelected && (
-                                  <span className="text-[10px] text-indigo-600 dark:text-indigo-400 font-mono font-normal">
-                                    (Active)
-                                  </span>
-                                )}
-                              </p>
-                              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-[190px]">
-                                {r.title} • {r.desc}
-                              </p>
-                            </div>
+                          <div className="flex items-start justify-between gap-2">
+                            <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                              {n.title}
+                            </p>
+                            <span className="text-[10px] text-slate-400 font-mono shrink-0">
+                              {n.timestamp}
+                            </span>
                           </div>
-                          {isSelected && <Check className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-
-          {/* Theme Toggle - Icon only, clean neutral style */}
-          <button
-            onClick={toggleTheme}
-            className="w-9 h-9 rounded-xl bg-slate-100/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors flex items-center justify-center"
-            title={theme === 'dark' ? 'Switch to Light Theme' : 'Switch to Dark Theme'}
-            aria-label="Toggle color theme"
-          >
-            {theme === 'dark' ? (
-              <Sun className="w-4 h-4 text-amber-400" />
-            ) : (
-              <Moon className="w-4 h-4 text-slate-700" />
-            )}
-          </button>
-
-          {/* Notifications Dropdown */}
-          <div className="relative">
-            <button
-              onClick={() => {
-                setIsNotifDropdownOpen(!isNotifDropdownOpen);
-                setIsDemoControlsOpen(false);
-              }}
-              className="w-9 h-9 rounded-xl bg-slate-100/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white relative transition-colors flex items-center justify-center"
-              aria-label={`Notifications (${unreadCount} unread)`}
-            >
-              <Bell className="w-4 h-4" />
-              {unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center font-mono">
-                  {unreadCount}
-                </span>
-              )}
-            </button>
-
-            {/* Notification Menu */}
-            <AnimatePresence>
-              {isNotifDropdownOpen && (
-                <motion.div
-                  initial={{ opacity: 0, y: 6, scale: 0.98 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 6, scale: 0.98 }}
-                  transition={{ duration: 0.15 }}
-                  className="absolute right-0 mt-2 w-80 sm:w-96 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl p-3.5 space-y-2.5 z-50"
-                >
-                  <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
-                    <h4 className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                      <Bell className="w-3.5 h-3.5 text-indigo-500" />
-                      Notifications & Alerts
-                    </h4>
-                    <span className="text-[11px] font-mono text-slate-500">{unreadCount} Unread</span>
-                  </div>
-
-                  <div className="space-y-1.5 max-h-72 overflow-y-auto pr-1">
-                    {notifications.map((n) => (
-                      <div
-                        key={n.id}
-                        onClick={() => {
-                          markNotificationRead(n.id);
-                          if (n.actionLink) setActiveTab(n.actionLink);
-                          setIsNotifDropdownOpen(false);
-                        }}
-                        className={`p-2.5 rounded-xl cursor-pointer text-xs space-y-1 transition-colors border ${
-                          n.read
-                            ? 'bg-slate-50/60 dark:bg-slate-950/40 border-slate-100 dark:border-slate-800/60 text-slate-600 dark:text-slate-400'
-                            : 'bg-indigo-50/60 dark:bg-indigo-950/30 border-indigo-200 dark:border-indigo-800/40 text-slate-900 dark:text-slate-200'
-                        }`}
-                      >
-                        <div className="flex justify-between font-semibold text-xs">
-                          <span className={n.read ? 'text-slate-700 dark:text-slate-300' : 'text-indigo-600 dark:text-indigo-400'}>
-                            {n.title}
-                          </span>
-                          <span className="text-[10px] text-slate-400 font-mono">{n.timestamp}</span>
+                          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-2">
+                            {n.message}
+                          </p>
                         </div>
-                        <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-snug">{n.message}</p>
-                      </div>
-                    ))}
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
+                      ))}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
 
-          {/* User Profile Avatar */}
-          <div className="flex items-center gap-2 pl-1 border-l border-slate-200 dark:border-slate-800">
-            <img
-              src={currentUser.avatar}
-              alt={currentUser.name}
-              className="w-8 h-8 rounded-xl object-cover border border-slate-200 dark:border-slate-700"
-            />
-            <div className="hidden lg:block text-left text-xs">
-              <p className="font-semibold text-slate-900 dark:text-white leading-tight truncate max-w-[120px]">
-                {currentUser.name}
-              </p>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 capitalize font-mono">
-                {currentUser.role}
-              </p>
+            {/* Profile Avatar & Menu */}
+            <div
+              onClick={() => navigate('/profile')}
+              className="flex items-center gap-2 pl-1 cursor-pointer select-none group"
+              role="button"
+              tabIndex={0}
+              aria-label="View Student Profile"
+            >
+              <img
+                src={currentUser.avatar}
+                alt={currentUser.name}
+                className="w-8 h-8 rounded-full border border-slate-200 dark:border-slate-800 object-cover group-hover:ring-2 group-hover:ring-indigo-500/50 transition-all"
+              />
+              <div className="hidden lg:block text-left">
+                <span className="block text-xs font-bold text-slate-800 dark:text-slate-200 truncate max-w-[100px] leading-tight">
+                  {currentUser.name}
+                </span>
+                <span className="block text-[10px] text-slate-400 font-mono capitalize">
+                  {currentRole}
+                </span>
+              </div>
             </div>
           </div>
         </div>
-      </div>
-    </header>
+      </header>
+
+      {/* Global Command Search Palette Dialog */}
+      <CommandPalette open={isCommandPaletteOpen} onOpenChange={setIsCommandPaletteOpen} />
+    </>
   );
 };

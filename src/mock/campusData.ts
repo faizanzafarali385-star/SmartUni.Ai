@@ -393,6 +393,7 @@ export const MOCK_CANTEEN_ORDERS: CanteenOrder[] = [
 export const MOCK_CERTIFICATES: CertificateRequest[] = [
   {
     id: 'crt-901',
+    certificateNumber: 'CRT-2026-9041',
     studentId: 'STU-8842',
     studentName: 'Faizan Ali',
     rollNumber: '0827CS221045',
@@ -409,6 +410,7 @@ export const MOCK_CERTIFICATES: CertificateRequest[] = [
   },
   {
     id: 'crt-902',
+    certificateNumber: 'CRT-2026-9042',
     studentId: 'STU-8842',
     studentName: 'Faizan Ali',
     rollNumber: '0827CS221045',

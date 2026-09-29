@@ -100,6 +100,7 @@ export interface CanteenOrder {
 
 export interface CertificateRequest {
   id: string;
+  certificateNumber?: string;
   studentId: string;
   studentName: string;
   rollNumber: string;
