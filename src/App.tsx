@@ -66,9 +66,6 @@ const FacultyDashboard = lazy(() =>
 const AdminAnalyticsView = lazy(() =>
   import('./components/admin/AdminAnalyticsView').then((m) => ({ default: m.AdminAnalyticsView }))
 );
-const DesignSystemShowcase = lazy(() =>
-  import('./pages/DesignSystemShowcase').then((m) => ({ default: m.DesignSystemShowcase }))
-);
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -211,7 +208,6 @@ export default function App() {
                           <Route path="/campus-life" element={<CampusLifeView />} />
                           <Route path="/notifications" element={<NotificationsView />} />
                           <Route path="/profile" element={<ProfileView />} />
-                          <Route path="/design-system" element={<DesignSystemShowcase />} />
                           <Route path="*" element={<Navigate to="/" replace />} />
                         </Routes>
                       </StudentAppShell>
