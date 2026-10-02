@@ -82,7 +82,41 @@ interface AppContextType {
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [currentRole, setCurrentRole] = useState<UserRole>('student');
+  const [currentRole, setCurrentRoleState] = useState<UserRole>(() => {
+    try {
+      const stored = localStorage.getItem('smartuni_role');
+      if (stored === 'faculty' || stored === 'admin' || stored === 'canteen' || stored === 'student') {
+        return stored as UserRole;
+      }
+    } catch {
+      // ignore
+    }
+    return 'student';
+  });
+
+  const setCurrentRole = (role: UserRole) => {
+    setCurrentRoleState(role);
+    try {
+      localStorage.setItem('smartuni_role', role);
+      if (!localStorage.getItem('smartuni_token')) {
+        localStorage.setItem('smartuni_token', `smartuni-jwt-${role}-${Date.now()}`);
+      }
+    } catch {
+      // ignore
+    }
+  };
+
+  useEffect(() => {
+    const handleRoleChange = (e: Event) => {
+      const customEvent = e as CustomEvent<UserRole>;
+      const newRole = customEvent.detail;
+      if (newRole && ['student', 'faculty', 'admin', 'canteen'].includes(newRole)) {
+        setCurrentRoleState(newRole);
+      }
+    };
+    window.addEventListener('smartuni:rolechange', handleRoleChange);
+    return () => window.removeEventListener('smartuni:rolechange', handleRoleChange);
+  }, []);
   const [activeTab, setActiveTab] = useState<string>('dashboard');
   const [isJudgeTourOpen, setIsJudgeTourOpen] = useState<boolean>(false);
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {

@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useApp } from '../../context/AppContext';
 import { SmartUniLogo } from './SmartUniLogo';
 import { CommandPalette } from './CommandPalette';
+import { useAuth } from '../../auth/useAuth';
 import {
   Menu,
   Moon,
@@ -19,7 +20,10 @@ import {
   Utensils,
   CheckCircle2,
   X,
-  ArrowRight
+  ArrowRight,
+  LogOut,
+  User as UserIcon,
+  ShieldCheck
 } from 'lucide-react';
 import { UserRole } from '../../types';
 
@@ -40,11 +44,13 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar, contextualActio
     theme,
     toggleTheme,
   } = useApp();
+  const { user: authUser, devLogin, logout } = useAuth();
 
   const [isScrolled, setIsScrolled] = useState(false);
   const [isDemoControlsOpen, setIsDemoControlsOpen] = useState(false);
   const [isNotifDropdownOpen, setIsNotifDropdownOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+  const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -211,12 +217,13 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar, contextualActio
                           return (
                             <button
                               key={r.id}
-                              onClick={() => {
-                                setCurrentRole(r.id);
+                              onClick={async () => {
                                 setIsDemoControlsOpen(false);
+                                await devLogin(r.id);
+                                setCurrentRole(r.id);
                                 if (r.id === 'faculty') navigate('/faculty');
                                 else if (r.id === 'admin') navigate('/admin');
-                                else if (r.id === 'canteen') navigate('/canteen');
+                                else if (r.id === 'canteen') navigate('/canteen-staff');
                                 else navigate('/');
                               }}
                               className={`flex items-center justify-between px-2.5 py-2 rounded-xl text-left text-xs transition-colors ${
@@ -340,27 +347,168 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar, contextualActio
               </AnimatePresence>
             </div>
 
-            {/* Profile Avatar & Menu */}
-            <div
-              onClick={() => navigate('/profile')}
-              className="flex items-center gap-2 pl-1 cursor-pointer select-none group"
-              role="button"
-              tabIndex={0}
-              aria-label="View Student Profile"
-            >
-              <img
-                src={currentUser.avatar}
-                alt={currentUser.name}
-                className="w-8 h-8 rounded-full border border-slate-200 dark:border-slate-800 object-cover group-hover:ring-2 group-hover:ring-indigo-500/50 transition-all"
-              />
-              <div className="hidden lg:block text-left">
-                <span className="block text-xs font-bold text-slate-800 dark:text-slate-200 truncate max-w-[100px] leading-tight">
-                  {currentUser.name}
-                </span>
-                <span className="block text-[10px] text-slate-400 font-mono capitalize">
-                  {currentRole}
-                </span>
-              </div>
+            {/* Profile Avatar & Menu Popover */}
+            <div className="relative">
+              <button
+                onClick={() => {
+                  setIsProfileDropdownOpen(!isProfileDropdownOpen);
+                  setIsDemoControlsOpen(false);
+                  setIsNotifDropdownOpen(false);
+                }}
+                className="flex items-center gap-2 pl-1 cursor-pointer select-none group focus:outline-none"
+                aria-expanded={isProfileDropdownOpen}
+                aria-label="User Profile and Session Menu"
+              >
+                <div className="relative">
+                  <img
+                    src={currentUser.avatar}
+                    alt={currentUser.name}
+                    className="w-8 h-8 rounded-full border border-slate-200 dark:border-slate-800 object-cover group-hover:ring-2 group-hover:ring-indigo-500/50 transition-all"
+                  />
+                  <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-950" />
+                </div>
+                <div className="hidden lg:block text-left">
+                  <span className="block text-xs font-bold text-slate-800 dark:text-slate-200 truncate max-w-[110px] leading-tight">
+                    {currentUser.name}
+                  </span>
+                  <span className="block text-[10px] text-slate-400 font-mono capitalize">
+                    {currentRole} Role
+                  </span>
+                </div>
+                <ChevronDown className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-200 hidden sm:block transition-transform duration-200" />
+              </button>
+
+              <AnimatePresence>
+                {isProfileDropdownOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 6, scale: 0.96 }}
+                    transition={{ duration: 0.15 }}
+                    className="absolute right-0 mt-2 w-72 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl z-50 p-3 space-y-3"
+                  >
+                    {/* User Card */}
+                    <div className="flex items-start gap-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-100 dark:border-slate-800/80">
+                      <img
+                        src={currentUser.avatar}
+                        alt={currentUser.name}
+                        className="w-10 h-10 rounded-xl object-cover border border-indigo-500/40"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                          {currentUser.name}
+                        </p>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate font-mono">
+                          {currentUser.email}
+                        </p>
+                        <div className="flex items-center gap-1.5 mt-1">
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 capitalize font-mono">
+                            {currentRole}
+                          </span>
+                          <span className="text-[10px] text-slate-400 font-mono">
+                            {currentUser.rollNumber || currentUser.id}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Quick Portal Jump */}
+                    <div className="space-y-1">
+                      <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-bold px-1 block">
+                        Quick Portal Switch
+                      </span>
+                      <div className="grid grid-cols-2 gap-1 text-xs">
+                        <button
+                          onClick={async () => {
+                            setIsProfileDropdownOpen(false);
+                            await devLogin('student');
+                            setCurrentRole('student');
+                            navigate('/');
+                          }}
+                          className={`px-2 py-1.5 rounded-lg text-left font-medium transition-colors ${
+                            currentRole === 'student'
+                              ? 'bg-indigo-600 text-white font-semibold'
+                              : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                          }`}
+                        >
+                          Student
+                        </button>
+                        <button
+                          onClick={async () => {
+                            setIsProfileDropdownOpen(false);
+                            await devLogin('faculty');
+                            setCurrentRole('faculty');
+                            navigate('/faculty');
+                          }}
+                          className={`px-2 py-1.5 rounded-lg text-left font-medium transition-colors ${
+                            currentRole === 'faculty'
+                              ? 'bg-indigo-600 text-white font-semibold'
+                              : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                          }`}
+                        >
+                          Faculty
+                        </button>
+                        <button
+                          onClick={async () => {
+                            setIsProfileDropdownOpen(false);
+                            await devLogin('admin');
+                            setCurrentRole('admin');
+                            navigate('/admin');
+                          }}
+                          className={`px-2 py-1.5 rounded-lg text-left font-medium transition-colors ${
+                            currentRole === 'admin'
+                              ? 'bg-indigo-600 text-white font-semibold'
+                              : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                          }`}
+                        >
+                          Admin
+                        </button>
+                        <button
+                          onClick={async () => {
+                            setIsProfileDropdownOpen(false);
+                            await devLogin('canteen');
+                            setCurrentRole('canteen');
+                            navigate('/canteen-staff');
+                          }}
+                          className={`px-2 py-1.5 rounded-lg text-left font-medium transition-colors ${
+                            currentRole === 'canteen'
+                              ? 'bg-indigo-600 text-white font-semibold'
+                              : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                          }`}
+                        >
+                          Canteen
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Actions */}
+                    <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1 text-xs">
+                      <button
+                        onClick={() => {
+                          setIsProfileDropdownOpen(false);
+                          navigate('/profile');
+                        }}
+                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                      >
+                        <UserIcon className="w-4 h-4 text-indigo-500" />
+                        <span>Profile & Preferences</span>
+                      </button>
+
+                      <button
+                        onClick={() => {
+                          setIsProfileDropdownOpen(false);
+                          logout();
+                          navigate('/login');
+                        }}
+                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors font-medium"
+                      >
+                        <LogOut className="w-4 h-4" />
+                        <span>Sign Out Session</span>
+                      </button>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
           </div>
         </div>

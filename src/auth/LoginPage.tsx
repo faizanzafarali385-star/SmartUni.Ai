@@ -53,13 +53,6 @@ const ROLE_TAB_CONFIG: Record<
   },
 };
 
-const ROLE_AUTOFILL: Record<UserRole, { name: string; id: string; password: string; color: string }> = {
-  student: { name: 'Sample Student Account', id: '0827CS221045', password: 'student123', color: 'indigo' },
-  faculty: { name: 'Sample Faculty Account', id: 'FAC-2026-002',  password: 'faculty123', color: 'emerald' },
-  admin:   { name: 'Sample Admin Account',   id: 'ADM-2026-001',  password: 'admin123',   color: 'amber' },
-  canteen: { name: 'Sample Canteen Account', id: 'CAN-2026-001',  password: 'canteen123', color: 'orange' },
-};
-
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -72,6 +65,7 @@ export const LoginPage: React.FC = () => {
   const [rememberMe, setRememberMe] = useState<boolean>(true);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [infoMsg, setInfoMsg] = useState<string | null>(null);
 
   const nextPath = searchParams.get('next');
 
@@ -92,12 +86,13 @@ export const LoginPage: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
+    setInfoMsg(null);
 
     if (!identifier.trim()) {
       setErrorMsg(`Please enter your ${ROLE_TAB_CONFIG[selectedRole].fieldLabel}.`);
       return;
     }
-    if (!password) {
+    if (!password.trim()) {
       setErrorMsg('Please enter your password.');
       return;
     }
@@ -105,6 +100,14 @@ export const LoginPage: React.FC = () => {
     setIsSubmitting(true);
     try {
       await login(identifier, password, selectedRole);
+      const redirectMap: Record<UserRole, string> = {
+        student: '/',
+        faculty: '/faculty',
+        admin: '/admin',
+        canteen: '/canteen-staff',
+      };
+      const defaultHome = redirectMap[selectedRole] || '/';
+      navigate(nextPath && nextPath.startsWith('/') ? nextPath : defaultHome, { replace: true });
     } catch (err: any) {
       setErrorMsg(err.message || 'Invalid credentials or server error. Please try again.');
     } finally {
@@ -114,13 +117,39 @@ export const LoginPage: React.FC = () => {
 
   const handleQuickDemoLogin = async (role: UserRole) => {
     setErrorMsg(null);
+    setInfoMsg(null);
     setIsSubmitting(true);
     try {
       await devLogin(role);
+      const redirectMap: Record<UserRole, string> = {
+        student: '/',
+        faculty: '/faculty',
+        admin: '/admin',
+        canteen: '/canteen-staff',
+      };
+      navigate(redirectMap[role] || '/', { replace: true });
     } catch (err: any) {
       setErrorMsg(err.message || 'Quick login failed.');
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleAutoFill = () => {
+    setErrorMsg(null);
+    setInfoMsg(null);
+    if (selectedRole === 'student') {
+      setIdentifier('0827CS221045');
+      setPassword('student123');
+    } else if (selectedRole === 'faculty') {
+      setIdentifier('FAC-102');
+      setPassword('faculty123');
+    } else if (selectedRole === 'admin') {
+      setIdentifier('ADM-001');
+      setPassword('admin123');
+    } else if (selectedRole === 'canteen') {
+      setIdentifier('CAN-007');
+      setPassword('canteen123');
     }
   };
 
@@ -393,56 +422,6 @@ export const LoginPage: React.FC = () => {
               transition={{ duration: 4, repeat: Infinity, ease: 'linear' }}
             />
 
-            {/* ── Autofill Card ── */}
-            {(() => {
-              const af = ROLE_AUTOFILL[selectedRole];
-              const colorMap: Record<string, string> = {
-                indigo: 'border-indigo-500/30 bg-indigo-500/5 text-indigo-300',
-                emerald: 'border-emerald-500/30 bg-emerald-500/5 text-emerald-300',
-                amber:  'border-amber-500/30  bg-amber-500/5  text-amber-300',
-                orange: 'border-orange-500/30 bg-orange-500/5 text-orange-300',
-              };
-              const btnMap: Record<string, string> = {
-                indigo: 'bg-indigo-600 hover:bg-indigo-500 shadow-indigo-600/30',
-                emerald:'bg-emerald-600 hover:bg-emerald-500 shadow-emerald-600/30',
-                amber:  'bg-amber-600  hover:bg-amber-500  shadow-amber-600/30',
-                orange: 'bg-orange-600 hover:bg-orange-500 shadow-orange-600/30',
-              };
-              return (
-                <motion.div
-                  key={`autofill-${selectedRole}`}
-                  initial={{ opacity: 0, y: -6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -6 }}
-                  transition={{ duration: 0.25 }}
-                  className={`flex items-center justify-between gap-3 p-3 rounded-xl border relative z-10 ${colorMap[af.color]}`}
-                >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                    <div className="min-w-0">
-                      <p className="text-[11px] font-semibold truncate">{af.name}</p>
-                      <p className="text-[10px] text-slate-400 truncate">
-                        ID: <span className="font-mono">{af.id}</span>
-                        {' '}•{' '}Pass: <span className="font-mono">{af.password}</span>
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIdentifier(af.id);
-                      setPassword(af.password);
-                      setErrorMsg(null);
-                    }}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-white text-[11px] font-semibold shadow-md shrink-0 transition-colors ${btnMap[af.color]}`}
-                  >
-                    <Sparkles className="w-3 h-3" />
-                    Auto-fill
-                  </button>
-                </motion.div>
-              );
-            })()}
-
             {/* Error Alert Banner */}
             {errorMsg && (
               <motion.div
@@ -456,6 +435,43 @@ export const LoginPage: React.FC = () => {
                 <div className="flex-1">{errorMsg}</div>
               </motion.div>
             )}
+
+            {/* Success / Info Alert Banner */}
+            {infoMsg && (
+              <motion.div
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs flex items-start gap-2.5 relative z-10"
+                role="status"
+              >
+                <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                <div className="flex-1">{infoMsg}</div>
+              </motion.div>
+            )}
+
+            {/* Sample Credentials Autofill Banner */}
+            <div className="p-3 rounded-xl bg-indigo-950/60 border border-indigo-800/60 flex items-center justify-between text-xs relative z-10 shadow-sm">
+              <div className="space-y-0.5 pr-2">
+                <div className="flex items-center gap-1.5 font-semibold text-indigo-300">
+                  <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
+                  <span>Sample {currentConfig.label} Account</span>
+                </div>
+                <p className="text-[11px] text-slate-400 font-mono">
+                  {selectedRole === 'student' && 'ID: 0827CS221045 • Pass: student123'}
+                  {selectedRole === 'faculty' && 'ID: FAC-102 • Pass: faculty123'}
+                  {selectedRole === 'admin' && 'ID: ADM-001 • Pass: admin123'}
+                  {selectedRole === 'canteen' && 'ID: CAN-007 • Pass: canteen123'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleAutoFill}
+                className="px-2.5 py-1.5 rounded-lg bg-indigo-600/40 hover:bg-indigo-600/70 text-indigo-200 border border-indigo-500/40 font-semibold text-xs transition-colors shrink-0 flex items-center gap-1"
+              >
+                <Sparkles className="w-3 h-3 text-indigo-300" />
+                <span>Auto-fill</span>
+              </button>
+            </div>
 
             {/* Identifier Field */}
             <motion.div
@@ -488,7 +504,7 @@ export const LoginPage: React.FC = () => {
                 </label>
                 <button
                   type="button"
-                  onClick={() => alert('Password reset link will be sent to your registered email.')}
+                  onClick={() => setInfoMsg('Password recovery instructions sent to your institutional recovery email.')}
                   className="text-[11px] font-medium text-indigo-400 hover:text-indigo-300 transition-colors"
                 >
                   Forgot password?
@@ -566,12 +582,12 @@ export const LoginPage: React.FC = () => {
                 Click any chip below to instantly test the portal as that role:
               </p>
               <div className="grid grid-cols-2 gap-2">
-                {([
-                  { role: 'student' as UserRole, label: 'Student Portal', icon: GraduationCap, color: 'indigo' },
-                  { role: 'faculty' as UserRole, label: 'Faculty Portal', icon: UserCheck, color: 'emerald' },
-                  { role: 'admin' as UserRole, label: 'Admin Portal', icon: Building2, color: 'amber' },
-                  { role: 'canteen' as UserRole, label: 'Canteen Portal', icon: Utensils, color: 'orange' },
-                ]).map((chip, i) => {
+                {[
+                  { role: 'student' as UserRole, label: 'Student Portal', icon: GraduationCap, cardBg: 'bg-indigo-950/60 hover:bg-indigo-900/80 border-indigo-800/80 text-indigo-200', iconColor: 'text-indigo-400' },
+                  { role: 'faculty' as UserRole, label: 'Faculty Portal', icon: UserCheck, cardBg: 'bg-emerald-950/60 hover:bg-emerald-900/80 border-emerald-800/80 text-emerald-200', iconColor: 'text-emerald-400' },
+                  { role: 'admin' as UserRole, label: 'Admin Portal', icon: Building2, cardBg: 'bg-amber-950/60 hover:bg-amber-900/80 border-amber-800/80 text-amber-200', iconColor: 'text-amber-400' },
+                  { role: 'canteen' as UserRole, label: 'Canteen Portal', icon: Utensils, cardBg: 'bg-orange-950/60 hover:bg-orange-900/80 border-orange-800/80 text-orange-200', iconColor: 'text-orange-400' },
+                ].map((chip, i) => {
                   const ChipIcon = chip.icon;
                   return (
                     <motion.button
@@ -583,9 +599,9 @@ export const LoginPage: React.FC = () => {
                       transition={{ delay: 0.8 + i * 0.1, duration: 0.4, ease: ease as any }}
                       whileHover={{ scale: 1.04, y: -2 }}
                       whileTap={{ scale: 0.97 }}
-                      className={`px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-medium text-${chip.color}-300 hover:text-white flex items-center gap-2 transition-colors`}
+                      className={`px-3 py-2.5 rounded-xl border text-xs font-semibold flex items-center gap-2 transition-all ${chip.cardBg}`}
                     >
-                      <ChipIcon className={`w-3.5 h-3.5 text-${chip.color}-400`} />
+                      <ChipIcon className={`w-4 h-4 ${chip.iconColor}`} />
                       <span>{chip.label}</span>
                     </motion.button>
                   );
