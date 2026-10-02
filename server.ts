@@ -10,7 +10,7 @@ import {
   FSIT_SCHOOL_INFO,
   FSIT_PROGRAMMES_LIST,
   OFFICIAL_FEE_STRUCTURE_2026_27
-} from './src/data/universityKnowledge';
+} from './src/data/universityKnowledge.ts';
 
 dotenv.config();
 
