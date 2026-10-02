@@ -1,3 +1,10 @@
+/**
+ * Skeleton — Campus Aurora Motion System
+ *
+ * Replaces `animate-pulse` with compositor-safe shimmer (.skeleton class).
+ * The shimmer sweeps translateX -100%→100%, staying off the main thread.
+ * Aria-hidden preserved. All existing props unchanged.
+ */
 import React from 'react';
 import { cn } from '../../lib/utils';
 
@@ -13,11 +20,13 @@ export const Skeleton: React.FC<SkeletonProps> = ({
   return (
     <div
       aria-hidden="true"
+      role="presentation"
       className={cn(
-        'bg-slate-200/80 dark:bg-slate-800/80 animate-pulse transition-opacity',
+        // .skeleton adds the shimmer ::after layer (see index.css)
+        'skeleton',
         variant === 'circle' && 'rounded-full',
-        variant === 'text' && 'h-4 w-full rounded',
-        variant === 'rect' && 'rounded-xl',
+        variant === 'text'   && 'h-4 w-full rounded',
+        variant === 'rect'   && 'rounded-xl',
         className
       )}
       {...props}

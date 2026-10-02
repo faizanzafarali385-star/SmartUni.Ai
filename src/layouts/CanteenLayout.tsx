@@ -1,5 +1,6 @@
 import React from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { RouteTransition } from '../components/common/RouteTransition';
 import { useAuth } from '../auth/useAuth';
 import { useApp } from '../context/AppContext';
 import { SmartUniLogo } from '../components/common/SmartUniLogo';
@@ -22,7 +23,10 @@ export const CanteenLayout: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-orange-500 selection:text-white">
+    <div
+      className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-orange-500 selection:text-white"
+      style={{ '--portal-accent': '#f59e0b' } as React.CSSProperties}
+    >
       <header className="h-14 sm:h-16 bg-slate-900/95 backdrop-blur-md border-b border-orange-950/60 px-2.5 sm:px-6 flex items-center justify-between sticky top-0 z-50">
         <div className="flex items-center gap-2 sm:gap-4 shrink-0">
           <Link
@@ -70,7 +74,9 @@ export const CanteenLayout: React.FC<{ children: React.ReactNode }> = ({ childre
           </button>
         </div>
       </header>
-      <main className="flex-1 p-3 sm:p-5 lg:p-6 pb-[max(2rem,env(safe-area-inset-bottom))] max-w-7xl w-full mx-auto">{children}</main>
+      <main className="flex-1 p-3 sm:p-5 lg:p-6 pb-[max(2rem,env(safe-area-inset-bottom))] max-w-7xl w-full mx-auto">
+        <RouteTransition>{children}</RouteTransition>
+      </main>
     </div>
   );
 };

@@ -1,11 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useApp } from '../../context/AppContext';
-<<<<<<< HEAD
-import { CanteenMenuItem } from '../../types';
-=======
 import { CanteenMenuItem, CanteenOrder } from '../../types';
->>>>>>> c94277a (feat(canteen): add 10 operational vendor services and QR delivery verification)
 import {
   Utensils,
   Clock,
@@ -23,12 +19,6 @@ import {
   Sparkles,
   AlertCircle,
   ShieldCheck,
-<<<<<<< HEAD
-  Check
-} from 'lucide-react';
-import confetti from 'canvas-confetti';
-
-=======
   Check,
   Search,
   Filter,
@@ -67,7 +57,6 @@ interface InventoryItem {
   status: 'Healthy' | 'Low Stock' | 'Critical Out';
 }
 
->>>>>>> c94277a (feat(canteen): add 10 operational vendor services and QR delivery verification)
 export const SmartCanteenView: React.FC = () => {
   const {
     canteenMenu,
@@ -78,10 +67,7 @@ export const SmartCanteenView: React.FC = () => {
     currentUser
   } = useApp();
 
-<<<<<<< HEAD
-=======
   // Student-side states
->>>>>>> c94277a (feat(canteen): add 10 operational vendor services and QR delivery verification)
   const [orderHistoryTab, setOrderHistoryTab] = useState<'active' | 'history'>('active');
   const [activeCategory, setActiveCategory] = useState<string>('All');
   const [cart, setCart] = useState<{ [itemId: string]: number }>({});
@@ -94,8 +80,6 @@ export const SmartCanteenView: React.FC = () => {
   // Staff mode toggle (or automatically if role === 'canteen')
   const [staffMode, setStaffMode] = useState<boolean>(currentRole === 'canteen');
 
-<<<<<<< HEAD
-=======
   // Vendor Tabs
   const vendorTabs = [
     'Vendor Dashboard',
@@ -203,7 +187,6 @@ export const SmartCanteenView: React.FC = () => {
   const [settlementSuccess, setSettlementSuccess] = useState(false);
 
   // Categories for student side
->>>>>>> c94277a (feat(canteen): add 10 operational vendor services and QR delivery verification)
   const categories = ['All', 'Breakfast', 'Lunch & Meals', 'Snacks & Bites', 'Healthy Bowls', 'Beverages'];
 
   const filteredMenu = activeCategory === 'All'
@@ -265,10 +248,6 @@ export const SmartCanteenView: React.FC = () => {
   const activeOrders = canteenOrders.filter(o => o.status !== 'completed' && o.status !== 'cancelled');
   const estimatedKitchenWaitMinutes = Math.min(25, Math.max(8, activeOrders.length * 4));
 
-<<<<<<< HEAD
-  return (
-    <div className="max-w-7xl mx-auto space-y-6 p-2">
-=======
   // Vendor metrics calculations
   const completedOrdersList = canteenOrders.filter(o => o.status === 'completed');
   const totalTodayRevenue = canteenOrders
@@ -385,27 +364,12 @@ export const SmartCanteenView: React.FC = () => {
         )}
       </AnimatePresence>
 
->>>>>>> c94277a (feat(canteen): add 10 operational vendor services and QR delivery verification)
       {/* Top Banner & Live Queue Status */}
       <div className="bg-gradient-to-r from-amber-950/40 via-slate-900 to-indigo-950/40 border border-amber-500/20 rounded-3xl p-6 shadow-xl relative overflow-hidden">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
           <div>
             <div className="flex items-center gap-2 mb-2">
               <span className="px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30 font-mono">
-<<<<<<< HEAD
-                Smart Canteen Pre-Order
-              </span>
-              <span className="text-xs text-slate-300 font-medium flex items-center gap-1">
-                <ChefHat className="w-3.5 h-3.5 text-amber-400" />
-                Central Food Court • Counter 1 & 2
-              </span>
-            </div>
-            <h1 className="text-2xl lg:text-3xl font-bold text-white tracking-tight">
-              Pre-Order & Token-Based Pickup
-            </h1>
-            <p className="text-sm text-slate-300 mt-1">
-              "Reduce the queue. Protect class time." Pre-order your meals before recess and skip the lines!
-=======
                 {staffMode ? 'Vendor Command Center' : 'Smart Canteen Pre-Order'}
               </span>
               <span className="text-xs text-slate-300 font-medium flex items-center gap-1">
@@ -420,7 +384,6 @@ export const SmartCanteenView: React.FC = () => {
               {staffMode
                 ? 'Manage kitchen orders, QR counter verifications, food inventory, and payouts in real time.'
                 : '"Reduce the queue. Protect class time." Pre-order your meals before recess and skip the lines!'}
->>>>>>> c94277a (feat(canteen): add 10 operational vendor services and QR delivery verification)
             </p>
           </div>
 
@@ -440,80 +403,11 @@ export const SmartCanteenView: React.FC = () => {
               </div>
             </div>
 
-            <button
-              onClick={() => setStaffMode(!staffMode)}
-              className={`px-3 py-3 rounded-2xl border text-xs font-bold transition-all flex items-center gap-1.5 ${
-                staffMode
-                  ? 'bg-amber-500/20 border-amber-500/40 text-amber-300 hover:bg-amber-500/30'
-                  : 'bg-slate-800 border-slate-700 text-slate-300 hover:text-white'
-              }`}
-            >
-              <ChefHat className="w-4 h-4" />
-              {staffMode ? 'Switch to Student Menu' : 'Staff Kitchen Board'}
-            </button>
+
           </div>
         </div>
       </div>
 
-<<<<<<< HEAD
-      {/* STAFF KITCHEN KANBAN VIEW */}
-      {staffMode ? (
-        <div className="bg-slate-900/80 backdrop-blur-xl border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-            <div>
-              <h2 className="text-base font-bold text-white flex items-center gap-2">
-                <ChefHat className="w-5 h-5 text-amber-400" />
-                Canteen Staff Kitchen Order Flow
-              </h2>
-              <p className="text-xs text-slate-400">
-                Advance incoming orders through kitchen preparation to counter pickup.
-              </p>
-            </div>
-            <span className="text-xs font-mono px-3 py-1 bg-amber-950/60 text-amber-300 rounded-full border border-amber-800/40">
-              POS Terminal 01 (Central Canteen)
-            </span>
-          </div>
-
-          {/* Kanban Columns */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 pt-2">
-            {[
-              { id: 'new', title: 'New Orders', color: 'border-sky-500/30 bg-sky-950/20 text-sky-300' },
-              { id: 'preparing', title: 'Preparing In Kitchen', color: 'border-amber-500/30 bg-amber-950/20 text-amber-300' },
-              { id: 'ready', title: 'Ready for Pickup', color: 'border-emerald-500/30 bg-emerald-950/20 text-emerald-300' },
-              { id: 'completed', title: 'Completed / Handed Over', color: 'border-slate-700 bg-slate-950/20 text-slate-400' },
-            ].map(col => {
-              const ordersInCol = canteenOrders.filter(o => o.status === col.id);
-              return (
-                <div key={col.id} className="bg-slate-950/60 border border-slate-800 rounded-2xl p-4 flex flex-col min-h-[420px]">
-                  <div className={`flex items-center justify-between pb-3 mb-3 border-b ${col.color}`}>
-                    <span className="text-xs font-bold tracking-wide uppercase">{col.title}</span>
-                    <span className="text-xs px-2 py-0.5 rounded-full bg-slate-900 border font-mono">
-                      {ordersInCol.length}
-                    </span>
-                  </div>
-
-                  <div className="space-y-3 flex-1 overflow-y-auto">
-                    {ordersInCol.map(order => (
-                      <div
-                        key={order.id}
-                        className="bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-xl p-3 shadow space-y-2 transition-all"
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="text-sm font-bold text-amber-400 font-mono">
-                            TOKEN #{order.tokenNumber}
-                          </span>
-                          <span className="text-[10px] text-slate-400 font-mono">{order.orderTime}</span>
-                        </div>
-
-                        <div className="text-xs">
-                          <p className="font-semibold text-white">{order.studentName}</p>
-                          <p className="text-[11px] text-slate-400 mt-0.5">Pickup: {order.pickupTime}</p>
-                        </div>
-
-                        <div className="border-t border-slate-800 pt-1.5 space-y-1 text-xs">
-                          {order.items.map((it, idx) => (
-                            <div key={idx} className="flex justify-between text-slate-300">
-=======
       {/* STAFF / VENDOR BOARD */}
       {staffMode ? (
         <div className="flex flex-col lg:flex-row gap-6">
@@ -834,54 +728,10 @@ export const SmartCanteenView: React.FC = () => {
                         <div className="mt-3 pt-2 border-t border-slate-800/80 space-y-1.5">
                           {order.items.map((it, idx) => (
                             <div key={idx} className="flex justify-between text-xs text-slate-300">
->>>>>>> c94277a (feat(canteen): add 10 operational vendor services and QR delivery verification)
                               <span>{it.quantity}x {it.name}</span>
                               <span className="text-slate-400 font-mono">₹{it.price * it.quantity}</span>
                             </div>
                           ))}
-<<<<<<< HEAD
-                        </div>
-
-                        {/* Action buttons */}
-                        <div className="pt-2 border-t border-slate-800">
-                          {order.status === 'new' && (
-                            <button
-                              onClick={() => updateOrderStatus(order.id, 'preparing')}
-                              className="w-full py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition-colors"
-                            >
-                              Accept & Start Prep →
-                            </button>
-                          )}
-                          {order.status === 'preparing' && (
-                            <button
-                              onClick={() => updateOrderStatus(order.id, 'ready')}
-                              className="w-full py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors flex items-center justify-center gap-1"
-                            >
-                              <CheckCircle2 className="w-3.5 h-3.5" />
-                              Mark Ready & Alert Student
-                            </button>
-                          )}
-                          {order.status === 'ready' && (
-                            <button
-                              onClick={() => updateOrderStatus(order.id, 'completed')}
-                              className="w-full py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-bold transition-colors flex items-center justify-center gap-1"
-                            >
-                              <QrCode className="w-3.5 h-3.5" />
-                              Verify QR & Handover
-                            </button>
-                          )}
-                          {order.status === 'completed' && (
-                            <div className="text-[11px] text-center text-slate-500 font-mono">
-                              ✓ Collected at Counter {order.counterNumber || 1}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                    {ordersInCol.length === 0 && (
-                      <div className="text-center py-12 text-slate-600 text-xs">
-                        No orders in this state
-=======
                           <div className="flex justify-between text-xs font-bold text-white pt-1 border-t border-slate-800">
                             <span>Total Bill:</span>
                             <span className="text-amber-400 font-mono">₹{order.totalAmount}</span>
@@ -1297,19 +1147,10 @@ export const SmartCanteenView: React.FC = () => {
                         <QrCode className="w-12 h-12 text-slate-700 mx-auto" />
                         <p className="text-sm text-slate-400 font-medium">Select a ready order on the left to verify QR</p>
                         <p className="text-xs text-slate-500">The QR matrix will appear here for student scanning.</p>
->>>>>>> c94277a (feat(canteen): add 10 operational vendor services and QR delivery verification)
                       </div>
                     )}
                   </div>
                 </div>
-<<<<<<< HEAD
-              );
-            })}
-          </div>
-        </div>
-      ) : (
-        /* STUDENT PRE-ORDER MENU VIEW */
-=======
 
                 {/* Recent Verified Pickups */}
                 <div className="bg-slate-950/60 border border-slate-800 rounded-2xl p-4">
@@ -1988,7 +1829,6 @@ export const SmartCanteenView: React.FC = () => {
         </div>
       ) : (
         /* STUDENT PRE-ORDER MENU VIEW (UNCHANGED) */
->>>>>>> c94277a (feat(canteen): add 10 operational vendor services and QR delivery verification)
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Menu Catalog (Left Column) */}
           <div className="lg:col-span-8 space-y-4">
@@ -2174,27 +2014,6 @@ export const SmartCanteenView: React.FC = () => {
                                     ? '95%'
                                     : '100%',
                               }}
-<<<<<<< HEAD
-                              transition={{ duration: 0.5, ease: 'easeOut' }}
-                            />
-                          </div>
-                          <div className="flex justify-between text-[10px] font-mono text-slate-400">
-                            <span className={order.status === 'new' ? 'text-indigo-600 font-bold' : ''}>Placed</span>
-                            <span className={order.status === 'preparing' ? 'text-indigo-600 font-bold' : ''}>Preparing</span>
-                            <span className={order.status === 'ready' ? 'text-emerald-500 font-bold' : ''}>Ready</span>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
-                          <span>Pickup Slot: <strong>{order.pickupTime}</strong></span>
-                          <span className="text-slate-900 dark:text-white font-mono font-bold">₹{order.totalAmount}</span>
-                        </div>
-
-                        <div className="text-[11px] text-center font-medium text-indigo-600 dark:text-indigo-400 bg-indigo-50/70 dark:bg-indigo-950/40 py-1.5 rounded-xl border border-indigo-200/60 dark:border-indigo-800/40 flex items-center justify-center gap-1.5">
-                          <QrCode className="w-3.5 h-3.5" />
-                          <span>Verify Order Bill & Transaction QR →</span>
-                        </div>
-=======
                               transition={{ duration: 0.8, ease: 'easeOut' }}
                             />
                           </div>
@@ -2223,7 +2042,6 @@ export const SmartCanteenView: React.FC = () => {
                         <p className="text-[11px] text-indigo-600 dark:text-indigo-400 font-medium text-center bg-indigo-50/50 dark:bg-indigo-950/30 py-1 rounded-lg">
                           Click to show Digital QR Token at Counter
                         </p>
->>>>>>> c94277a (feat(canteen): add 10 operational vendor services and QR delivery verification)
                       </div>
                     ))
                 ) : (
@@ -2232,33 +2050,6 @@ export const SmartCanteenView: React.FC = () => {
                     .map(order => (
                       <div
                         key={order.id}
-<<<<<<< HEAD
-                        onClick={() => setActiveTokenModalOrder(order)}
-                        className="cursor-pointer bg-slate-950/50 border border-slate-800 hover:border-slate-700 rounded-2xl p-3.5 transition-all space-y-2 text-xs"
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="font-mono font-bold text-slate-300">
-                            TOKEN #{order.tokenNumber}
-                          </span>
-                          <span className="text-[10px] text-emerald-400 font-bold bg-emerald-950/40 px-2 py-0.5 rounded border border-emerald-900/40">
-                            ✓ Collected
-                          </span>
-                        </div>
-                        <div className="flex justify-between text-slate-400 text-[11px]">
-                          <span>{order.items.length} item(s)</span>
-                          <span className="font-mono text-slate-200">₹{order.totalAmount}</span>
-                        </div>
-                        <p className="text-[10px] text-slate-500">Ordered at {order.orderTime}</p>
-                      </div>
-                    ))
-                )}
-
-                {orderHistoryTab === 'active' && canteenOrders.filter(o => o.status !== 'completed' && o.status !== 'cancelled').length === 0 && (
-                  <p className="text-xs text-slate-500 text-center py-4">No active canteen orders</p>
-                )}
-                {orderHistoryTab === 'history' && canteenOrders.filter(o => o.status === 'completed').length === 0 && (
-                  <p className="text-xs text-slate-500 text-center py-4">No completed orders yet</p>
-=======
                         className="bg-slate-950 border border-slate-800/80 rounded-2xl p-3.5 space-y-2 text-xs"
                       >
                         <div className="flex items-center justify-between">
@@ -2276,50 +2067,10 @@ export const SmartCanteenView: React.FC = () => {
                 )}
                 {canteenOrders.length === 0 && (
                   <p className="text-xs text-slate-500 text-center py-4">No orders placed yet.</p>
->>>>>>> c94277a (feat(canteen): add 10 operational vendor services and QR delivery verification)
                 )}
               </div>
             </div>
 
-<<<<<<< HEAD
-            {/* Pre-Order Cart Summary */}
-            <div className="bg-slate-900/80 backdrop-blur-xl border border-slate-800 rounded-3xl p-5 shadow-2xl space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-                <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                  <ShoppingBag className="w-4 h-4 text-amber-400" />
-                  Meal Tray ({cartItemCount})
-                </h3>
-                {cartItemCount > 0 && (
-                  <button
-                    onClick={() => setCart({})}
-                    className="text-xs text-rose-400 hover:text-rose-300"
-                  >
-                    Clear Tray
-                  </button>
-                )}
-              </div>
-
-              {cartItemCount === 0 ? (
-                <div className="text-center py-8 text-slate-500 text-xs space-y-2">
-                  <Utensils className="w-8 h-8 mx-auto text-slate-600" />
-                  <p>Your meal tray is empty.</p>
-                  <p className="text-[11px] text-slate-600">Add food items from the menu to schedule a pickup.</p>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {/* Cart Items list */}
-                  <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
-                    {Object.entries(cart).map(([itemId, qty]) => {
-                      const item = canteenMenu.find(m => m.id === itemId)!;
-                      return (
-                        <div key={itemId} className="flex justify-between items-center text-xs py-1">
-                          <span className="text-slate-200">
-                            {qty}x {item.name}
-                          </span>
-                          <span className="text-amber-400 font-mono font-bold">
-                            ₹{item.price * qty}
-                          </span>
-=======
             {/* Current Basket / Cart */}
             <div className="bg-slate-900/80 backdrop-blur-xl border border-slate-800 rounded-3xl p-5 shadow-2xl space-y-4">
               <div className="flex items-center justify-between pb-2 border-b border-slate-800">
@@ -2365,56 +2116,20 @@ export const SmartCanteenView: React.FC = () => {
                               </button>
                             </div>
                           </div>
->>>>>>> c94277a (feat(canteen): add 10 operational vendor services and QR delivery verification)
                         </div>
                       );
                     })}
                   </div>
 
-<<<<<<< HEAD
-                  {/* Scheduled Pickup Time Slot */}
-                  <div className="pt-2 border-t border-slate-800 space-y-1.5">
-                    <label className="text-xs font-semibold text-slate-300 flex items-center gap-1">
-                      <Clock className="w-3.5 h-3.5 text-amber-400" />
-                      Select Scheduled Pickup Slot:
-=======
                   {/* Pickup Slot Selection */}
                   <div className="space-y-1.5 pt-2 border-t border-slate-800">
                     <label className="text-xs font-semibold text-slate-300 flex items-center gap-1">
                       <Clock className="w-3.5 h-3.5 text-amber-400" />
                       Select Scheduled Pickup Recess:
->>>>>>> c94277a (feat(canteen): add 10 operational vendor services and QR delivery verification)
                     </label>
                     <select
                       value={selectedPickupTime}
                       onChange={e => setSelectedPickupTime(e.target.value)}
-<<<<<<< HEAD
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-amber-500"
-                    >
-                      <option value="11:15 AM (Morning Recess)">11:15 AM (Morning Recess)</option>
-                      <option value="01:30 PM (Lunch Break)">01:30 PM (Lunch Break)</option>
-                      <option value="03:15 PM (Short Break)">03:15 PM (Short Break)</option>
-                      <option value="04:45 PM (Post-Class Snack)">04:45 PM (Post-Class Snack)</option>
-                    </select>
-                  </div>
-
-                  {/* Subtotal & Checkout Button */}
-                  <div className="pt-2 border-t border-slate-800 space-y-3">
-                    <div className="flex justify-between items-center text-sm font-bold">
-                      <span className="text-slate-300">Total Amount:</span>
-                      <span className="text-amber-400 font-mono text-lg">₹{cartTotalAmount}</span>
-                    </div>
-
-                    <button
-                      onClick={() => setIsCheckoutModalOpen(true)}
-                      className="w-full py-3 rounded-xl bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-white font-bold text-xs shadow-lg shadow-amber-600/30 transition-all flex items-center justify-center gap-2"
-                    >
-                      <CreditCard className="w-4 h-4" />
-                      Proceed to Pre-Order & Pay
-                    </button>
-                  </div>
-                </div>
-=======
                       className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
                     >
                       <option>11:15 AM (Morning Recess)</option>
@@ -2469,115 +2184,12 @@ export const SmartCanteenView: React.FC = () => {
                   <p className="text-xs text-slate-400">Your basket is currently empty.</p>
                   <p className="text-[11px] text-slate-500">Pick dishes from the menu to pre-order.</p>
                 </div>
->>>>>>> c94277a (feat(canteen): add 10 operational vendor services and QR delivery verification)
               )}
             </div>
           </div>
         </div>
       )}
 
-<<<<<<< HEAD
-      {/* CHECKOUT MODAL */}
-      {isCheckoutModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-5 animate-in fade-in zoom-in-95">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-              <h3 className="text-base font-bold text-white flex items-center gap-2">
-                <CreditCard className="w-5 h-5 text-amber-400" />
-                Confirm Canteen Pre-Order
-              </h3>
-              <button
-                onClick={() => setIsCheckoutModalOpen(false)}
-                className="text-slate-400 hover:text-white"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="space-y-3 text-xs">
-              <div className="bg-slate-950 p-3 rounded-xl border border-slate-800 space-y-1">
-                <div className="flex justify-between text-slate-400">
-                  <span>Student:</span>
-                  <span className="text-slate-200 font-bold">{currentUser.name} ({currentUser.rollNumber})</span>
-                </div>
-                <div className="flex justify-between text-slate-400">
-                  <span>Pickup Slot:</span>
-                  <span className="text-amber-300 font-bold">{selectedPickupTime}</span>
-                </div>
-                <div className="flex justify-between text-slate-400">
-                  <span>Counter:</span>
-                  <span className="text-slate-200">Central Food Court Counter #2</span>
-                </div>
-              </div>
-
-              {/* Payment Method Selector */}
-              <div>
-                <p className="font-semibold text-slate-300 mb-2">Select Payment Method:</p>
-                <div className="grid grid-cols-3 gap-2">
-                  {[
-                    { id: 'UPI', label: 'UPI / QR' },
-                    { id: 'CampusWallet', label: 'Student Wallet' },
-                    { id: 'Card', label: 'Debit Card' },
-                  ].map(m => (
-                    <button
-                      key={m.id}
-                      onClick={() => setSelectedPaymentMethod(m.id as any)}
-                      className={`py-2 px-3 rounded-xl border text-xs font-bold transition-all ${
-                        selectedPaymentMethod === m.id
-                          ? 'bg-amber-500/20 border-amber-500 text-amber-300'
-                          : 'bg-slate-950 border-slate-800 text-slate-400'
-                      }`}
-                    >
-                      {m.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex justify-between items-center text-sm font-bold pt-2 border-t border-slate-800">
-                <span className="text-slate-300">Total Payable:</span>
-                <span className="text-amber-400 font-mono text-lg">₹{cartTotalAmount}</span>
-              </div>
-            </div>
-
-            <button
-              onClick={handlePlaceOrder}
-              className="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-white font-bold text-xs shadow-lg shadow-emerald-600/30 transition-all flex items-center justify-center gap-2"
-            >
-              <CheckCircle2 className="w-4 h-4" />
-              Pay & Generate Digital Pickup Token
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* STUDENT ORDER BILL & TRANSACTION VERIFICATION MODAL */}
-      <AnimatePresence>
-        {activeTokenModalOrder && (
-          <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              transition={{ duration: 0.2, ease: [0.25, 1, 0.5, 1] }}
-              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 max-w-md w-full shadow-2xl text-left space-y-4 max-h-[92vh] overflow-y-auto"
-            >
-              {/* Header */}
-              <div className="flex justify-between items-center pb-3 border-b border-slate-100 dark:border-slate-800">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
-                    <QrCode className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase font-mono tracking-wider">
-                      Student Order Bill & Transaction
-                    </h3>
-                    <p className="text-[10px] text-slate-400 font-mono">
-                      REF: {activeTokenModalOrder.id.toUpperCase()}
-                    </p>
-                  </div>
-                </div>
-=======
       {/* QUICK WALK-IN ORDER MODAL (FOR COUNTER STAFF) */}
       <AnimatePresence>
         {isWalkInModalOpen && (
@@ -3073,75 +2685,17 @@ export const SmartCanteenView: React.FC = () => {
                   <ChefHat className="w-5 h-5 text-amber-500" />
                   <h3 className="text-base font-bold text-slate-900 dark:text-white">Smart Canteen Token</h3>
                 </div>
->>>>>>> c94277a (feat(canteen): add 10 operational vendor services and QR delivery verification)
                 <button
                   onClick={() => {
                     setActiveTokenModalOrder(null);
                     setVerifiedBillId(null);
                   }}
-<<<<<<< HEAD
-                  className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white"
-=======
                   className="text-slate-400 hover:text-slate-600 dark:hover:text-white transition-colors"
->>>>>>> c94277a (feat(canteen): add 10 operational vendor services and QR delivery verification)
                 >
                   ✕
                 </button>
               </div>
 
-<<<<<<< HEAD
-              {/* Student & Transaction Information Card */}
-              <div className="bg-slate-50 dark:bg-slate-950 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 grid grid-cols-2 gap-2 text-xs">
-                <div>
-                  <p className="text-slate-400 text-[10px]">Student Name:</p>
-                  <p className="font-bold text-slate-900 dark:text-white truncate">{currentUser.name}</p>
-                </div>
-                <div>
-                  <p className="text-slate-400 text-[10px]">Student ID / Roll:</p>
-                  <p className="font-bold text-slate-900 dark:text-white font-mono">{currentUser.rollNumber || '0827CS221045'}</p>
-                </div>
-                <div>
-                  <p className="text-slate-400 text-[10px]">Transaction ID:</p>
-                  <p className="font-mono text-indigo-600 dark:text-indigo-400 text-[11px] font-bold">
-                    TXN-{activeTokenModalOrder.id.replace('order-', 'CAN-').toUpperCase()}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-slate-400 text-[10px]">Counter & Slot:</p>
-                  <p className="font-semibold text-slate-800 dark:text-slate-200">
-                    Counter #{activeTokenModalOrder.counterNumber || 2} • {activeTokenModalOrder.pickupTime}
-                  </p>
-                </div>
-              </div>
-
-              {/* Order Bill Itemized Summary */}
-              <div className="space-y-1.5 border-y border-slate-100 dark:border-slate-800 py-3 text-xs">
-                <p className="text-[11px] font-mono uppercase text-slate-400 font-bold mb-1">
-                  Itemized Bill Breakdown
-                </p>
-                {activeTokenModalOrder.items && activeTokenModalOrder.items.length > 0 ? (
-                  activeTokenModalOrder.items.map((it: any, idx: number) => (
-                    <div key={idx} className="flex justify-between py-0.5 text-slate-700 dark:text-slate-300">
-                      <span>{it.quantity}x {it.name}</span>
-                      <span className="font-mono font-medium">₹{it.price * it.quantity}</span>
-                    </div>
-                  ))
-                ) : (
-                  <div className="flex justify-between py-0.5 text-slate-700 dark:text-slate-300">
-                    <span>Recess Meal Token Order</span>
-                    <span className="font-mono font-medium">₹{activeTokenModalOrder.totalAmount}</span>
-                  </div>
-                )}
-                <div className="flex justify-between pt-2 border-t border-slate-100 dark:border-slate-800 font-bold text-slate-900 dark:text-white text-sm">
-                  <span>Total Paid & Cleared:</span>
-                  <span className="font-mono text-indigo-600 dark:text-indigo-400">
-                    ₹{activeTokenModalOrder.totalAmount}
-                  </span>
-                </div>
-              </div>
-
-=======
->>>>>>> c94277a (feat(canteen): add 10 operational vendor services and QR delivery verification)
               {/* Digital QR Code & Verification State */}
               <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 text-center space-y-3">
                 <div className="flex items-center justify-between">

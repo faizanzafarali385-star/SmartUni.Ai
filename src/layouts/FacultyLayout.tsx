@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useAuth } from '../auth/useAuth';
+import { RouteTransition } from '../components/common/RouteTransition';
 import { useApp } from '../context/AppContext';
 import { SmartUniLogo } from '../components/common/SmartUniLogo';
 import {
@@ -137,7 +139,10 @@ export const FacultyLayout: React.FC<{ children: React.ReactNode }> = ({ childre
   const mobileQuickItems = FACULTY_NAV_ITEMS.slice(0, 4);
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-indigo-500 selection:text-white relative">
+    <div
+      className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-indigo-500 selection:text-white relative"
+      style={{ '--portal-accent': '#4f46e5' } as React.CSSProperties}
+    >
       {/* Top Identity Header */}
       <header className="h-14 sm:h-16 bg-slate-900/95 backdrop-blur-md border-b border-indigo-900/30 px-2.5 sm:px-6 flex items-center justify-between sticky top-0 z-50">
         <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
@@ -212,19 +217,26 @@ export const FacultyLayout: React.FC<{ children: React.ReactNode }> = ({ childre
 
       {/* Main Workspace with Left Side Navigation Bar */}
       <div className="flex-1 flex flex-col lg:flex-row min-h-[calc(100vh-3.5rem)] sm:min-h-[calc(100vh-4rem)]">
-        {/* Mobile Backdrop Overlay */}
-        {mobileMenuOpen && (
-          <div
-            onClick={() => setMobileMenuOpen(false)}
-            className="fixed inset-0 z-40 bg-black/70 backdrop-blur-xs lg:hidden transition-opacity"
-            aria-hidden="true"
-          />
-        )}
+        {/* Mobile Backdrop Overlay — animated */}
+        <AnimatePresence>
+          {mobileMenuOpen && (
+            <motion.div
+              key="faculty-backdrop"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              onClick={() => setMobileMenuOpen(false)}
+              className="fixed inset-0 z-40 bg-black/70 backdrop-blur-xs lg:hidden"
+              aria-hidden="true"
+            />
+          )}
+        </AnimatePresence>
 
         {/* ── Side Navigation Bar ───────────────────────────────────────── */}
         <aside
           aria-label="Faculty Dashboard Side Navigation Bar"
-          className={`fixed lg:sticky top-0 lg:top-16 left-0 z-50 lg:z-30 w-72 sm:w-80 lg:w-64 xl:w-72 bg-slate-900/98 backdrop-blur-lg border-r border-slate-800 flex flex-col justify-between p-4 h-full lg:h-[calc(100vh-4rem)] overflow-y-auto transition-transform duration-200 ease-in-out ${
+          className={`fixed lg:sticky top-0 lg:top-16 left-0 z-50 lg:z-30 w-72 sm:w-80 lg:w-64 xl:w-72 bg-slate-900/98 backdrop-blur-lg border-r border-slate-800 flex flex-col justify-between p-4 h-full lg:h-[calc(100vh-4rem)] overflow-y-auto transition-[transform] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${
             mobileMenuOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full lg:translate-x-0'
           }`}
         >
@@ -260,7 +272,7 @@ export const FacultyLayout: React.FC<{ children: React.ReactNode }> = ({ childre
                   <button
                     key={item.id}
                     onClick={() => handleNavItemClick(item.path)}
-                    className={`w-full group relative flex items-center justify-between px-3.5 py-3 lg:py-2.5 rounded-xl text-xs font-semibold transition-all duration-150 select-none text-left min-h-[44px] ${
+                    className={`w-full group relative flex items-center justify-between px-3.5 py-3 lg:py-2.5 rounded-xl text-xs font-semibold transition-[background-color,border-color,color] duration-150 select-none text-left min-h-[44px] ${
                       active
                         ? 'bg-indigo-600/20 text-indigo-200 border border-indigo-500/40 shadow-sm'
                         : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/70 border border-transparent'
@@ -333,7 +345,7 @@ export const FacultyLayout: React.FC<{ children: React.ReactNode }> = ({ childre
 
         {/* ── Main Content Workspace ────────────────────────────────────── */}
         <main className="flex-1 p-3 sm:p-5 lg:p-6 pb-24 lg:pb-6 max-w-7xl w-full mx-auto min-w-0">
-          {children}
+          <RouteTransition>{children}</RouteTransition>
         </main>
       </div>
 

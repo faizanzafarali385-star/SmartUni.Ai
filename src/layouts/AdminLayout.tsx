@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
+import { RouteTransition } from '../components/common/RouteTransition';
 import { useAuth } from '../auth/useAuth';
 import { useApp } from '../context/AppContext';
 import { SmartUniLogo } from '../components/common/SmartUniLogo';
@@ -401,7 +403,7 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children 
 
         {/* ── Main Content Workspace ────────────────────────────────────── */}
         <main className="flex-1 p-3 sm:p-5 lg:p-6 pb-24 lg:pb-8 max-w-7xl w-full mx-auto min-w-0">
-          {children}
+          <RouteTransition>{children}</RouteTransition>
         </main>
       </div>
 
