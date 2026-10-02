@@ -1,5 +1,6 @@
 import React from 'react';
 import { useAuth } from '../auth/useAuth';
+import { SmartUniLogo } from '../components/common/SmartUniLogo';
 
 export const CanteenLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, logout } = useAuth();
@@ -7,13 +8,14 @@ export const CanteenLayout: React.FC<{ children: React.ReactNode }> = ({ childre
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans">
       <header className="h-16 bg-orange-950/40 border-b border-orange-900/50 px-6 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-orange-500 text-white flex items-center justify-center font-bold text-xs shadow-md shadow-orange-500/20">
-            KOT
-          </div>
-          <div>
-            <h1 className="text-sm font-bold text-white">SmartUni.Ai — Canteen & Food Court Portal</h1>
-            <p className="text-[11px] text-orange-400">Kitchen Operations & Queue Terminal</p>
+        <div className="flex items-center gap-4">
+          <SmartUniLogo variant="full" showTagline={false} className="h-8 w-auto max-w-[155px]" />
+          <div className="h-6 w-[1px] bg-orange-800/60" />
+          <div className="flex items-center gap-2">
+            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-orange-500/20 text-orange-400 border border-orange-500/30">
+              KOT Terminal
+            </span>
+            <span className="text-xs text-slate-300 font-medium hidden sm:inline">Canteen & Food Court</span>
           </div>
         </div>
         <div className="flex items-center gap-4 text-xs">

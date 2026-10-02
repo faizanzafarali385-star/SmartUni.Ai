@@ -60,11 +60,57 @@ const NotificationsView = lazy(() =>
 const ProfileView = lazy(() =>
   import('./components/profile/ProfileView').then((m) => ({ default: m.ProfileView }))
 );
+
+// Faculty Portal Sub-views
 const FacultyDashboard = lazy(() =>
   import('./components/faculty/FacultyDashboard').then((m) => ({ default: m.FacultyDashboard }))
 );
+const FacultySessionLauncher = lazy(() =>
+  import('./components/faculty/FacultySessionLauncher').then((m) => ({ default: m.FacultySessionLauncher }))
+);
+const FacultyAttendance = lazy(() =>
+  import('./components/faculty/FacultyAttendance').then((m) => ({ default: m.FacultyAttendance }))
+);
+const FacultyCourses = lazy(() =>
+  import('./components/faculty/FacultyCourses').then((m) => ({ default: m.FacultyCourses }))
+);
+const FacultyRequests = lazy(() =>
+  import('./components/faculty/FacultyRequests').then((m) => ({ default: m.FacultyRequests }))
+);
+const FacultyProfile = lazy(() =>
+  import('./components/faculty/FacultyProfile').then((m) => ({ default: m.FacultyProfile }))
+);
+
+// Admin Portal Sub-views
+const AdminDashboard = lazy(() =>
+  import('./components/admin/AdminDashboard').then((m) => ({ default: m.AdminDashboard }))
+);
+const AdminStudentManagement = lazy(() =>
+  import('./components/admin/AdminStudentManagement').then((m) => ({ default: m.AdminStudentManagement }))
+);
+const AdminFacultyManagement = lazy(() =>
+  import('./components/admin/AdminFacultyManagement').then((m) => ({ default: m.AdminFacultyManagement }))
+);
+const AdminDepartments = lazy(() =>
+  import('./components/admin/AdminDepartments').then((m) => ({ default: m.AdminDepartments }))
+);
+const AdminExamination = lazy(() =>
+  import('./components/admin/AdminExamination').then((m) => ({ default: m.AdminExamination }))
+);
+const AdminComplaints = lazy(() =>
+  import('./components/admin/AdminComplaints').then((m) => ({ default: m.AdminComplaints }))
+);
+const AdminApplications = lazy(() =>
+  import('./components/admin/AdminApplications').then((m) => ({ default: m.AdminApplications }))
+);
 const AdminAnalyticsView = lazy(() =>
   import('./components/admin/AdminAnalyticsView').then((m) => ({ default: m.AdminAnalyticsView }))
+);
+const AdminCampusOps = lazy(() =>
+  import('./components/admin/AdminCampusOps').then((m) => ({ default: m.AdminCampusOps }))
+);
+const AdminProfile = lazy(() =>
+  import('./components/admin/AdminProfile').then((m) => ({ default: m.AdminProfile }))
 );
 
 const queryClient = new QueryClient({
@@ -146,7 +192,15 @@ export default function App() {
                   <ProtectedRoute allowedRoles={['faculty']}>
                     <FacultyLayout>
                       <Suspense fallback={<RouteFallback />}>
-                        <FacultyDashboard />
+                        <Routes>
+                          <Route path="/" element={<FacultyDashboard />} />
+                          <Route path="session-launcher" element={<FacultySessionLauncher />} />
+                          <Route path="attendance" element={<FacultyAttendance />} />
+                          <Route path="courses" element={<FacultyCourses />} />
+                          <Route path="requests" element={<FacultyRequests />} />
+                          <Route path="profile" element={<FacultyProfile />} />
+                          <Route path="*" element={<Navigate to="/faculty" replace />} />
+                        </Routes>
                       </Suspense>
                     </FacultyLayout>
                   </ProtectedRoute>
@@ -160,7 +214,19 @@ export default function App() {
                   <ProtectedRoute allowedRoles={['admin']}>
                     <AdminLayout>
                       <Suspense fallback={<RouteFallback />}>
-                        <AdminAnalyticsView />
+                        <Routes>
+                          <Route path="/" element={<AdminDashboard />} />
+                          <Route path="students" element={<AdminStudentManagement />} />
+                          <Route path="faculty" element={<AdminFacultyManagement />} />
+                          <Route path="departments" element={<AdminDepartments />} />
+                          <Route path="examination" element={<AdminExamination />} />
+                          <Route path="complaints" element={<AdminComplaints />} />
+                          <Route path="applications" element={<AdminApplications />} />
+                          <Route path="analytics" element={<AdminAnalyticsView />} />
+                          <Route path="campus-ops" element={<AdminCampusOps />} />
+                          <Route path="profile" element={<AdminProfile />} />
+                          <Route path="*" element={<Navigate to="/admin" replace />} />
+                        </Routes>
                       </Suspense>
                     </AdminLayout>
                   </ProtectedRoute>

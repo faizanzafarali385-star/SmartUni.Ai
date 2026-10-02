@@ -22,7 +22,95 @@ const PORT = Number(process.env.PORT) || 3000;
 
 app.use(express.json({ limit: '10mb' }));
 
-// Initialize Gemini Client
+// ─── Auth Mock Data ──────────────────────────────────────────────────────────
+const MOCK_USERS: Record<string, { password: string; user: any }> = {
+  // Students
+  '0827CS221045': { password: 'student123', user: { id: '00000000-0000-0000-0000-000000000001', name: 'Faizan Ali', email: 'faizan.ali@smartuni.edu.in', role: 'student', avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80', phone: '+91 98765 43210', department: 'Computer Science & Engineering', rollNumber: '0827CS221045', enrollmentId: 'ENR-2022-CSE-0145', semester: 6, program: 'Bachelor of Technology (Computer Science)', batch: '2022 - 2026', cgpa: 8.74, hostelRoom: 'Block B - Room 304 (Bed 1)', busRoute: 'Route #4 (North Campus Express)' } },
+  'ENR-2022-CSE-0145': { password: 'student123', user: { id: '00000000-0000-0000-0000-000000000001', name: 'Faizan Ali', email: 'faizan.ali@smartuni.edu.in', role: 'student', avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80', phone: '+91 98765 43210', department: 'Computer Science & Engineering', rollNumber: '0827CS221045', enrollmentId: 'ENR-2022-CSE-0145', semester: 6, program: 'Bachelor of Technology (Computer Science)', batch: '2022 - 2026', cgpa: 8.74, hostelRoom: 'Block B - Room 304 (Bed 1)', busRoute: 'Route #4 (North Campus Express)' } },
+  'faizan.ali@smartuni.edu.in': { password: 'student123', user: { id: '00000000-0000-0000-0000-000000000001', name: 'Faizan Ali', email: 'faizan.ali@smartuni.edu.in', role: 'student', avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80', phone: '+91 98765 43210', department: 'Computer Science & Engineering', rollNumber: '0827CS221045', enrollmentId: 'ENR-2022-CSE-0145', semester: 6, program: 'Bachelor of Technology (Computer Science)', batch: '2022 - 2026', cgpa: 8.74, hostelRoom: 'Block B - Room 304 (Bed 1)', busRoute: 'Route #4 (North Campus Express)' } },
+  // Faculty
+  'FAC-2026-002': { password: 'faculty123', user: { id: '00000000-0000-0000-0000-000000000002', name: 'Prof. Rajesh Sharma', email: 'rajesh.sharma@smartuni.edu.in', role: 'faculty', avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80', department: 'Computer Science & Engineering', designation: 'Associate Professor & Lab Director', assignedCourses: ['CS601: Distributed Systems', 'CS603: Machine Learning & NLP'], cabinNumber: 'Academic Block A - Room 412' } },
+  'rajesh.sharma@smartuni.edu.in': { password: 'faculty123', user: { id: '00000000-0000-0000-0000-000000000002', name: 'Prof. Rajesh Sharma', email: 'rajesh.sharma@smartuni.edu.in', role: 'faculty', avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80', department: 'Computer Science & Engineering', designation: 'Associate Professor & Lab Director', assignedCourses: ['CS601: Distributed Systems', 'CS603: Machine Learning & NLP'], cabinNumber: 'Academic Block A - Room 412' } },
+  // Admin
+  'ADM-2026-001': { password: 'admin123', user: { id: '00000000-0000-0000-0000-000000000003', name: 'Dr. Sunita Verma', email: 'sunita.verma@smartuni.edu.in', role: 'admin', avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80', department: 'Academic Affairs & Digital Governance', designation: 'Dean of Academics & Controller of Examinations' } },
+  'sunita.verma@smartuni.edu.in': { password: 'admin123', user: { id: '00000000-0000-0000-0000-000000000003', name: 'Dr. Sunita Verma', email: 'sunita.verma@smartuni.edu.in', role: 'admin', avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80', department: 'Academic Affairs & Digital Governance', designation: 'Dean of Academics & Controller of Examinations' } },
+  // Canteen
+  'CAN-2026-001': { password: 'canteen123', user: { id: '00000000-0000-0000-0000-000000000004', name: 'Ramesh Kumar', email: 'ramesh.canteen@smartuni.edu.in', role: 'canteen', avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80', department: 'University Central Food Court', designation: 'Head Chef & Kitchen Operations Lead' } },
+  'ramesh.canteen@smartuni.edu.in': { password: 'canteen123', user: { id: '00000000-0000-0000-0000-000000000004', name: 'Ramesh Kumar', email: 'ramesh.canteen@smartuni.edu.in', role: 'canteen', avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80', department: 'University Central Food Court', designation: 'Head Chef & Kitchen Operations Lead' } },
+};
+
+const MOCK_USERS_BY_ROLE: Record<string, any> = {
+  student: MOCK_USERS['0827CS221045'].user,
+  faculty: MOCK_USERS['FAC-2026-002'].user,
+  admin: MOCK_USERS['ADM-2026-001'].user,
+  canteen: MOCK_USERS['CAN-2026-001'].user,
+};
+
+// In-memory token store (for demo purposes)
+const activeTokens = new Map<string, any>();
+
+// ─── Auth API Routes ──────────────────────────────────────────────────────────
+
+// GET /api/v1/auth/status
+app.get('/api/v1/auth/status', (_req: Request, res: Response) => {
+  res.json({ status: 'ok', devLoginEnabled: true });
+});
+
+// POST /api/v1/auth/login
+app.post('/api/v1/auth/login', (req: Request, res: Response) => {
+  const { identifier, password, expectedRole } = req.body as { identifier: string; password: string; expectedRole?: string };
+
+  if (!identifier || !password) {
+    return res.status(400).json({ detail: 'Identifier and password are required.' });
+  }
+
+  const record = MOCK_USERS[identifier.trim()];
+
+  if (!record) {
+    return res.status(401).json({ detail: 'No account found with that ID or email. Please check your credentials.' });
+  }
+
+  if (record.password !== password) {
+    return res.status(401).json({ detail: 'Incorrect password. Please try again.' });
+  }
+
+  if (expectedRole && record.user.role !== expectedRole) {
+    return res.status(403).json({ detail: `This account is registered as "${record.user.role}", not "${expectedRole}". Please select the correct role tab.` });
+  }
+
+  const token = `smartuni-token-${record.user.role}-${Date.now()}`;
+  activeTokens.set(token, record.user);
+
+  return res.json({ accessToken: token, user: record.user });
+});
+
+// POST /api/v1/auth/dev-login
+app.post('/api/v1/auth/dev-login', (req: Request, res: Response) => {
+  const { role } = req.body as { role: string };
+  const user = MOCK_USERS_BY_ROLE[role];
+  if (!user) {
+    return res.status(400).json({ detail: `Unknown role: ${role}` });
+  }
+  const token = `smartuni-token-${role}-${Date.now()}`;
+  activeTokens.set(token, user);
+  return res.json({ accessToken: token, user });
+});
+
+// GET /api/v1/auth/me
+app.get('/api/v1/auth/me', (req: Request, res: Response) => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader?.startsWith('Bearer ')) {
+    return res.status(401).json({ detail: 'No token provided.' });
+  }
+  const token = authHeader.slice(7);
+  const user = activeTokens.get(token);
+  if (!user) {
+    return res.status(401).json({ detail: 'Token invalid or expired.' });
+  }
+  return res.json(user);
+});
+
+
 let geminiClient: GoogleGenAI | null = null;
 if (process.env.GEMINI_API_KEY) {
   try {

@@ -14,67 +14,43 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+const STORAGE_TOKEN_KEY = 'smartuni_token';
+const STORAGE_USER_KEY = 'smartuni_user';
+const STORAGE_ROLE_KEY = 'smartuni_role';
+
+function readStoredUser(): UserProfile | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_USER_KEY);
+    return raw ? (JSON.parse(raw) as UserProfile) : null;
+  } catch {
+    return null;
+  }
+}
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<UserProfile | null>(null);
-  const [token, setToken] = useState<string | null>(() => localStorage.getItem('smartuni_token'));
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  // Restore user instantly from localStorage — no loading spinner needed
+  const [user, setUser] = useState<UserProfile | null>(() => readStoredUser());
+  const [token, setToken] = useState<string | null>(() => localStorage.getItem(STORAGE_TOKEN_KEY));
+  const [isLoading] = useState<boolean>(false); // Always false — session is restored synchronously
   const [devLoginEnabled, setDevLoginEnabled] = useState<boolean>(true);
 
-  // Bootstrap user from stored token or mock user on startup
+  // Background: fetch dev-login status (non-blocking)
   useEffect(() => {
-    let isMounted = true;
-    const bootstrapAuth = async () => {
-      const storedToken = localStorage.getItem('smartuni_token');
-      const storedRole = (localStorage.getItem('smartuni_role') as UserRole) || 'student';
-
-      if (storedToken) {
-        try {
-          const res = await fetch('/api/v1/auth/me', {
-            headers: { Authorization: `Bearer ${storedToken}` },
-          });
-          if (res.ok) {
-            const userData: UserProfile = await res.json();
-            if (isMounted) {
-              setUser(userData);
-              setToken(storedToken);
-              localStorage.setItem('smartuni_role', userData.role);
-            }
-          } else {
-            // Token expired or invalid
-            localStorage.removeItem('smartuni_token');
-            if (isMounted) setToken(null);
-          }
-        } catch {
-          // Server offline fallback for demo/dev mode
-          if (isMounted && storedToken) {
-            setUser(getMockUserByRole(storedRole));
-          }
-        }
-      } else {
-        // No stored token: check auth status
-        try {
-          const statusRes = await fetch('/api/v1/auth/status');
-          if (statusRes.ok) {
-            const data = await statusRes.json();
-            if (isMounted) setDevLoginEnabled(!!data.devLoginEnabled);
-          }
-        } catch {
-          // Dev fallback
-          if (isMounted) setDevLoginEnabled(true);
-        }
-      }
-
-      if (isMounted) setIsLoading(false);
-    };
-
-    bootstrapAuth();
-    return () => {
-      isMounted = false;
-    };
+    fetch('/api/v1/auth/status')
+      .then((r) => r.json())
+      .then((data) => setDevLoginEnabled(!!data.devLoginEnabled))
+      .catch(() => setDevLoginEnabled(true));
   }, []);
 
+  const persistSession = (accessToken: string, userProfile: UserProfile) => {
+    localStorage.setItem(STORAGE_TOKEN_KEY, accessToken);
+    localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(userProfile));
+    localStorage.setItem(STORAGE_ROLE_KEY, userProfile.role);
+    setToken(accessToken);
+    setUser(userProfile);
+  };
+
   const login = useCallback(async (identifier: string, password: string, expectedRole?: UserRole) => {
-    setIsLoading(true);
     try {
       const res = await fetch('/api/v1/auth/login', {
         method: 'POST',
@@ -88,68 +64,43 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       const data = await res.json();
-      const accessToken = data.accessToken || data.access_token;
-      const userProfile: UserProfile = data.user;
-
-      localStorage.setItem('smartuni_token', accessToken);
-      localStorage.setItem('smartuni_role', userProfile.role);
-      setToken(accessToken);
-      setUser(userProfile);
+      persistSession(data.accessToken || data.access_token, data.user);
     } catch (err: any) {
-      // Fallback for demo when backend is offline
+      // Network offline fallback for demo
       if (err.message?.includes('Failed to fetch') || err.message?.includes('NetworkError')) {
         const role = expectedRole || 'student';
         const mockUser = getMockUserByRole(role);
-        const mockToken = `mock-jwt-token-${role}`;
-        localStorage.setItem('smartuni_token', mockToken);
-        localStorage.setItem('smartuni_role', mockUser.role);
-        setToken(mockToken);
-        setUser(mockUser);
+        persistSession(`mock-jwt-token-${role}`, mockUser);
         return;
       }
       throw err;
-    } finally {
-      setIsLoading(false);
     }
   }, []);
 
   const devLogin = useCallback(async (role: UserRole) => {
-    setIsLoading(true);
     try {
       const res = await fetch('/api/v1/auth/dev-login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ role }),
       });
-
       if (res.ok) {
         const data = await res.json();
-        const accessToken = data.accessToken || data.access_token;
-        const userProfile: UserProfile = data.user;
-
-        localStorage.setItem('smartuni_token', accessToken);
-        localStorage.setItem('smartuni_role', userProfile.role);
-        setToken(accessToken);
-        setUser(userProfile);
+        persistSession(data.accessToken || data.access_token, data.user);
         return;
       }
     } catch {
       // Fallthrough to mock
     }
-
     // Mock fallback
     const mockUser = getMockUserByRole(role);
-    const mockToken = `mock-jwt-token-${role}`;
-    localStorage.setItem('smartuni_token', mockToken);
-    localStorage.setItem('smartuni_role', mockUser.role);
-    setToken(mockToken);
-    setUser(mockUser);
-    setIsLoading(false);
+    persistSession(`mock-jwt-token-${role}`, mockUser);
   }, []);
 
   const logout = useCallback(() => {
-    localStorage.removeItem('smartuni_token');
-    localStorage.removeItem('smartuni_role');
+    localStorage.removeItem(STORAGE_TOKEN_KEY);
+    localStorage.removeItem(STORAGE_USER_KEY);
+    localStorage.removeItem(STORAGE_ROLE_KEY);
     setToken(null);
     setUser(null);
   }, []);
@@ -171,6 +122,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     </AuthContext.Provider>
   );
 };
+
 
 export const useAuth = () => {
   const context = useContext(AuthContext);

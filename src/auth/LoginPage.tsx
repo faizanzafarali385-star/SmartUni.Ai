@@ -53,6 +53,13 @@ const ROLE_TAB_CONFIG: Record<
   },
 };
 
+const ROLE_AUTOFILL: Record<UserRole, { name: string; id: string; password: string; color: string }> = {
+  student: { name: 'Sample Student Account', id: '0827CS221045', password: 'student123', color: 'indigo' },
+  faculty: { name: 'Sample Faculty Account', id: 'FAC-2026-002',  password: 'faculty123', color: 'emerald' },
+  admin:   { name: 'Sample Admin Account',   id: 'ADM-2026-001',  password: 'admin123',   color: 'amber' },
+  canteen: { name: 'Sample Canteen Account', id: 'CAN-2026-001',  password: 'canteen123', color: 'orange' },
+};
+
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -385,6 +392,56 @@ export const LoginPage: React.FC = () => {
               animate={{ backgroundPosition: ['-100% 0%', '200% 0%'] }}
               transition={{ duration: 4, repeat: Infinity, ease: 'linear' }}
             />
+
+            {/* ── Autofill Card ── */}
+            {(() => {
+              const af = ROLE_AUTOFILL[selectedRole];
+              const colorMap: Record<string, string> = {
+                indigo: 'border-indigo-500/30 bg-indigo-500/5 text-indigo-300',
+                emerald: 'border-emerald-500/30 bg-emerald-500/5 text-emerald-300',
+                amber:  'border-amber-500/30  bg-amber-500/5  text-amber-300',
+                orange: 'border-orange-500/30 bg-orange-500/5 text-orange-300',
+              };
+              const btnMap: Record<string, string> = {
+                indigo: 'bg-indigo-600 hover:bg-indigo-500 shadow-indigo-600/30',
+                emerald:'bg-emerald-600 hover:bg-emerald-500 shadow-emerald-600/30',
+                amber:  'bg-amber-600  hover:bg-amber-500  shadow-amber-600/30',
+                orange: 'bg-orange-600 hover:bg-orange-500 shadow-orange-600/30',
+              };
+              return (
+                <motion.div
+                  key={`autofill-${selectedRole}`}
+                  initial={{ opacity: 0, y: -6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.25 }}
+                  className={`flex items-center justify-between gap-3 p-3 rounded-xl border relative z-10 ${colorMap[af.color]}`}
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-semibold truncate">{af.name}</p>
+                      <p className="text-[10px] text-slate-400 truncate">
+                        ID: <span className="font-mono">{af.id}</span>
+                        {' '}•{' '}Pass: <span className="font-mono">{af.password}</span>
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIdentifier(af.id);
+                      setPassword(af.password);
+                      setErrorMsg(null);
+                    }}
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-white text-[11px] font-semibold shadow-md shrink-0 transition-colors ${btnMap[af.color]}`}
+                  >
+                    <Sparkles className="w-3 h-3" />
+                    Auto-fill
+                  </button>
+                </motion.div>
+              );
+            })()}
 
             {/* Error Alert Banner */}
             {errorMsg && (
