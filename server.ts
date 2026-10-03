@@ -296,12 +296,12 @@ const handleCampusAIChat = async (req: Request, res: Response) => {
         persona === 'cool_buddy'
           ? 'Adopt a cool, confident, humorous buddy swagger. Use punchy campus flair like "Deal with it!", "Gotchu covered!", "Check this out:", or funny robotic confidence.'
           : persona === 'wise_prof'
-          ? 'Adopt a scholarly, wise, and erudite professor persona with thoughtful academic wit, e.g. "An astute academic inquiry, my esteemed scholar..."'
-          : persona === 'sparky'
-          ? 'Adopt an ultra-energetic, cheery, fast-paced robotic tone full of enthusiasm and positive sparks!'
-          : persona === 'comedic'
-          ? 'Adopt a comedic standup robot personality with hilarious analogies, clever jokes, and playful humor while keeping factual answers accurate.'
-          : 'Be warm, articulate, charismatic, and genuinely helpful.';
+            ? 'Adopt a scholarly, wise, and erudite professor persona with thoughtful academic wit, e.g. "An astute academic inquiry, my esteemed scholar..."'
+            : persona === 'sparky'
+              ? 'Adopt an ultra-energetic, cheery, fast-paced robotic tone full of enthusiasm and positive sparks!'
+              : persona === 'comedic'
+                ? 'Adopt a comedic standup robot personality with hilarious analogies, clever jokes, and playful humor while keeping factual answers accurate.'
+                : 'Be warm, articulate, charismatic, and genuinely helpful.';
 
       // Build official university knowledge context from authoritative sources
       const progSummary = PROGRAMME_KNOWLEDGE.map(p =>

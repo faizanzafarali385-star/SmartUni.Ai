@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+﻿import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -13,6 +13,8 @@ import { useAuth } from './useAuth';
 import { UserRole } from '../types';
 import { roleVars, getRoleIndex, EASE, DUR } from './motion/tokens';
 import { usePrefersReducedMotion, usePointerParallax } from './motion/hooks';
+import { AuthCursorProvider, AuthCursorContext } from './components/AuthCursorContext';
+import { AuthCursor } from './components/AuthCursor';
 
 // Auth Components
 import { AuthBackground } from './components/AuthBackground';
@@ -303,13 +305,33 @@ export const LoginPage: React.FC = () => {
     }),
   };
 
+  // Fine-pointer detection for AuthCursor
+  const [isFinePointer, setIsFinePointer] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches
+  );
+  useEffect(() => {
+    const mq = window.matchMedia('(hover: hover) and (pointer: fine)');
+    const handler = (e: MediaQueryListEvent) => setIsFinePointer(e.matches);
+    mq.addEventListener('change', handler);
+    return () => mq.removeEventListener('change', handler);
+  }, []);
+
   return (
+    <AuthCursorProvider>
     <div
       style={roleVars(selectedRole)}
       onClick={!introFinished ? finishIntro : undefined}
       onKeyDown={!introFinished ? finishIntro : undefined}
       className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-slate-950 text-slate-100 font-sans selection:bg-indigo-500 selection:text-white overflow-x-hidden relative"
     >
+      {/* Global cursor ring — fine-pointer desktop only */}
+      {isFinePointer && (
+        <AuthCursorContext.Consumer>
+          {(ctx) => ctx && (
+            <AuthCursor role={selectedRole} cursorState={ctx.cursorState} />
+          )}
+        </AuthCursorContext.Consumer>
+      )}
       {/* ─── Living Interactive Background ──────────────────────────────── */}
       <AuthBackground role={selectedRole} rippleTrigger={rippleTrigger} />
 
@@ -517,14 +539,15 @@ export const LoginPage: React.FC = () => {
                     </div>
 
                     {/* Submit Button */}
-                    <div className="pt-2">
-                      <AuthButton
-                        type="submit"
-                        label={`Sign in as ${currentConfig.label}`}
-                        isSubmitting={isSubmitting}
-                        isSuccess={isSuccessActive}
-                        isError={Boolean(errorMsg)}
-                      />
+                    <div className="pt-2">                                   <AuthButton
+                                     type="submit"
+                                     role={selectedRole}
+                                     label={`Sign in as ${currentConfig.label}`}
+                                     isSubmitting={isSubmitting}
+                                     isSuccess={isSuccessActive}
+                                     isError={Boolean(errorMsg)}
+                                     formValid={Boolean(identifier.trim() && password.trim())}
+                                   />
                     </div>
                   </form>
                 </motion.div>
@@ -587,6 +610,7 @@ export const LoginPage: React.FC = () => {
 
                       <AuthButton
                         type="submit"
+                        role={selectedRole}
                         label="Send Recovery Link"
                         isSubmitting={isSubmitting}
                       />
@@ -633,5 +657,6 @@ export const LoginPage: React.FC = () => {
         onComplete={handleFinalNavigation}
       />
     </div>
+    </AuthCursorProvider>
   );
 };
