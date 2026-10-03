@@ -5,6 +5,7 @@ import { useApp } from '../../context/AppContext';
 import { SmartUniLogo } from './SmartUniLogo';
 import {
   LayoutDashboard,
+  Home,
   Bot,
   ShieldCheck,
   Camera,
@@ -14,8 +15,11 @@ import {
   FileText,
   Utensils,
   UtensilsCrossed,
+  ShoppingBag,
+  Package,
   Clock,
   Wallet,
+  History,
   LifeBuoy,
   Bus,
   Sparkles,
@@ -65,8 +69,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
   const location = useLocation();
   const navigate = useNavigate();
 
-  // Smart Canteen sub-sections expanded state (hidden by default)
-  const [isCanteenOpen, setIsCanteenOpen] = useState<boolean>(false);
+  // Smart Canteen sub-sections expanded state (auto-expanded when on /canteen)
+  const [isCanteenOpen, setIsCanteenOpen] = useState<boolean>(() => location.pathname.startsWith('/canteen'));
+
+  useEffect(() => {
+    if (location.pathname.startsWith('/canteen')) {
+      setIsCanteenOpen(true);
+    }
+  }, [location.pathname]);
 
   // Persist collapsed state
   const [isCollapsed, setIsCollapsed] = useState<boolean>(() => {
@@ -103,10 +113,65 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isCollapsed]);
 
-
   const activeOrdersCount = canteenOrders.filter(
     (o) => o.status !== 'completed' && o.status !== 'cancelled'
   ).length;
+
+  // Live canteen state for sidebar badges
+  const [canteenCartCount, setCanteenCartCount] = useState<number>(() => {
+    try {
+      const c = localStorage.getItem('canteen_cart_v2');
+      if (c) {
+        const parsed = JSON.parse(c);
+        return Object.values(parsed).reduce((acc: number, val: any) => acc + (Number(val) || 0), 0);
+      }
+    } catch {}
+    return 0;
+  });
+
+  const [canteenActiveOrdersCount, setCanteenActiveOrdersCount] = useState<number>(() => {
+    try {
+      const o = localStorage.getItem('canteen_orders_v2');
+      if (o) {
+        const parsed = JSON.parse(o);
+        if (Array.isArray(parsed)) {
+          return parsed.filter((item: any) => item.orderStatus !== 'Cancelled' && item.orderStatus !== 'Delivered').length;
+        }
+      }
+    } catch {}
+    return activeOrdersCount;
+  });
+
+  useEffect(() => {
+    const handleCanteenUpdate = () => {
+      try {
+        const c = localStorage.getItem('canteen_cart_v2');
+        if (c) {
+          const parsed = JSON.parse(c);
+          setCanteenCartCount(Object.values(parsed).reduce((acc: number, val: any) => acc + (Number(val) || 0), 0));
+        } else {
+          setCanteenCartCount(0);
+        }
+      } catch {}
+
+      try {
+        const o = localStorage.getItem('canteen_orders_v2');
+        if (o) {
+          const parsed = JSON.parse(o);
+          if (Array.isArray(parsed)) {
+            setCanteenActiveOrdersCount(parsed.filter((item: any) => item.orderStatus !== 'Cancelled' && item.orderStatus !== 'Delivered').length);
+          }
+        }
+      } catch {}
+    };
+
+    window.addEventListener('storage', handleCanteenUpdate);
+    window.addEventListener('canteen_state_changed', handleCanteenUpdate);
+    return () => {
+      window.removeEventListener('storage', handleCanteenUpdate);
+      window.removeEventListener('canteen_state_changed', handleCanteenUpdate);
+    };
+  }, []);
 
   const unreadNotificationsCount = notifications.filter((n) => !n.read).length;
 
@@ -139,18 +204,27 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
           to: '/canteen',
           label: 'Smart Canteen',
           icon: Utensils,
-          badge: activeOrdersCount > 0 ? `${activeOrdersCount}` : undefined,
+          badge: canteenActiveOrdersCount > 0 ? `${canteenActiveOrdersCount}` : undefined,
           badgeTone: 'warning',
           subItems: [
-            { to: '/canteen', label: 'Menu', icon: UtensilsCrossed },
+            { to: '/canteen?tab=dashboard', label: 'Dashboard', icon: Home },
+            { to: '/canteen?tab=menu', label: 'Menu', icon: UtensilsCrossed },
+            {
+              to: '/canteen?tab=cart',
+              label: 'Cart',
+              icon: ShoppingBag,
+              badge: canteenCartCount > 0 ? `${canteenCartCount}` : undefined,
+              badgeTone: 'warning',
+            },
             {
               to: '/canteen?tab=orders',
               label: 'My Orders',
               icon: Clock,
-              badge: activeOrdersCount > 0 ? `${activeOrdersCount}` : undefined,
+              badge: canteenActiveOrdersCount > 0 ? `${canteenActiveOrdersCount}` : undefined,
               badgeTone: 'warning',
             },
             { to: '/canteen?tab=wallet', label: 'Canteen Wallet', icon: Wallet },
+            { to: '/canteen?tab=history', label: 'History', icon: History },
           ],
         },
         { to: '/helpdesk', label: 'AI Helpdesk', icon: LifeBuoy },
@@ -353,11 +427,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
                               >
                                 {item.subItems.map((subItem) => {
                                   const SubIcon = subItem.icon;
+                                  const searchParams = new URLSearchParams(location.search);
+                                  const currentTab = searchParams.get('tab') || 'dashboard';
+                                  const subItemTab = subItem.to.includes('?tab=')
+                                    ? subItem.to.split('?tab=')[1]
+                                    : 'dashboard';
                                   const isSubActive =
                                     location.pathname === '/canteen' &&
-                                    (subItem.to === '/canteen'
-                                      ? !location.search || location.search.includes('tab=menu')
-                                      : location.search.includes(subItem.to.split('?')[1] || ''));
+                                    (currentTab === subItemTab || (currentTab === 'my-orders' && subItemTab === 'orders'));
 
                                   return (
                                     <NavLink
