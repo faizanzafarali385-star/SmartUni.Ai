@@ -53,6 +53,13 @@ import {
   stopElevenLabsAudio,
 } from '../../utils/elevenLabsAudio';
 import { ElevenLabsVoiceModal } from './ElevenLabsVoiceModal';
+import { StageHeader } from './StageHeader';
+import { StageToolbar } from './StageToolbar';
+import { StudioSheet } from './StudioSheet';
+import { PersonaPicker } from './PersonaPicker';
+import { ChatList } from './ChatList';
+import { SuggestionRow } from './SuggestionRow';
+import { ChatComposer } from './ChatComposer';
 
 export type VoicePersona = 'campus_ai' | 'cool_buddy' | 'cyber_ai' | 'wise_prof' | 'sparky' | 'comedic';
 
@@ -1454,164 +1461,22 @@ export const CampusAIAssistant: React.FC = () => {
     : ROBOT_MOVEMENTS.filter((m) => m.category === movementTab);
 
   return (
-    <div className="h-[calc(100vh-5.5rem)] flex flex-col lg:flex-row gap-4 max-w-7xl mx-auto p-2 sm:p-3">
-      {/* LEFT COLUMN: 3D Companion Stage & Kinetic Command Bar */}
-      <div className="w-full lg:w-5/12 flex flex-col bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-4 lg:p-5 shadow-2xl relative overflow-hidden">
-        {/* Ambient glow */}
-        <div className="absolute -top-24 -left-24 w-64 h-64 bg-indigo-500/10 dark:bg-indigo-500/15 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-24 -right-24 w-64 h-64 bg-cyan-500/10 dark:bg-cyan-500/15 rounded-full blur-3xl pointer-events-none" />
+    <div className="h-[calc(100vh-4.5rem)] min-h-[640px] flex flex-col lg:flex-row gap-4 max-w-7xl mx-auto p-2 sm:p-4">
+      {/* LEFT COLUMN: 3D Companion Stage */}
+      <div className="w-full lg:w-5/12 flex flex-col relative rounded-3xl overflow-hidden bg-slate-950 border border-slate-800/80 shadow-2xl h-[380px] sm:h-[440px] lg:h-full shrink-0">
+        {/* Ambient atmospheric glows */}
+        <div className="absolute -top-24 -left-24 w-72 h-72 bg-indigo-600/15 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-24 -right-24 w-72 h-72 bg-cyan-500/15 rounded-full blur-3xl pointer-events-none" />
 
-        {/* Top Header */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200/70 dark:border-slate-800/70 z-10">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-indigo-500/25">
-              <Sparkles className="w-4 h-4 text-white" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2 text-xs">
-                <span className="font-bold text-slate-900 dark:text-white tracking-wide text-sm">
-                  CampusAI
-                </span>
-                <span className="text-slate-400">·</span>
-                <span className="text-emerald-600 dark:text-emerald-400 flex items-center gap-1 font-medium text-[11px]">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  3D Companion
-                </span>
-              </div>
-              <AnimatePresence mode="wait">
-                <motion.p
-                  key={voicePersona}
-                  initial={{ opacity: 0, y: 3 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -3 }}
-                  transition={{ duration: 0.18 }}
-                  className="text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-[260px]"
-                >
-                  {VOICE_PERSONAS.find((p) => p.id === voicePersona)?.tagline || 'Intelligent Campus Robot Companion'}
-                </motion.p>
-              </AnimatePresence>
-            </div>
-          </div>
+        {/* Top Header over 3D stage */}
+        <StageHeader
+          avatarState={avatarState}
+          activeEmotionMood={activeEmotionMood}
+          onOpenStudio={() => setIsStudioOpen(true)}
+        />
 
-          <div className="flex items-center gap-1.5 flex-wrap">
-            {/* ElevenLabs Neural Voice Trigger Button */}
-            <button
-              onClick={() => setIsElevenLabsModalOpen(true)}
-              className="px-2.5 py-1.5 rounded-xl border border-violet-300 dark:border-violet-700/60 bg-gradient-to-r from-violet-500/10 to-indigo-500/10 hover:from-violet-500/20 hover:to-indigo-500/20 text-violet-700 dark:text-violet-300 font-semibold text-xs flex items-center gap-1.5 transition-all shadow-xs"
-              title="Connect & change ElevenLabs AI voice models with real-time lip-sync"
-            >
-              <Volume2 className="w-3.5 h-3.5 text-violet-600 dark:text-violet-400" />
-              <span className="font-bold">ElevenLabs Voice</span>
-              <span className="text-[10px] px-1.5 py-0.2 rounded bg-violet-200 dark:bg-violet-900/60 text-violet-800 dark:text-violet-200 font-mono font-bold">
-                {elevenLabsSettings.voiceId === 'lPHbLfNtSlP1adO8KMDI'
-                  ? '3D Robo'
-                  : elevenLabsSettings.voiceId === 'pNInz6obpgDQGcFmaJgB'
-                  ? 'Adam'
-                  : elevenLabsSettings.voiceId === '21m00Tcm4TlvDq8ikWAM'
-                  ? 'Rachel'
-                  : elevenLabsSettings.voiceId === 'ErXwobaYiN019PkySvjV'
-                  ? 'Antoni'
-                  : elevenLabsSettings.voiceId === 'EXAVITQu4vr4xnSDxMaL'
-                  ? 'Bella'
-                  : elevenLabsSettings.voiceId.slice(0, 4) + '...'}
-              </span>
-            </button>
-
-            {/* Voice Persona Selector */}
-            <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800/80 p-0.5 rounded-xl border border-slate-200/80 dark:border-slate-700/60">
-              {VOICE_PERSONAS.map((vp) => (
-                <button
-                  key={vp.id}
-                  onClick={() => {
-                    setVoicePersona(vp.id);
-                    if (sfxEnabled) {
-                      if (vp.soundType === 'deal_with_it') robotAudio.dealWithIt();
-                      else if (vp.soundType === 'chirp') robotAudio.chirp();
-                      else if (vp.soundType === 'idea') robotAudio.ideaChime();
-                      else if (vp.soundType === 'tickle') robotAudio.tickleGiggle();
-                      else robotAudio.boop();
-                    }
-                    speakText(vp.greetingSnippet, vp.id === 'cool_buddy' ? 'cool_shades' : vp.id === 'wise_prof' ? 'graduate_cap' : 'thumbs_up');
-                  }}
-                  className={`px-2 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 transition-all ${
-                    voicePersona === vp.id
-                      ? 'bg-indigo-600 text-white shadow-sm ring-1 ring-indigo-400'
-                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700/50'
-                  }`}
-                  title={`${vp.name}: ${vp.tagline}`}
-                >
-                  <span>{vp.icon}</span>
-                  <span className="hidden xl:inline text-[10px]">{vp.badge}</span>
-                </button>
-              ))}
-            </div>
-
-            {/* SFX Audio Toggle */}
-            <button
-              onClick={() => {
-                const next = !sfxEnabled;
-                setSfxEnabled(next);
-                robotAudio.setMuted(!next);
-                if (next) robotAudio.boop();
-              }}
-              className={`p-2 rounded-xl border transition-all text-xs flex items-center gap-1 font-medium ${
-                sfxEnabled
-                  ? 'bg-cyan-500/10 border-cyan-500/30 text-cyan-600 dark:text-cyan-300'
-                  : 'bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-400'
-              }`}
-              title={sfxEnabled ? 'SFX Audio: Active (Click to Mute)' : 'SFX Audio: Muted (Click to Enable)'}
-            >
-              <span>{sfxEnabled ? '🔔 SFX' : '🔕'}</span>
-            </button>
-
-            {/* Quick Rest Stance Reset */}
-            <button
-              onClick={() => {
-                if (window.speechSynthesis) window.speechSynthesis.cancel();
-                setAvatarState('idle');
-                setSpeechVolume(0);
-                setCurrentMovement('rest');
-                setActiveEmotionMood('🤖 Rest Stance (Ready for Question)');
-                if (sfxEnabled) robotAudio.boop();
-              }}
-              className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700/60 text-slate-600 dark:text-slate-300 transition-all text-xs flex items-center gap-1.5 font-medium"
-              title="Reset Robot to Rest Stance"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline text-[11px]">Rest</span>
-            </button>
-
-            {/* Debug Mode (Personality & Emotion Inspector) */}
-            <button
-              onClick={() => setIsDebugMode(!isDebugMode)}
-              className={`p-2 rounded-xl border transition-all text-xs flex items-center gap-1.5 font-bold ${
-                isDebugMode
-                  ? 'bg-purple-500/20 border-purple-500/50 text-purple-600 dark:text-purple-300 ring-2 ring-purple-400/40 shadow-sm'
-                  : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-800 border-slate-200/80 dark:border-slate-700/60 text-slate-600 dark:text-slate-300'
-              }`}
-              title="Toggle Live Personality & Emotion Inspector (Debug Mode)"
-            >
-              <span>🛠️</span>
-              <span className="hidden sm:inline text-[11px]">Debug Mode</span>
-            </button>
-
-            {/* Voice Mute Toggle */}
-            <button
-              onClick={() => setVoiceEnabled(!voiceEnabled)}
-              className={`p-2 rounded-xl border transition-all ${
-                voiceEnabled
-                  ? 'bg-indigo-500/10 border-indigo-500/30 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/20'
-                  : 'bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
-              }`}
-              title={voiceEnabled ? 'Mute Spoken Audio' : 'Unmute Spoken Audio'}
-            >
-              {voiceEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
-            </button>
-          </div>
-        </div>
-
-        {/* 3D Canvas Viewport - Glorious & Full-Height */}
-        <div className="flex-1 w-full relative my-3 rounded-2xl bg-gradient-to-b from-slate-100/90 to-slate-200/90 dark:from-slate-950/90 dark:to-slate-900/90 border border-slate-200/80 dark:border-slate-800/80 shadow-inner overflow-hidden min-h-[300px] lg:min-h-[420px]">
+        {/* 3D Canvas Viewport */}
+        <div className="relative flex-1 w-full h-full overflow-hidden">
           <Avatar3DCanvas
             state={avatarState}
             speechVolume={speechVolume}
@@ -1621,886 +1486,251 @@ export const CampusAIAssistant: React.FC = () => {
             onMovementChange={(m) => setCurrentMovement(m)}
           />
 
-          {/* Live Debug Mode HUD Overlay: Shows Emotion, Voice Style, Expression, Gesture, Lip-Sync State, Speaking State */}
-          {isDebugMode && (
-            <div className="absolute inset-x-2 bottom-2 top-14 bg-slate-950/92 backdrop-blur-xl border border-purple-500/50 rounded-2xl p-3.5 text-xs text-slate-100 shadow-2xl z-30 flex flex-col justify-between overflow-y-auto">
-              <div>
-                {/* HUD Header */}
-                <div className="flex items-center justify-between border-b border-purple-500/30 pb-2 mb-3">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-purple-400 animate-pulse" />
-                    <h4 className="font-mono font-bold text-purple-300 text-xs tracking-wide">
-                      CampusAI Personality & Emotion Inspector (Debug HUD)
-                    </h4>
-                  </div>
-                  <button
-                    onClick={() => setIsDebugMode(false)}
-                    className="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-slate-200 transition-colors"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-
-                {/* 6 Required Core Telemetry Fields */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-3 font-mono">
-                  {/* 1. Emotion */}
-                  <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5">
-                    <div className="text-[10px] text-slate-400 uppercase tracking-wider mb-1">Emotion</div>
-                    <div className="flex items-center gap-1.5 font-bold text-amber-300">
-                      <span>{currentEmotionAnalysis.emotion === 'playful_sarcasm' ? '😏' : currentEmotionAnalysis.emotion === 'concerned' ? '💙' : currentEmotionAnalysis.emotion === 'happy' ? '😊' : '🤖'}</span>
-                      <span className="capitalize">{currentEmotionAnalysis.emotion}</span>
-                    </div>
-                  </div>
-
-                  {/* 2. Voice Style */}
-                  <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5">
-                    <div className="text-[10px] text-slate-400 uppercase tracking-wider mb-1">Voice Style</div>
-                    <div className="font-bold text-sky-300 capitalize truncate">
-                      {currentEmotionAnalysis.voice_style}
-                    </div>
-                  </div>
-
-                  {/* 3. Expression */}
-                  <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5">
-                    <div className="text-[10px] text-slate-400 uppercase tracking-wider mb-1">Expression</div>
-                    <div className="font-bold text-emerald-300 capitalize">
-                      {currentEmotionAnalysis.expression}
-                    </div>
-                  </div>
-
-                  {/* 4. Gesture */}
-                  <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5">
-                    <div className="text-[10px] text-slate-400 uppercase tracking-wider mb-1">Gesture</div>
-                    <div className="font-bold text-violet-300 capitalize">
-                      {currentEmotionAnalysis.gesture}
-                    </div>
-                  </div>
-
-                  {/* 5. Lip-Sync State */}
-                  <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5">
-                    <div className="text-[10px] text-slate-400 uppercase tracking-wider mb-1">Lip-Sync State</div>
-                    <div className="flex items-center gap-1 font-bold text-pink-300">
-                      {avatarState === 'speaking' ? (
-                        <>
-                          <span className="w-2 h-2 rounded-full bg-pink-400 animate-ping" />
-                          <span>Active ({(speechVolume * 100).toFixed(0)}% • {lipSyncViseme})</span>
-                        </>
-                      ) : (
-                        <span className="text-slate-400 font-normal">Idle (0%)</span>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* 6. Speaking State */}
-                  <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5">
-                    <div className="text-[10px] text-slate-400 uppercase tracking-wider mb-1">Speaking State</div>
-                    <div className="flex items-center gap-1 font-bold text-cyan-300 capitalize">
-                      <span
-                        className={`w-2 h-2 rounded-full ${
-                          avatarState === 'speaking'
-                            ? 'bg-sky-400 animate-pulse'
-                            : avatarState === 'thinking'
-                            ? 'bg-amber-400 animate-ping'
-                            : avatarState === 'listening'
-                            ? 'bg-rose-400 animate-ping'
-                            : 'bg-slate-500'
-                        }`}
-                      />
-                      <span>{avatarState}</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Real-time Parameters & Safety Gauges */}
-                <div className="bg-slate-900/70 border border-slate-800 rounded-xl p-2.5 mb-3 font-mono space-y-2">
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span className="text-slate-400">Intensity:</span>
-                    <div className="flex items-center gap-2 w-36">
-                      <div className="flex-1 bg-slate-800 rounded-full h-2 overflow-hidden">
-                        <div
-                          className="bg-gradient-to-r from-purple-500 to-pink-500 h-full rounded-full transition-all duration-300"
-                          style={{ width: `${currentEmotionAnalysis.intensity * 100}%` }}
-                        />
-                      </div>
-                      <span className="text-purple-300 font-bold">{(currentEmotionAnalysis.intensity * 100).toFixed(0)}%</span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span className="text-slate-400">Timing & Delivery:</span>
-                    <span className="text-slate-300">
-                      Pause Pre: <span className="text-amber-300 font-bold">{currentEmotionAnalysis.pause_before}s</span> | Rate: <span className="text-sky-300 font-bold">{currentEmotionAnalysis.speaking_rate}x</span> | Pitch: <span className="text-pink-300 font-bold">{currentEmotionAnalysis.pitch}x</span>
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span className="text-slate-400">Sarcasm Safety Guard:</span>
-                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                      currentEmotionAnalysis.isSarcastic
-                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                        : currentEmotionAnalysis.sarcasmAllowed
-                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                        : 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
-                    }`}>
-                      {currentEmotionAnalysis.isSarcastic
-                        ? 'Active (Playful Sarcasm)'
-                        : currentEmotionAnalysis.sarcasmAllowed
-                        ? 'Standby (Safe Context)'
-                        : 'Suppressed (Serious/Academic Context)'}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span className="text-slate-400">Hinglish Mode:</span>
-                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                      currentEmotionAnalysis.hinglishDetected
-                        ? 'bg-orange-500/20 text-orange-300 border border-orange-500/30'
-                        : 'bg-slate-800 text-slate-400'
-                    }`}>
-                      {currentEmotionAnalysis.hinglishDetected ? '🇮🇳 Hinglish Active' : 'English Standard'}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Live Interactive Emotion Trigger Tests */}
-              <div className="border-t border-purple-500/20 pt-2.5">
-                <div className="text-[10px] font-mono text-purple-300 uppercase tracking-wider mb-1.5 font-bold">
-                  Quick Interactive Verification Tests:
-                </div>
-                <div className="grid grid-cols-2 gap-1.5 font-mono text-[10px]">
-                  <button
-                    onClick={() => handleSend('I forgot my password again.')}
-                    className="p-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-300 text-left transition-all"
-                  >
-                    😏 Password Forgot (Sarcasm)
-                  </button>
-                  <button
-                    onClick={() => handleSend('I got 95%!')}
-                    className="p-1.5 rounded-lg bg-yellow-500/10 hover:bg-yellow-500/20 border border-yellow-500/30 text-yellow-300 text-left transition-all"
-                  >
-                    🌟 95% Marks (Playful Tease)
-                  </button>
-                  <button
-                    onClick={() => handleSend('What is my attendance?')}
-                    className="p-1.5 rounded-lg bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/30 text-sky-300 text-left transition-all"
-                  >
-                    📊 Attendance (No Sarcasm)
-                  </button>
-                  <button
-                    onClick={() => handleSend('I need a certificate.')}
-                    className="p-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-left transition-all"
-                  >
-                    📜 Certificate (No Sarcasm)
-                  </button>
-                  <button
-                    onClick={() => handleSend('Mera attendance kitna hai bhai?')}
-                    className="p-1.5 rounded-lg bg-orange-500/10 hover:bg-orange-500/20 border border-orange-500/30 text-orange-300 text-left transition-all"
-                  >
-                    🇮🇳 Hinglish: Attendance Query
-                  </button>
-                  <button
-                    onClick={() => handleSend('I am worried about failing CS604 attendance')}
-                    className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 text-left transition-all"
-                  >
-                    💙 Concerned / Reassuring
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Distinct Animated State Indicator HUD (Idle -> Listening -> Thinking -> Speaking) */}
-          <div className="absolute top-3 left-3 flex items-center gap-2 bg-slate-900/90 backdrop-blur-md px-3 py-1.5 rounded-xl border border-slate-700/70 shadow-lg z-10 max-w-[70%]">
-            {avatarState === 'listening' ? (
-              <>
-                <span className="relative flex h-2.5 w-2.5 shrink-0">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-500"></span>
-                </span>
-                <span className="text-[11px] font-bold text-rose-300 truncate">
-                  Listening to Voice...
-                </span>
-              </>
-            ) : avatarState === 'thinking' ? (
-              <>
-                <span className="relative flex h-2.5 w-2.5 shrink-0">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500"></span>
-                </span>
-                <span className="text-[11px] font-bold text-amber-300 truncate">
-                  Thinking & Synthesizing...
-                </span>
-              </>
-            ) : avatarState === 'speaking' ? (
-              <>
-                <span className="relative flex h-2.5 w-2.5 shrink-0">
-                  <span className="animate-pulse absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-sky-500"></span>
-                </span>
-                <span className="text-[11px] font-bold text-sky-300 truncate">
-                  Explaining & Lip-Syncing
-                </span>
-              </>
-            ) : (
-              <>
-                <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
-                <span className="text-[11px] font-medium text-slate-200 truncate">
-                  {activeEmotionMood}
-                </span>
-              </>
-            )}
-          </div>
-
-          {/* Top-Right Controls: Speaking Waveform + Sunglasses Wear Toggle */}
-          <div className="absolute top-3 right-3 flex items-center gap-2 z-10">
-            {/* Live Sound Waveform when robot is speaking */}
-            {avatarState === 'speaking' && (
-              <div className="flex items-center gap-1.5 bg-slate-900/90 backdrop-blur-md px-2.5 py-1.5 rounded-xl border border-sky-500/40 shadow-xl">
-                <span className="text-[10px] text-sky-300 font-semibold tracking-wider mr-0.5">EXPLAINING</span>
-                {[0.4, 0.9, 0.6, 1.0, 0.5, 0.8].map((h, i) => (
-                  <div
-                    key={i}
-                    className="w-1 bg-sky-400 rounded-full transition-all duration-75"
-                    style={{
-                      height: `${Math.max(6, Math.min(22, speechVolume * 24 * h + 4))}px`,
-                    }}
-                  />
-                ))}
-              </div>
-            )}
-
-            {/* Wear DJ Headphones Accessory Button (from reference image) */}
-            <button
-              onClick={() => {
-                const nextState = !wearHeadphones;
-                setWearHeadphones(nextState);
-                if (sfxEnabled) robotAudio.chirp();
-                if (nextState) {
-                  setActiveEmotionMood('🎧 DJ Headphone Mode: Beats & Vibes!');
-                  if (voiceEnabled) speakText('Headphones connected! Let the campus groove begin.', 'dj_headphones');
-                } else {
-                  setActiveEmotionMood('🤖 Headset Off');
-                }
-              }}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-[11px] font-bold backdrop-blur-md shadow-xl transition-all cursor-pointer select-none active:scale-95 ${
-                wearHeadphones || currentMovement === 'dj_headphones'
-                  ? 'bg-gradient-to-r from-cyan-500 to-sky-500 text-white border-cyan-300 shadow-cyan-500/30 ring-2 ring-cyan-400/50 scale-105'
-                  : 'bg-slate-900/90 hover:bg-slate-800 text-slate-300 border-slate-700/60 hover:text-white'
-              }`}
-              title="Toggle DJ Headphones on 3D Robot"
-            >
-              <span className="text-sm">🎧</span>
-              <span>{wearHeadphones || currentMovement === 'dj_headphones' ? 'Headphones ON' : 'Wear Headphones'}</span>
-            </button>
-
-            {/* Wear Sunglasses Accessory Button */}
-            <button
-              onClick={() => {
-                const nextState = !wearSunglasses;
-                setWearSunglasses(nextState);
-                if (sfxEnabled) robotAudio.dealWithIt();
-                if (nextState) {
-                  setActiveEmotionMood('😎 Sunglasses Mode: Deal With It!');
-                  if (voiceEnabled) speakText('Deal with it! Campus swagger mode activated.', 'cool_shades');
-                } else {
-                  setActiveEmotionMood('🤖 Normal Vision Restored');
-                }
-              }}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-[11px] font-bold backdrop-blur-md shadow-xl transition-all cursor-pointer select-none active:scale-95 ${
-                wearSunglasses || currentMovement === 'cool_shades'
-                  ? 'bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 border-amber-300 shadow-amber-500/30 ring-2 ring-amber-400/50 scale-105'
-                  : 'bg-slate-900/90 hover:bg-slate-800 text-slate-300 border-slate-700/60 hover:text-white'
-              }`}
-              title="Toggle Cool Sunglasses on 3D Robot"
-            >
-              <span className="text-sm">🕶️</span>
-              <span>{wearSunglasses || currentMovement === 'cool_shades' ? 'Shades ON' : 'Wear Shades'}</span>
-            </button>
-          </div>
-
-          {/* Bottom-left Status Pill */}
-          <div className="absolute bottom-3 left-3 flex items-center gap-2 bg-slate-900/85 backdrop-blur-md px-2.5 py-1 rounded-xl border border-slate-700/60 text-[10px] text-slate-300 z-10">
-            <span
-              className={`w-2 h-2 rounded-full ${
-                avatarState === 'speaking'
-                  ? 'bg-sky-400 animate-ping'
-                  : avatarState === 'thinking'
-                  ? 'bg-amber-400 animate-pulse'
-                  : avatarState === 'listening'
-                  ? 'bg-rose-500 animate-pulse'
-                  : 'bg-emerald-400'
-              }`}
-            />
-            <span className="font-medium">
-              {avatarState === 'speaking'
-                ? 'Voicing & Gesturing'
-                : avatarState === 'thinking'
-                ? 'Synthesizing...'
-                : avatarState === 'listening'
-                ? 'Listening to Voice'
-                : 'Resting (Alive Fidgets)'}
-            </span>
-          </div>
-
-          {/* Floating Reaction Bar directly on the 3D canvas */}
-          <div className="absolute bottom-3 right-3 flex items-center gap-1 bg-slate-900/90 backdrop-blur-md px-2 py-1 rounded-xl border border-slate-700/60 shadow-xl z-10 max-w-[85%] overflow-x-auto no-scrollbar">
-            {[
-              {
-                id: 'confused_question' as RobotMovement,
-                icon: '🤔',
-                label: 'Thinking & 3D Question Mark',
-                sound: () => {
-                  robotAudio.ideaChime();
-                  setActiveEmotionMood('🤔 Thinking & 3D Question Mark');
-                },
-              },
-              {
-                id: 'cool_shades' as RobotMovement,
-                icon: '🥁',
-                label: 'Ba-Dum-Tss! (Comedy Rimshot)',
-                sound: () => {
-                  robotAudio.badumTss();
-                  setActiveEmotionMood('🥁 Ba-Dum-Tss! Punchline');
-                },
-              },
-              {
-                id: 'laughing_cheer' as RobotMovement,
-                icon: '😂',
-                label: 'Robot Laugh (Ha-Ha!)',
-                sound: () => {
-                  robotAudio.laugh();
-                  setActiveEmotionMood('😂 Cheerful Robot Laughter');
-                },
-              },
-              {
-                id: 'sad_crying' as RobotMovement,
-                icon: '😭',
-                label: 'Crying Tears & Sobs',
-                sound: () => {
-                  robotAudio.cryingSad();
-                  setActiveEmotionMood('😭 Crying & Sobbing');
-                },
-              },
-              {
-                id: 'angry_fumes' as RobotMovement,
-                icon: '😤',
-                label: 'Angry Steam Fumes',
-                sound: () => {
-                  robotAudio.angryFumes();
-                  setActiveEmotionMood('😤 Angry Steam Fumes');
-                },
-              },
-              {
-                id: 'cool_shades' as RobotMovement,
-                icon: '😎',
-                label: 'Cool Swagger (Deal With It)',
-                sound: () => {
-                  robotAudio.dealWithIt();
-                  setActiveEmotionMood('😎 Cool Swagger Shades');
-                },
-              },
-              { id: 'dj_headphones' as RobotMovement, icon: '🎧', label: 'DJ Beats & Groove', sound: () => robotAudio.chirp() },
-              { id: 'aha_idea' as RobotMovement, icon: '💡', label: 'Mind Blown / Aha Bulb', sound: () => robotAudio.ideaChime() },
-              { id: 'party_confetti' as RobotMovement, icon: '🎉', label: 'Celebration Confetti', sound: () => robotAudio.celebrationFanfare() },
-              { id: 'rest' as RobotMovement, icon: '🤖', label: 'Rest Stance', sound: () => robotAudio.boop() },
-            ].map((rx, idx) => (
-              <button
-                key={`${rx.id}-${idx}`}
-                onClick={() => {
-                  setCurrentMovement(rx.id);
-                  if (sfxEnabled && rx.sound) rx.sound();
-                  if (rx.id === 'rest') {
-                    if (window.speechSynthesis) window.speechSynthesis.cancel();
-                    setAvatarState('idle');
-                    setSpeechVolume(0);
-                    setWearSunglasses(false);
-                    setActiveEmotionMood('🤖 Rest Stance (Ready for Question)');
-                  }
-                }}
-                className={`p-1.5 rounded-lg text-xs transition-all hover:scale-115 active:scale-95 shrink-0 ${
-                  currentMovement === rx.id
-                    ? 'bg-indigo-600 text-white shadow-sm ring-1 ring-indigo-400'
-                    : 'bg-slate-800/80 hover:bg-slate-700 text-slate-200'
-                }`}
-                title={rx.label}
+          {/* Live Debug Mode HUD Overlay */}
+          <AnimatePresence>
+            {isDebugMode && (
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 10 }}
+                className="absolute inset-x-3 bottom-16 top-14 bg-slate-950/92 backdrop-blur-xl border border-purple-500/50 rounded-2xl p-4 text-xs text-slate-100 shadow-2xl z-30 flex flex-col justify-between overflow-y-auto"
               >
-                {rx.icon}
-              </button>
-            ))}
-          </div>
-
-          {/* Expandable Studio Drawer Overlay */}
-          {isStudioOpen && (
-            <div className="absolute inset-0 bg-slate-950/85 backdrop-blur-lg z-20 flex flex-col p-4 animate-in fade-in duration-200">
-              <div className="flex items-center justify-between pb-2 border-b border-slate-800">
-                <div className="flex items-center gap-2">
-                  <Layers className="w-4 h-4 text-indigo-400" />
-                  <span className="text-xs font-bold text-white tracking-wide">
-                    Robot Movement Studio ({ROBOT_MOVEMENTS.length} Actions)
-                  </span>
-                </div>
-                <button
-                  onClick={() => setIsStudioOpen(false)}
-                  className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
-                  title="Close Studio Drawer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              {/* Studio Category Filters */}
-              <div className="flex items-center gap-1 py-2 overflow-x-auto no-scrollbar">
-                {MOVEMENT_CATEGORIES.map((tab) => (
-                  <button
-                    key={tab.id}
-                    onClick={() => setMovementTab(tab.id)}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-all whitespace-nowrap ${
-                      movementTab === tab.id
-                        ? 'bg-indigo-600 text-white font-bold shadow-md shadow-indigo-600/30'
-                        : 'bg-slate-800/80 hover:bg-slate-800 text-slate-400 hover:text-slate-200'
-                    }`}
-                  >
-                    {tab.label} ({tab.count})
-                  </button>
-                ))}
-              </div>
-
-              {/* Grid of movements */}
-              <div className="flex-1 overflow-y-auto pr-1 grid grid-cols-2 gap-2 mt-1">
-                {filteredMovements.map((mov) => {
-                  const isActive = currentMovement === mov.id;
-                  return (
+                <div>
+                  <div className="flex items-center justify-between border-b border-purple-500/30 pb-2 mb-3">
+                    <div className="flex items-center gap-2">
+                      <span className="w-2.5 h-2.5 rounded-full bg-purple-400 animate-pulse" />
+                      <h4 className="font-mono font-bold text-purple-300 text-xs tracking-wide">
+                        Personality & Emotion Telemetry
+                      </h4>
+                    </div>
                     <button
-                      key={mov.id}
-                      onClick={() => {
-                        setCurrentMovement(mov.id);
-                        if (sfxEnabled) {
-                          if (mov.id === 'cool_shades') robotAudio.dealWithIt();
-                          else if (mov.id === 'aha_idea') robotAudio.ideaChime();
-                          else if (mov.id === 'party_confetti' || mov.id === 'cheer_both') robotAudio.celebrationFanfare();
-                          else if (mov.id === 'laughing_cheer') robotAudio.tickleGiggle();
-                          else robotAudio.boop();
-                        }
-                        if (mov.id === 'rest') {
-                          if (window.speechSynthesis) window.speechSynthesis.cancel();
-                          setAvatarState('idle');
-                          setSpeechVolume(0);
-                          setActiveEmotionMood('🤖 Rest Stance (Ready for Question)');
-                        } else if (mov.id !== 'auto' && voiceEnabled) {
-                          speakText(mov.voiceSnippet, mov.id);
-                        }
-                      }}
-                      className={`p-2 rounded-xl text-left border text-xs transition-all flex items-center gap-2 ${
-                        isActive
-                          ? 'bg-indigo-600 text-white border-indigo-500 font-bold shadow-md'
-                          : 'bg-slate-900/80 hover:bg-slate-800/90 text-slate-300 border-slate-800'
-                      }`}
-                      title={mov.desc}
+                      onClick={() => setIsDebugMode(false)}
+                      className="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-slate-200 transition-colors"
+                      aria-label="Close Debug Telemetry"
                     >
-                      <span className="text-base shrink-0">{mov.icon}</span>
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate text-xs">{mov.label}</div>
-                        <div className="text-[10px] text-slate-400 truncate opacity-80">{mov.category}</div>
-                      </div>
+                      <X className="w-4 h-4" />
                     </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-3 font-mono">
+                    <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5">
+                      <div className="text-[10px] text-slate-400 uppercase tracking-wider mb-1">Emotion</div>
+                      <div className="flex items-center gap-1.5 font-bold text-amber-300">
+                        <span>{currentEmotionAnalysis.emotion === 'playful_sarcasm' ? '😏' : currentEmotionAnalysis.emotion === 'concerned' ? '💙' : currentEmotionAnalysis.emotion === 'happy' ? '😊' : '🤖'}</span>
+                        <span className="truncate">{currentEmotionAnalysis.emotion}</span>
+                      </div>
+                    </div>
+
+                    <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5">
+                      <div className="text-[10px] text-slate-400 uppercase tracking-wider mb-1">Voice Style</div>
+                      <div className="font-bold text-indigo-300 truncate">{currentEmotionAnalysis.voice_style}</div>
+                    </div>
+
+                    <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5">
+                      <div className="text-[10px] text-slate-400 uppercase tracking-wider mb-1">Expression</div>
+                      <div className="font-bold text-cyan-300 truncate">{currentEmotionAnalysis.expression}</div>
+                    </div>
+
+                    <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5">
+                      <div className="text-[10px] text-slate-400 uppercase tracking-wider mb-1">Active Gesture</div>
+                      <div className="font-bold text-emerald-300 truncate">{currentMovement}</div>
+                    </div>
+
+                    <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5">
+                      <div className="text-[10px] text-slate-400 uppercase tracking-wider mb-1">Lip-Sync</div>
+                      <div className="font-bold text-pink-300">{lipSyncViseme} ({(speechVolume * 100).toFixed(0)}%)</div>
+                    </div>
+
+                    <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5">
+                      <div className="text-[10px] text-slate-400 uppercase tracking-wider mb-1">Speaking State</div>
+                      <div className="font-bold text-sky-300">{avatarState}</div>
+                    </div>
+                  </div>
+
+                  <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-3 text-[11px] space-y-1.5 font-mono">
+                    <div className="flex justify-between text-slate-400">
+                      <span>Speaking Rate:</span>
+                      <span className="text-slate-200">{(selectedVoiceSpeed * (currentEmotionAnalysis.speaking_rate || 1.0)).toFixed(2)}x</span>
+                    </div>
+                    <div className="flex justify-between text-slate-400">
+                      <span>Rest Style:</span>
+                      <span className="text-slate-200">{restStyle}</span>
+                    </div>
+                    <div className="flex justify-between text-slate-400">
+                      <span>Persona Engine:</span>
+                      <span className="text-slate-200">{voicePersona}</span>
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
 
-        {/* Studio Drawer Quick Launcher Button */}
-        <div className="pt-2 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 z-10">
-          <div className="flex items-center gap-2">
-            <span className="text-[11px]">Active:</span>
-            <span className="font-semibold text-slate-800 dark:text-slate-200 text-[11px]">
-              {ROBOT_MOVEMENTS.find((m) => m.id === currentMovement)?.label || 'Auto Explaining'}
-            </span>
-          </div>
+        {/* Stage Toolbar */}
+        <StageToolbar
+          isListening={isListening}
+          voiceEnabled={voiceEnabled}
+          sfxEnabled={sfxEnabled}
+          onToggleMic={toggleListening}
+          onToggleVoice={() => setVoiceEnabled(prev => !prev)}
+          onToggleSFX={() => {
+            const next = !sfxEnabled;
+            setSfxEnabled(next);
+            robotAudio.setMuted(!next);
+            if (next) robotAudio.boop();
+          }}
+          onRest={() => {
+            if (window.speechSynthesis) window.speechSynthesis.cancel();
+            setAvatarState('idle');
+            setSpeechVolume(0);
+            setCurrentMovement('rest');
+            setActiveEmotionMood('🤖 Rest Stance (Ready for Question)');
+            if (sfxEnabled) robotAudio.boop();
+          }}
+        />
 
-          <button
-            onClick={() => setIsStudioOpen(!isStudioOpen)}
-            className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-300 text-xs font-medium flex items-center gap-1.5 transition-all shadow-sm"
-          >
-            <Layers className="w-3.5 h-3.5 text-indigo-500" />
-            <span>{isStudioOpen ? 'Hide Studio Deck' : `Studio Deck (${ROBOT_MOVEMENTS.length} Actions)`}</span>
-          </button>
-        </div>
+        {/* Studio Sheet / Drawer */}
+        <StudioSheet
+          isOpen={isStudioOpen}
+          onClose={() => setIsStudioOpen(false)}
+          movements={ROBOT_MOVEMENTS}
+          currentMovement={currentMovement}
+          onMovementSelect={(mov) => {
+            setCurrentMovement(mov.id);
+            if (sfxEnabled) {
+              if (mov.id === 'cool_shades') robotAudio.dealWithIt();
+              else if (mov.id === 'aha_idea') robotAudio.ideaChime();
+              else if (mov.id === 'party_confetti' || mov.id === 'cheer_both') robotAudio.celebrationFanfare();
+              else if (mov.id === 'laughing_cheer') robotAudio.tickleGiggle();
+              else robotAudio.boop();
+            }
+            if (mov.id === 'rest') {
+              if (window.speechSynthesis) window.speechSynthesis.cancel();
+              setAvatarState('idle');
+              setSpeechVolume(0);
+              setActiveEmotionMood('🤖 Rest Stance (Ready for Question)');
+            } else if (mov.id !== 'auto' && voiceEnabled) {
+              speakText(mov.voiceSnippet, mov.id);
+            }
+          }}
+          wearHeadphones={wearHeadphones}
+          wearSunglasses={wearSunglasses}
+          onToggleHeadphones={() => {
+            const nextState = !wearHeadphones;
+            setWearHeadphones(nextState);
+            if (sfxEnabled) robotAudio.chirp();
+            if (nextState) {
+              setActiveEmotionMood('🎧 DJ Headphone Mode: Beats & Vibes!');
+              if (voiceEnabled) speakText('Headphones connected! Let the campus groove begin.', 'dj_headphones');
+            } else {
+              setActiveEmotionMood('🤖 Headset Off');
+            }
+          }}
+          onToggleSunglasses={() => {
+            const nextState = !wearSunglasses;
+            setWearSunglasses(nextState);
+            if (sfxEnabled) robotAudio.dealWithIt();
+            if (nextState) {
+              setActiveEmotionMood('😎 Sunglasses Mode: Deal With It!');
+              if (voiceEnabled) speakText('Deal with it! Campus swagger mode activated.', 'cool_shades');
+            } else {
+              setActiveEmotionMood('🤖 Normal Vision Restored');
+            }
+          }}
+          selectedVoiceSpeed={selectedVoiceSpeed}
+          onVoiceSpeedChange={setSelectedVoiceSpeed}
+          isDebugMode={isDebugMode}
+          onToggleDebugMode={() => setIsDebugMode(prev => !prev)}
+          restStyle={restStyle}
+          onRestStyleChange={setRestStyle}
+        />
       </div>
 
-      {/* RIGHT COLUMN: Dialogue Hub & Direct Intelligence */}
-      <div className="w-full lg:w-7/12 flex flex-col bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-4 lg:p-5 shadow-2xl overflow-hidden">
-        {/* Dialogue Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-slate-200/70 dark:border-slate-800/70">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-indigo-500/10 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+      {/* RIGHT COLUMN: Unified Conversation & Companion Hub */}
+      <div className="w-full lg:w-7/12 flex flex-col bg-white/90 dark:bg-slate-900/90 backdrop-blur-2xl border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-3 sm:p-4 lg:p-5 shadow-2xl overflow-hidden flex-1 lg:h-full">
+        {/* Chat Hub Header */}
+        <div className="flex items-center justify-between pb-3 border-b border-slate-200/70 dark:border-slate-800/70 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-500 to-cyan-400 flex items-center justify-center text-white shrink-0 shadow-md shadow-indigo-500/20">
               <Bot className="w-4 h-4" />
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2 text-xs">
-                <span className="font-bold text-slate-900 dark:text-white">Faizan Ali</span>
+                <span className="font-bold text-slate-900 dark:text-white truncate">
+                  {currentUser.name}
+                </span>
                 <span className="text-slate-400">·</span>
-                <span className="text-slate-500 dark:text-slate-400">B.Tech CSE (Sem 6)</span>
-                <span className="text-slate-400">·</span>
-                <span className="text-indigo-600 dark:text-indigo-400 font-medium">Gemini 2.5 Active</span>
+                <span className="text-slate-500 dark:text-slate-400 hidden sm:inline truncate">
+                  {currentUser.department || 'B.Tech CSE'}
+                </span>
+                <span className="text-slate-400 hidden sm:inline">·</span>
+                <span className="text-indigo-600 dark:text-indigo-400 font-medium shrink-0 flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                  Gemini Active
+                </span>
               </div>
-              <p className="text-[11px] text-slate-400">Direct answers for academic syllabus, detention risks, fees & campus telemetry</p>
+              <p className="text-[11px] text-slate-400 dark:text-slate-500 truncate">
+                Direct answers with real-time 3D gestures and lip-sync
+              </p>
             </div>
           </div>
 
-          <button
-            onClick={() => setMessages([messages[0]])}
-            className="text-xs text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 flex items-center gap-1.5 transition-colors px-2.5 py-1 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            <span>Reset</span>
-          </button>
+          {/* Persona picker trigger pill */}
+          <div className="flex items-center gap-2 shrink-0">
+            <PersonaPicker
+              activePersona={voicePersona}
+              onSelect={(id) => {
+                setVoicePersona(id);
+                const vp = VOICE_PERSONAS.find(p => p.id === id);
+                if (vp) {
+                  if (sfxEnabled) {
+                    if (vp.soundType === 'deal_with_it') robotAudio.dealWithIt();
+                    else if (vp.soundType === 'chirp') robotAudio.chirp();
+                    else if (vp.soundType === 'idea') robotAudio.ideaChime();
+                    else if (vp.soundType === 'tickle') robotAudio.tickleGiggle();
+                    else robotAudio.boop();
+                  }
+                  speakText(vp.greetingSnippet, vp.id === 'cool_buddy' ? 'cool_shades' : vp.id === 'wise_prof' ? 'graduate_cap' : 'thumbs_up');
+                }
+              }}
+              onPreview={(persona) => {
+                speakText(persona.greetingSnippet, persona.id === 'cool_buddy' ? 'cool_shades' : 'thumbs_up');
+              }}
+              onOpenElevenLabs={() => setIsElevenLabsModalOpen(true)}
+            />
+          </div>
         </div>
 
         {/* Message Log */}
-        <div className="flex-1 overflow-y-auto pr-1 py-4 space-y-4">
-          {messages.map((msg) => (
-            <motion.div
-              key={msg.id}
-              initial={{ opacity: 0, y: 12, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ type: 'spring', stiffness: 400, damping: 28 }}
-              className={`flex gap-3 text-sm ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
-            >
-              {msg.sender === 'assistant' && (
-                <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-500 to-cyan-400 border border-indigo-400/40 flex items-center justify-center shrink-0 text-white font-bold text-xs shadow-md">
-                  🤖
-                </div>
-              )}
-              <div
-                className={`max-w-[88%] rounded-2xl p-4 shadow-sm transition-all ${
-                  msg.sender === 'user'
-                    ? 'bg-gradient-to-r from-indigo-600 to-indigo-700 text-white rounded-tr-xs'
-                    : 'bg-slate-100/90 dark:bg-slate-800/80 text-slate-800 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700/60 rounded-tl-xs'
-                }`}
-              >
-                {/* Assistant Message Header */}
-                {msg.sender === 'assistant' && (
-                  <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-200/60 dark:border-slate-700/50 text-[11px] text-slate-500 dark:text-slate-400">
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-semibold text-slate-700 dark:text-slate-300">CampusAI</span>
-                      {msg.emotionBadge && (
-                        <>
-                          <span className="text-slate-400">·</span>
-                          <span className="text-indigo-600 dark:text-indigo-400 font-medium">
-                            {msg.emotionBadge}
-                          </span>
-                        </>
-                      )}
-                    </div>
-                    <span>{msg.timestamp}</span>
-                  </div>
-                )}
+        <ChatList
+          messages={messages}
+          isThinking={isThinking}
+          copiedMsgId={copiedMsgId}
+          userName={currentUser.name}
+          onCopy={copyToClipboard}
+          onSpeak={(text) => speakText(text, 'explain_hands')}
+          onSend={handleSend}
+          onNavigateFees={() => setActiveTab('fees')}
+          onNavigateAcademics={() => setActiveTab('academics')}
+        />
 
-                {/* Message Body */}
-                <div className="leading-relaxed whitespace-pre-wrap text-sm">{msg.text}</div>
-
-                {/* Render Rich Action Previews if tool was invoked */}
-                {msg.actionExecuted && (
-                  <div className="mt-3 pt-3 border-t border-slate-200/70 dark:border-slate-700/60 flex flex-col gap-2">
-                    {msg.actionExecuted.type === 'attendance_lookup' && (
-                      <div className="bg-white/90 dark:bg-slate-950/80 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="font-semibold text-slate-700 dark:text-slate-300">Course Breakdown:</span>
-                          <span className="text-emerald-600 dark:text-emerald-400 font-bold">Overall 86.4%</span>
-                        </div>
-                        <div className="space-y-1.5 text-xs">
-                          {msg.actionExecuted.data.map((c: any) => (
-                            <div key={c.code} className="flex justify-between items-center py-0.5">
-                              <span className="text-slate-600 dark:text-slate-300">
-                                {c.code} - {c.name}
-                              </span>
-                              <span
-                                className={
-                                  c.status.includes('RISK')
-                                    ? 'text-rose-500 dark:text-rose-400 font-bold'
-                                    : 'text-slate-600 dark:text-slate-300'
-                                }
-                              >
-                                {c.attendance}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                        <button
-                          onClick={() => setActiveTab('academics')}
-                          className="mt-1 w-full text-center text-xs text-indigo-600 dark:text-indigo-400 hover:underline font-medium py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200/60 dark:border-indigo-800/40"
-                        >
-                          View Full Academic Timetable →
-                        </button>
-                      </div>
-                    )}
-
-                    {msg.actionExecuted.type === 'fee_lookup' && (
-                      <div className="bg-white/90 dark:bg-slate-950/80 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-between">
-                        <div>
-                          <p className="text-xs text-slate-500 dark:text-slate-400">Outstanding Balance</p>
-                          <p className="text-lg font-bold text-amber-500 dark:text-amber-400">₹15,000</p>
-                          <p className="text-[11px] text-slate-400 dark:text-slate-500">Due 15 Oct 2026</p>
-                        </div>
-                        <button
-                          onClick={() => setActiveTab('fees')}
-                          className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-sm"
-                        >
-                          Pay Dues Now
-                        </button>
-                      </div>
-                    )}
-
-                    {msg.actionExecuted.type === 'exam_lookup' && (
-                      <div className="bg-white/90 dark:bg-slate-950/80 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs space-y-1">
-                        <p className="font-semibold text-indigo-600 dark:text-indigo-300">
-                          CS601: Distributed Systems Mid-Term
-                        </p>
-                        <p className="text-slate-600 dark:text-slate-300">Date: Monday, Oct 6th • 10:00 AM - 12:00 PM</p>
-                        <p className="text-slate-500 dark:text-slate-400">Hall: Tech Block 401 • Seat: B-24</p>
-                      </div>
-                    )}
-
-                    {msg.actionExecuted.type === 'ticket_created' && (
-                      <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/40 p-3.5 rounded-xl text-xs flex items-center gap-2.5">
-                        <CheckCircle2 className="w-5 h-5 text-emerald-500 dark:text-emerald-400 shrink-0" />
-                        <div>
-                          <p className="font-semibold text-emerald-700 dark:text-emerald-300">
-                            Grievance Ticket #{msg.actionExecuted.ticketNumber} Logged
-                          </p>
-                          <p className="text-slate-600 dark:text-slate-300">
-                            Directly routed to the relevant university department with 48h SLA.
-                          </p>
-                        </div>
-                      </div>
-                    )}
-
-                    {msg.actionExecuted.type === 'certificate_requested' && (
-                      <div className="bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/40 p-3.5 rounded-xl text-xs flex items-center gap-2.5">
-                        <CheckCircle2 className="w-5 h-5 text-sky-500 dark:text-sky-400 shrink-0" />
-                        <div>
-                          <p className="font-semibold text-sky-700 dark:text-sky-300">
-                            Application #{msg.actionExecuted.requestId} Received
-                          </p>
-                          <p className="text-slate-600 dark:text-slate-300">
-                            Eligibility verified. Pending Dean's digital signature.
-                          </p>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* Suggested Follow-Ups */}
-                {msg.sender === 'assistant' && msg.suggestedFollowUps && msg.suggestedFollowUps.length > 0 && (
-                  <div className="mt-3 pt-2.5 border-t border-slate-200/50 dark:border-slate-700/50 flex flex-wrap gap-1.5">
-                    <span className="text-[10px] text-slate-400 flex items-center gap-1 w-full">
-                      <Zap className="w-3 h-3 text-indigo-500" />
-                      Suggested next questions:
-                    </span>
-                    {msg.suggestedFollowUps.map((fu, idx) => (
-                      <button
-                        key={idx}
-                        onClick={() => handleSend(fu)}
-                        className="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:hover:bg-indigo-900/60 text-indigo-600 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/50 text-[11px] font-medium transition-all"
-                      >
-                        {fu} →
-                      </button>
-                    ))}
-                  </div>
-                )}
-
-                {/* Action Row */}
-                <div className="mt-2.5 pt-2 border-t border-slate-200/50 dark:border-slate-700/50 flex items-center justify-between text-[11px]">
-                  {msg.sender === 'assistant' ? (
-                    <div className="flex items-center gap-3">
-                      <button
-                        onClick={() => speakText(msg.text)}
-                        className="text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 font-medium"
-                      >
-                        <Volume2 className="w-3.5 h-3.5" />
-                        Listen & Animate
-                      </button>
-                      <button
-                        onClick={() => copyToClipboard(msg.text, msg.id)}
-                        className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 flex items-center gap-1 transition-colors"
-                        title="Copy Response"
-                      >
-                        {copiedMsgId === msg.id ? (
-                          <>
-                            <Check className="w-3.5 h-3.5 text-emerald-500" />
-                            <span className="text-emerald-500 text-[10px]">Copied</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="w-3.5 h-3.5" />
-                            <span className="text-[10px]">Copy</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  ) : (
-                    <span className="text-[10px] text-indigo-200">{msg.timestamp}</span>
-                  )}
-                </div>
-              </div>
-
-              {msg.sender === 'user' && (
-                <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-600 to-indigo-800 text-white flex items-center justify-center shrink-0 shadow-md">
-                  <User className="w-4 h-4" />
-                </div>
-              )}
-            </motion.div>
-          ))}
-
-          {/* Animated Thinking State with Typing Dots */}
-          {isThinking && (
-            <motion.div
-              initial={{ opacity: 0, y: 8, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -4 }}
-              className="flex gap-3 text-sm items-center"
-            >
-              <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-500 to-cyan-400 flex items-center justify-center text-white font-bold text-xs shadow-md shrink-0">
-                🤖
-              </div>
-              <div className="bg-slate-100/90 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 rounded-2xl rounded-tl-xs px-4 py-3 flex items-center gap-3 border border-slate-200/80 dark:border-slate-700/60 shadow-xs">
-                <div className="flex items-center gap-1.5">
-                  <motion.span
-                    animate={{ y: [0, -5, 0] }}
-                    transition={{ repeat: Infinity, duration: 0.6, delay: 0 }}
-                    className="w-2 h-2 rounded-full bg-indigo-500"
-                  />
-                  <motion.span
-                    animate={{ y: [0, -5, 0] }}
-                    transition={{ repeat: Infinity, duration: 0.6, delay: 0.18 }}
-                    className="w-2 h-2 rounded-full bg-indigo-500"
-                  />
-                  <motion.span
-                    animate={{ y: [0, -5, 0] }}
-                    transition={{ repeat: Infinity, duration: 0.6, delay: 0.36 }}
-                    className="w-2 h-2 rounded-full bg-indigo-500"
-                  />
-                </div>
-                <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
-                  CampusAI is analyzing and synthesizing answer...
-                </span>
-              </div>
-            </motion.div>
-          )}
-          <div ref={messagesEndRef} />
-        </div>
-
-        {/* Categorized Quick Suggestion Prompts */}
-        <div className="pt-2 border-t border-slate-200/70 dark:border-slate-800/70 space-y-1.5">
-          {/* Category Tabs */}
-          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar text-[11px]">
-            {[
-              { id: 'all', label: 'All Topics' },
-              { id: 'academics', label: '📊 Academics' },
-              { id: 'exams', label: '📝 Exams' },
-              { id: 'fees', label: '💰 Fees' },
-              { id: 'campus', label: '🚌 Campus' },
-              { id: 'concepts', label: '🤖 AI & Tech' },
-            ].map((cat) => (
-              <button
-                key={cat.id}
-                onClick={() => setPromptCategory(cat.id as any)}
-                className={`px-2.5 py-0.5 rounded-lg whitespace-nowrap transition-all font-medium text-[11px] ${
-                  promptCategory === cat.id
-                    ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-bold'
-                    : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/80 text-slate-600 dark:text-slate-400'
-                }`}
-              >
-                {cat.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Quick Prompts List */}
-          <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-            {QUICK_PROMPTS.filter((p) => promptCategory === 'all' || p.category === promptCategory).map(
-              (item, idx) => (
-                <button
-                  key={idx}
-                  onClick={() => handleSend(item.prompt)}
-                  className="px-2.5 py-1 rounded-xl bg-slate-100/90 hover:bg-slate-200 dark:bg-slate-800/70 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border border-slate-200/70 dark:border-slate-700/60 text-xs whitespace-nowrap transition-all flex items-center gap-1.5 shrink-0"
-                >
-                  <span>{item.icon}</span>
-                  <span className="font-medium">{item.label}</span>
-                </button>
-              )
-            )}
-          </div>
-        </div>
+        {/* Suggestion Chips Row */}
+        <SuggestionRow
+          prompts={QUICK_PROMPTS}
+          onSend={handleSend}
+        />
 
         {/* Unified Input Console */}
-        <div className="pt-2 flex flex-col gap-1.5">
-          {isListening && (
-            <div className="bg-rose-500/10 border border-rose-500/30 rounded-xl px-3 py-1.5 text-xs text-rose-600 dark:text-rose-400 flex items-center justify-between animate-pulse">
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping" />
-                <span className="font-medium">Listening to your microphone... Speak clearly</span>
-              </div>
-              <button
-                onClick={toggleListening}
-                className="text-xs font-bold underline hover:text-rose-700"
-              >
-                Stop
-              </button>
-            </div>
-          )}
-
-          <div className="flex items-center gap-2">
-            {/* Integrated Mic Button */}
-            <button
-              onClick={toggleListening}
-              className={`p-2.5 rounded-xl transition-all border ${
-                isListening
-                  ? 'bg-rose-500 text-white border-rose-600 shadow-md shadow-rose-500/30 animate-pulse'
-                  : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-750 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700/70'
-              }`}
-              title={isListening ? 'Click to Stop Listening' : 'Voice Input (Microphone)'}
-            >
-              {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
-            </button>
-
-            {/* Input Field */}
-            <div className="relative flex-1">
-              <input
-                type="text"
-                value={inputText}
-                onChange={(e) => setInputText(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-                placeholder="Ask anything (e.g. attendance, exams, ML concepts, math)..."
-                className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:border-indigo-500 rounded-xl pl-4 pr-9 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none transition-colors"
-              />
-              {inputText.trim() && (
-                <button
-                  onClick={() => setInputText('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-                  title="Clear input"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              )}
-            </div>
-
-            {/* Send Button */}
-            <button
-              onClick={() => handleSend()}
-              disabled={!inputText.trim() || isThinking}
-              className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 disabled:opacity-50 text-white font-medium shadow-md shadow-indigo-600/25 transition-all flex items-center gap-1.5 text-sm shrink-0"
-              title="Send Message (Enter)"
-            >
-              <span>Send</span>
-              <Send className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
+        <ChatComposer
+          inputText={inputText}
+          isListening={isListening}
+          isThinking={isThinking}
+          onInputChange={setInputText}
+          onSend={() => handleSend(inputText)}
+          onToggleMic={toggleListening}
+          onReset={() => setMessages([messages[0]])}
+        />
       </div>
 
       {/* ElevenLabs AI Voice Selector & Configuration Modal */}
