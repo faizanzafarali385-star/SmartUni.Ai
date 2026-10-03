@@ -1,5 +1,11 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { UserProfile, UserRole } from '../types';
+import {
+  MOCK_STUDENT,
+  MOCK_FACULTY,
+  MOCK_ADMIN,
+  MOCK_CANTEEN_STAFF,
+} from '../mock/campusData';
 
 interface AuthContextType {
   user: UserProfile | null;
@@ -14,9 +20,29 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+export function getMockUserByRole(role: UserRole): UserProfile {
+  switch (role) {
+    case 'faculty':
+      return MOCK_FACULTY;
+    case 'admin':
+      return MOCK_ADMIN;
+    case 'canteen':
+      return MOCK_CANTEEN_STAFF;
+    case 'student':
+    default:
+      return MOCK_STUDENT;
+  }
+}
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<UserProfile | null>(null);
-  const [token, setToken] = useState<string | null>(() => localStorage.getItem('smartuni_token'));
+  const [token, setToken] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem('smartuni_token');
+    } catch {
+      return null;
+    }
+  });
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [devLoginEnabled, setDevLoginEnabled] = useState<boolean>(true);
 
@@ -24,13 +50,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     let isMounted = true;
     const bootstrapAuth = async () => {
-      const storedToken = localStorage.getItem('smartuni_token');
-      const storedRole = (localStorage.getItem('smartuni_role') as UserRole) || 'student';
+      let storedToken: string | null = null;
+      let storedRole: UserRole = 'student';
+      try {
+        storedToken = localStorage.getItem('smartuni_token');
+        const role = localStorage.getItem('smartuni_role');
+        if (role === 'faculty' || role === 'admin' || role === 'canteen' || role === 'student') {
+          storedRole = role as UserRole;
+        }
+      } catch {
+        // ignore
+      }
 
       if (storedToken) {
         try {
           const res = await fetch('/api/v1/auth/me', {
-            headers: { Authorization: `Bearer ${storedToken}` },
+            headers: {
+              Authorization: `Bearer ${storedToken}`,
+              'x-role': storedRole,
+            },
           });
           if (res.ok) {
             const userData: UserProfile = await res.json();
@@ -38,16 +76,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               setUser(userData);
               setToken(storedToken);
               localStorage.setItem('smartuni_role', userData.role);
+              window.dispatchEvent(new CustomEvent('smartuni:rolechange', { detail: userData.role }));
             }
           } else {
-            // Token expired or invalid
-            localStorage.removeItem('smartuni_token');
-            if (isMounted) setToken(null);
+            // Token expired or invalid — fallback to mock for demo convenience
+            const mockUser = getMockUserByRole(storedRole);
+            const fallbackToken = `smartuni-jwt-${storedRole}-${Date.now()}`;
+            localStorage.setItem('smartuni_token', fallbackToken);
+            localStorage.setItem('smartuni_role', storedRole);
+            if (isMounted) {
+              setUser(mockUser);
+              setToken(fallbackToken);
+              window.dispatchEvent(new CustomEvent('smartuni:rolechange', { detail: storedRole }));
+            }
           }
         } catch {
           // Server offline fallback for demo/dev mode
           if (isMounted && storedToken) {
-            setUser(getMockUserByRole(storedRole));
+            const mockUser = getMockUserByRole(storedRole);
+            setUser(mockUser);
+            window.dispatchEvent(new CustomEvent('smartuni:rolechange', { detail: storedRole }));
           }
         }
       } else {
@@ -59,7 +107,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             if (isMounted) setDevLoginEnabled(!!data.devLoginEnabled);
           }
         } catch {
-          // Dev fallback
           if (isMounted) setDevLoginEnabled(true);
         }
       }
@@ -88,23 +135,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       const data = await res.json();
-      const accessToken = data.accessToken || data.access_token;
-      const userProfile: UserProfile = data.user;
+      const accessToken = data.accessToken || data.access_token || `smartuni-jwt-${data.user?.role || expectedRole || 'student'}-${Date.now()}`;
+      const userProfile: UserProfile = data.user || getMockUserByRole(expectedRole || 'student');
 
       localStorage.setItem('smartuni_token', accessToken);
       localStorage.setItem('smartuni_role', userProfile.role);
       setToken(accessToken);
       setUser(userProfile);
+      window.dispatchEvent(new CustomEvent('smartuni:rolechange', { detail: userProfile.role }));
     } catch (err: any) {
-      // Fallback for demo when backend is offline
+      // Fallback for demo when server route encounters network issue
       if (err.message?.includes('Failed to fetch') || err.message?.includes('NetworkError')) {
         const role = expectedRole || 'student';
         const mockUser = getMockUserByRole(role);
-        const mockToken = `mock-jwt-token-${role}`;
+        const mockToken = `smartuni-jwt-${role}-${Date.now()}`;
         localStorage.setItem('smartuni_token', mockToken);
         localStorage.setItem('smartuni_role', mockUser.role);
         setToken(mockToken);
         setUser(mockUser);
+        window.dispatchEvent(new CustomEvent('smartuni:rolechange', { detail: mockUser.role }));
         return;
       }
       throw err;
@@ -124,34 +173,44 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       if (res.ok) {
         const data = await res.json();
-        const accessToken = data.accessToken || data.access_token;
-        const userProfile: UserProfile = data.user;
+        const accessToken = data.accessToken || data.access_token || `smartuni-jwt-${role}-${Date.now()}`;
+        const userProfile: UserProfile = data.user || getMockUserByRole(role);
 
         localStorage.setItem('smartuni_token', accessToken);
         localStorage.setItem('smartuni_role', userProfile.role);
         setToken(accessToken);
         setUser(userProfile);
+        window.dispatchEvent(new CustomEvent('smartuni:rolechange', { detail: userProfile.role }));
         return;
       }
     } catch {
       // Fallthrough to mock
+    } finally {
+      setIsLoading(false);
     }
 
     // Mock fallback
     const mockUser = getMockUserByRole(role);
-    const mockToken = `mock-jwt-token-${role}`;
+    const mockToken = `smartuni-jwt-${role}-${Date.now()}`;
     localStorage.setItem('smartuni_token', mockToken);
     localStorage.setItem('smartuni_role', mockUser.role);
     setToken(mockToken);
     setUser(mockUser);
+    window.dispatchEvent(new CustomEvent('smartuni:rolechange', { detail: mockUser.role }));
     setIsLoading(false);
   }, []);
 
   const logout = useCallback(() => {
-    localStorage.removeItem('smartuni_token');
-    localStorage.removeItem('smartuni_role');
+    try {
+      localStorage.removeItem('smartuni_token');
+      localStorage.removeItem('smartuni_role');
+      fetch('/api/v1/auth/logout', { method: 'POST' }).catch(() => {});
+    } catch {
+      // ignore
+    }
     setToken(null);
     setUser(null);
+    window.dispatchEvent(new CustomEvent('smartuni:rolechange', { detail: 'student' }));
   }, []);
 
   return (
@@ -179,60 +238,3 @@ export const useAuth = () => {
   }
   return context;
 };
-
-// Helper mock profile generator
-function getMockUserByRole(role: UserRole): UserProfile {
-  switch (role) {
-    case 'faculty':
-      return {
-        id: '00000000-0000-0000-0000-000000000002',
-        name: 'Prof. Rajesh Sharma',
-        email: 'rajesh.sharma@smartuni.edu.in',
-        role: 'faculty',
-        avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
-        department: 'Computer Science & Engineering',
-        designation: 'Associate Professor & Lab Director',
-        assignedCourses: ['CS601: Distributed Systems', 'CS603: Machine Learning & NLP'],
-        cabinNumber: 'Academic Block A - Room 412',
-      };
-    case 'admin':
-      return {
-        id: '00000000-0000-0000-0000-000000000003',
-        name: 'Dr. Sunita Verma',
-        email: 'sunita.verma@smartuni.edu.in',
-        role: 'admin',
-        avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80',
-        department: 'Academic Affairs & Digital Governance',
-        designation: 'Dean of Academics & Controller of Examinations',
-      };
-    case 'canteen':
-      return {
-        id: '00000000-0000-0000-0000-000000000004',
-        name: 'Ramesh Kumar',
-        email: 'ramesh.canteen@smartuni.edu.in',
-        role: 'canteen',
-        avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80',
-        department: 'University Central Food Court',
-        designation: 'Head Chef & Kitchen Operations Lead',
-      };
-    case 'student':
-    default:
-      return {
-        id: '00000000-0000-0000-0000-000000000001',
-        name: 'Faizan Ali',
-        email: 'faizan.ali@smartuni.edu.in',
-        role: 'student',
-        avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
-        phone: '+91 98765 43210',
-        department: 'Computer Science & Engineering',
-        rollNumber: '0827CS221045',
-        enrollmentId: 'ENR-2022-CSE-0145',
-        semester: 6,
-        program: 'Bachelor of Technology (Computer Science)',
-        batch: '2022 - 2026',
-        cgpa: 8.74,
-        hostelRoom: 'Block B - Room 304 (Bed 1)',
-        busRoute: 'Route #4 (North Campus Express)',
-      };
-  }
-}

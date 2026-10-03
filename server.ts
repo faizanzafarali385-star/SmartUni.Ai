@@ -11,6 +11,7 @@ import {
   FSIT_PROGRAMMES_LIST,
   OFFICIAL_FEE_STRUCTURE_2026_27
 } from './src/data/universityKnowledge';
+import { apiV1Router } from './serverApi';
 
 dotenv.config();
 
@@ -228,7 +229,7 @@ app.get('/api/ai/context', (req: Request, res: Response) => {
 });
 
 // API: CampusAI Chat with Tool Execution
-app.post('/api/ai/chat', async (req: Request, res: Response) => {
+const handleCampusAIChat = async (req: Request, res: Response) => {
   try {
     const { message, history, persona } = req.body;
     if (!message || typeof message !== 'string') {
@@ -295,12 +296,12 @@ app.post('/api/ai/chat', async (req: Request, res: Response) => {
         persona === 'cool_buddy'
           ? 'Adopt a cool, confident, humorous buddy swagger. Use punchy campus flair like "Deal with it!", "Gotchu covered!", "Check this out:", or funny robotic confidence.'
           : persona === 'wise_prof'
-          ? 'Adopt a scholarly, wise, and erudite professor persona with thoughtful academic wit, e.g. "An astute academic inquiry, my esteemed scholar..."'
-          : persona === 'sparky'
-          ? 'Adopt an ultra-energetic, cheery, fast-paced robotic tone full of enthusiasm and positive sparks!'
-          : persona === 'comedic'
-          ? 'Adopt a comedic standup robot personality with hilarious analogies, clever jokes, and playful humor while keeping factual answers accurate.'
-          : 'Be warm, articulate, charismatic, and genuinely helpful.';
+            ? 'Adopt a scholarly, wise, and erudite professor persona with thoughtful academic wit, e.g. "An astute academic inquiry, my esteemed scholar..."'
+            : persona === 'sparky'
+              ? 'Adopt an ultra-energetic, cheery, fast-paced robotic tone full of enthusiasm and positive sparks!'
+              : persona === 'comedic'
+                ? 'Adopt a comedic standup robot personality with hilarious analogies, clever jokes, and playful humor while keeping factual answers accurate.'
+                : 'Be warm, articulate, charismatic, and genuinely helpful.';
 
       // Build official university knowledge context from authoritative sources
       const progSummary = PROGRAMME_KNOWLEDGE.map(p =>
@@ -790,7 +791,11 @@ IMPORTANT CONTEXTUAL SARCASM RULES:
     console.error('Chat error:', error);
     res.status(500).json({ error: error.message || 'Internal error' });
   }
-});
+};
+
+app.post('/api/ai/chat', handleCampusAIChat);
+app.post('/api/v1/ai/chat', handleCampusAIChat);
+app.use('/api/v1', apiV1Router);
 
 // API: AI Ticket Classification Engine
 app.post('/api/ai/classify-ticket', async (req: Request, res: Response) => {
@@ -1148,7 +1153,9 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`SmartUni.Ai Core Server running at http://0.0.0.0:${PORT}`);
+    console.log(`\n  🚀 SmartUni.Ai Core Server running!`);
+    console.log(`  ➜ Local:   http://localhost:${PORT}`);
+    console.log(`  ➜ Network: http://127.0.0.1:${PORT}\n`);
   });
 }
 

@@ -63,8 +63,8 @@ const ProfileView = lazy(() =>
 const FacultyDashboard = lazy(() =>
   import('./components/faculty/FacultyDashboard').then((m) => ({ default: m.FacultyDashboard }))
 );
-const AdminAnalyticsView = lazy(() =>
-  import('./components/admin/AdminAnalyticsView').then((m) => ({ default: m.AdminAnalyticsView }))
+const AdminDashboard = lazy(() =>
+  import('./components/admin/AdminDashboard').then((m) => ({ default: m.AdminDashboard }))
 );
 const DesignSystemShowcase = lazy(() =>
   import('./pages/DesignSystemShowcase').then((m) => ({ default: m.DesignSystemShowcase }))
@@ -163,7 +163,7 @@ export default function App() {
                   <ProtectedRoute allowedRoles={['admin']}>
                     <AdminLayout>
                       <Suspense fallback={<RouteFallback />}>
-                        <AdminAnalyticsView />
+                        <AdminDashboard />
                       </Suspense>
                     </AdminLayout>
                   </ProtectedRoute>
@@ -176,12 +176,9 @@ export default function App() {
                 element={
                   <ProtectedRoute allowedRoles={['canteen']}>
                     <CanteenLayout>
-                      <div className="max-w-4xl mx-auto space-y-6 py-6">
-                        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6">
-                          <h2 className="text-xl font-bold text-white">Canteen Staff Terminal</h2>
-                          <p className="text-xs text-slate-400 mt-1">Live order queue and token verification</p>
-                        </div>
-                      </div>
+                      <Suspense fallback={<RouteFallback />}>
+                        <SmartCanteenView />
+                      </Suspense>
                     </CanteenLayout>
                   </ProtectedRoute>
                 }

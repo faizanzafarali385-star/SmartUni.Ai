@@ -22,7 +22,7 @@ export const StudentLayout: React.FC<{ children: React.ReactNode }> = ({ childre
         <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
         {/* Main Content Area */}
-        <main className="flex-1 min-w-0 px-3 sm:px-6 lg:px-8 py-6 max-w-7xl mx-auto transition-all duration-200">
+        <main className="flex-1 min-w-0 px-3 sm:px-6 lg:px-8 py-6 max-w-7xl mx-auto">
           <AnimatePresence mode="wait">
             <motion.div
               key={location.pathname}

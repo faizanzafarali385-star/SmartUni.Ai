@@ -1,4 +1,13 @@
-import React from 'react';
+/**
+ * StatusPill — Campus Aurora Motion System
+ *
+ * Changes from original:
+ *  - animate-ping (pulse) only renders when the pill is on-screen (useInView)
+ *  - Status/label changes cross-fade in 200ms via AnimatePresence
+ *  - All existing props unchanged
+ */
+import React, { useRef } from 'react';
+import { AnimatePresence, motion, useInView } from 'framer-motion';
 import { cn } from '../../lib/utils';
 
 export type StatusTone = 'success' | 'warning' | 'danger' | 'info' | 'neutral' | 'ai';
@@ -55,20 +64,28 @@ export const StatusPill: React.FC<StatusPillProps> = ({
   pulse = false,
   className = '',
 }) => {
+  const pillRef = useRef<HTMLSpanElement>(null);
+  // Only render the ping layer while in the viewport — prevents off-screen loops
+  const inView = useInView(pillRef, { margin: '0px' });
   const current = toneStyles[status] || toneStyles.neutral;
+  // Composite key so both label AND status changes trigger cross-fade
+  const stateKey = `${status}::${label}`;
 
   return (
     <span
+      ref={pillRef}
       className={cn(
         'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border select-none',
+        'transition-[background-color,border-color,color] duration-200',
         current.bg,
         current.text,
         current.border,
         className
       )}
     >
-      <span className="relative flex h-2 w-2">
-        {pulse && (
+      <span className="relative flex h-2 w-2 shrink-0">
+        {/* Ping only when in view — keeps looping budget ≤ 3 visible at once */}
+        {pulse && inView && (
           <span
             className={cn(
               'animate-ping absolute inline-flex h-full w-full rounded-full opacity-75',
@@ -78,7 +95,19 @@ export const StatusPill: React.FC<StatusPillProps> = ({
         )}
         <span className={cn('relative inline-flex rounded-full h-2 w-2', current.dot)} />
       </span>
-      <span>{label}</span>
+
+      {/* Cross-fade label when status or text changes */}
+      <AnimatePresence mode="popLayout" initial={false}>
+        <motion.span
+          key={stateKey}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.15 }}
+        >
+          {label}
+        </motion.span>
+      </AnimatePresence>
     </span>
   );
 };

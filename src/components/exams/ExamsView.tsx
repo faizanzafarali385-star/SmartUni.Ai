@@ -235,6 +235,7 @@ export const ExamsView: React.FC = () => {
                 )
               }
               leftIcon={<Sparkles className="w-4 h-4" />}
+              className="whitespace-nowrap"
             >
               AI Revision Guide
             </Button>
