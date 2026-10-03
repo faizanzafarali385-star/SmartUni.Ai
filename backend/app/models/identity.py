@@ -101,7 +101,9 @@ class Faculty(Base, UUIDPrimaryKey, TimestampMixin):
     profile: Mapped[Profile] = relationship(back_populates="faculty")
 
     cabin_number: Mapped[str | None] = mapped_column(String(100), nullable=True)
-    employee_id: Mapped[str | None] = mapped_column(String(50), unique=True, nullable=True, index=True)
+    employee_id: Mapped[str | None] = mapped_column(
+        String(50), unique=True, nullable=True, index=True
+    )
 
     def __repr__(self) -> str:
         return f"<Faculty profile_id={self.profile_id}>"

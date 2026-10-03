@@ -3,8 +3,9 @@ version: "3.9"
 # ──────────────────────────────────────────────────────────────────────────────
 # SmartUni.Ai — docker-compose
 # Usage:
-#   docker compose up          → starts postgres + api
-#   docker compose up worker   → also starts the scheduler worker (disabled profile)
+#   docker compose up               → starts postgres + api (dev mode)
+#   docker compose --profile worker up → also starts the scheduler worker
+#   docker compose --profile prod up   → production-grade with 4 workers
 # ──────────────────────────────────────────────────────────────────────────────
 
 services:
@@ -27,7 +28,7 @@ services:
       timeout: 5s
       retries: 10
 
-  # ── FastAPI Backend ──────────────────────────────────────────────────────────
+  # ── FastAPI Backend (dev — 2 workers) ────────────────────────────────────────
   api:
     build:
       context: .
@@ -52,11 +53,18 @@ services:
       - TRANSPORT_SIMULATOR=false
       - FACE_VERIFIER=simulated
       - LOG_LEVEL=INFO
+      - WEB_CONCURRENCY=2
     depends_on:
       postgres:
         condition: service_healthy
     volumes:
       - upload_data:/app/data/uploads
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
 
   # ── Scheduler Worker (DISABLED by default — use the 'worker' profile) ────────
   # To enable: docker compose --profile worker up

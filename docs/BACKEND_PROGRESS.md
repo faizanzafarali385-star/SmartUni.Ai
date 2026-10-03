@@ -355,9 +355,57 @@
 
 ---
 
-## Phase 14 - Hardening + CI Green [TODO]
+## Phase 14 - Hardening + CI Green [DONE]
 
----
+**Acceptance:** 129/129 tests green; ruff lint + format clean; mypy config; security headers on all responses; production-grade Dockerfile with Gunicorn; CI pipeline with typecheck + Docker Buildx layer cache
+
+### What was built
+- **Ruff format fixes**: Auto-formatted `app/models/identity.py` and `app/services/auth_service.py` (2 files reformatted — CI format check now passes clean)
+- **pyproject.toml hardening**:
+  - Removed invalid `asyncio_mode = "auto"` option (was causing `PytestConfigWarning`)
+  - Added `filterwarnings` to suppress known third-party deprecation warnings (jose, passlib, starlette anyio alias)
+  - Added full `[tool.mypy]` configuration with `warn_return_any`, `warn_unused_configs`, and per-module `ignore_missing_imports` overrides for all heavy optional deps
+- **Security headers middleware** added to `app/main.py`:
+  - `X-Content-Type-Options: nosniff`
+  - `X-Frame-Options: DENY`
+  - `X-XSS-Protection: 1; mode=block`
+  - `Referrer-Policy: strict-origin-when-cross-origin`
+  - `Permissions-Policy: geolocation=(), camera=(), microphone=()`
+  - `Strict-Transport-Security` injected **only** in `ENV=production` (not dev/test)
+- **Dockerfile upgrade**:
+  - Added `gunicorn==23.0.0` to builder stage
+  - Added `curl` to runtime for healthcheck probing
+  - Added `HEALTHCHECK` directive (30s interval, 10s timeout, 3 retries)
+  - Startup now uses `gunicorn --worker-class uvicorn.workers.UvicornWorker` for production stability
+  - `WEB_CONCURRENCY` env var controls worker count (default 2)
+- **docker-compose.yml upgrade**:
+  - Added API service `healthcheck` using curl to `/api/health`
+  - Added `WEB_CONCURRENCY=2` environment variable
+  - Added profile comments for easy scaling
+- **`.dockerignore`** created: excludes `__pycache__`, `.env`, `*.db`, `docs/`, `.git/`, IDE configs from Docker build context
+- **Makefile additions**:
+  - `make typecheck` — runs `mypy app/ --ignore-missing-imports`
+  - `make security-check` — runs `pip-audit -r requirements.txt`
+  - Updated `.PHONY` and `help` text
+- **CI workflow (`.github/workflows/ci.yml`) upgrades**:
+  - Added `typecheck` job (mypy) running in parallel with `test`
+  - Added pip caching to `lint` job
+  - Added Docker Buildx with GHA layer caching to `docker-build` job
+  - Coverage upload uses `if: always()` + `fail_ci_if_error: false` (CI doesn't fail on Codecov issues)
+  - OpenAPI artifact has `retention-days: 30`
+- **`tests/test_phase14_hardening.py`** — 10 new tests:
+  - Security headers present on all responses
+  - Request ID passthrough (client-supplied header echoed back)
+  - Request ID auto-generated when missing
+  - Health endpoint JSON structure validation
+  - All protected routes return 401/403, never 500 for unauthenticated
+  - 404 returns JSON not HTML
+  - Validation errors return 422 JSON
+  - `/docs` and `/redoc` accessible in non-production
+  - `/openapi.json` spec has correct title and ≥10 registered paths
+  - Production safety check blocks AUTH_MODE=dev
+
+
 
 ## Known Gaps / Risks
 

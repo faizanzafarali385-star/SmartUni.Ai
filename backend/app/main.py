@@ -128,6 +128,26 @@ def create_app() -> FastAPI:
         response.headers["X-Request-Id"] = request_id
         return response
 
+    # ── Security headers middleware ────────────────────────────────────────────
+    @app.middleware("http")
+    async def security_headers_middleware(request: Request, call_next):
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("X-XSS-Protection", "1; mode=block")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        response.headers.setdefault(
+            "Permissions-Policy",
+            "geolocation=(), camera=(), microphone=()",
+        )
+        # Only set HSTS in production (not for local dev/test with HTTP)
+        if settings.ENV == "production":
+            response.headers.setdefault(
+                "Strict-Transport-Security",
+                "max-age=63072000; includeSubDomains; preload",
+            )
+        return response
+
     # ── Error handlers ────────────────────────────────────────────────────────
     app.add_exception_handler(AppError, app_error_handler)
     from fastapi import HTTPException  # noqa: PLC0415

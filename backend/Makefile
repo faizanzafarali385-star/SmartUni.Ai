@@ -1,7 +1,7 @@
 # SmartUni.Ai Backend — Makefile
 # Run from the backend/ directory.
 
-.PHONY: dev migrate seed train test lint fmt docker docker-clean help
+.PHONY: dev migrate seed train test test-fast lint fmt typecheck security-check docker docker-clean help
 
 PYTHON := python
 UVICORN := uvicorn
@@ -53,6 +53,16 @@ fmt:
 	$(RUFF) check --fix app/ tests/ scripts/
 	$(RUFF) format app/ tests/ scripts/
 
+# ── Type checking ─────────────────────────────────────────────────────────────
+typecheck:
+	@echo ">>> Running mypy type checker..."
+	python -m mypy app/ --ignore-missing-imports
+
+# ── Security audit ────────────────────────────────────────────────────────────
+security-check:
+	@echo ">>> Running pip-audit dependency vulnerability scan..."
+	pip-audit -r requirements.txt --desc on 2>/dev/null || pip install pip-audit && pip-audit -r requirements.txt --desc on
+
 # ── Docker ────────────────────────────────────────────────────────────────────
 docker:
 	docker compose up --build -d
@@ -64,14 +74,17 @@ docker-clean:
 help:
 	@echo ""
 	@echo "SmartUni.Ai Backend — Available commands:"
-	@echo "  make dev          Start FastAPI dev server with --reload"
-	@echo "  make migrate      Run Alembic migrations (alembic upgrade head)"
-	@echo "  make migrate-new  Create a new migration (MSG='description')"
-	@echo "  make seed         Seed database with demo data from campusData.ts"
-	@echo "  make train        Train ML early-warning models"
-	@echo "  make test         Run full test suite with coverage"
-	@echo "  make lint         Run ruff linter"
-	@echo "  make fmt          Auto-fix lint issues and format code"
-	@echo "  make docker       docker compose up --build"
-	@echo "  make docker-clean docker compose down -v"
+	@echo "  make dev             Start FastAPI dev server with --reload"
+	@echo "  make migrate         Run Alembic migrations (alembic upgrade head)"
+	@echo "  make migrate-new     Create a new migration (MSG='description')"
+	@echo "  make seed            Seed database with demo data from campusData.ts"
+	@echo "  make train           Train ML early-warning models"
+	@echo "  make test            Run full test suite with coverage"
+	@echo "  make test-fast       Run tests without coverage (faster)"
+	@echo "  make lint            Run ruff linter + format check"
+	@echo "  make fmt             Auto-fix lint issues and format code"
+	@echo "  make typecheck       Run mypy type checker"
+	@echo "  make security-check  Run pip-audit dependency vulnerability scan"
+	@echo "  make docker          docker compose up --build"
+	@echo "  make docker-clean    docker compose down -v"
 	@echo ""

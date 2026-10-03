@@ -250,11 +250,7 @@ def login(
             if profile is None:
                 from app.models.identity import Faculty
 
-                fac = (
-                    db.query(Faculty)
-                    .filter(Faculty.employee_id == identifier_clean)
-                    .first()
-                )
+                fac = db.query(Faculty).filter(Faculty.employee_id == identifier_clean).first()
                 if fac:
                     profile = fac.profile
         except Exception:
@@ -287,9 +283,21 @@ def login(
                 matched_demo = p
                 break
 
-        if not matched_demo or (password != "demo123" and password != "demo1234" and password != matched_demo.get("role") + "123"):
+        if not matched_demo or (
+            password != "demo123"
+            and password != "demo1234"
+            and password != matched_demo.get("role") + "123"
+        ):
             # Allow common dev passwords
-            if password not in ["demo123", "demo1234", "password", "admin123", "student123", "faculty123", "canteen123"]:
+            if password not in [
+                "demo123",
+                "demo1234",
+                "password",
+                "admin123",
+                "student123",
+                "faculty123",
+                "canteen123",
+            ]:
                 raise UnauthorizedError("Invalid credentials.")
 
         if not matched_demo:
@@ -320,4 +328,3 @@ def login(
         expires_in=settings.JWT_TTL_SECONDS,
         user=user_response,
     )
-
