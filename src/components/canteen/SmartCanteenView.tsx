@@ -409,25 +409,6 @@ export const SmartCanteenView: React.FC = () => {
                 : '"Reduce the queue. Protect class time." Pre-order your meals before recess and skip the lines!'}
             </p>
           </div>
-
-          {/* Live Kitchen Load Indicator & Staff Toggle */}
-          <div className="flex items-center gap-3">
-            <div className="bg-slate-900/90 border border-slate-700/80 rounded-2xl p-4 flex items-center gap-4">
-              <div>
-                <p className="text-[11px] text-slate-400 font-mono">Live Kitchen Queue</p>
-                <div className="flex items-center gap-2 mt-0.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping" />
-                  <span className="text-base font-bold text-white">{activeOrders.length} Orders in Prep</span>
-                </div>
-                <p className="text-xs text-amber-300 mt-0.5 flex items-center gap-1">
-                  <Clock className="w-3 h-3" />
-                  Est. Wait: ~{estimatedKitchenWaitMinutes} mins
-                </p>
-              </div>
-            </div>
-
-
-          </div>
         </div>
       </div>
 

@@ -51,6 +51,8 @@ interface CanteenOrderRecord {
   walletAdjustment: number;
   dateTime: string;
   createdAt: number;
+  pickupTime?: string;
+  refundStatus?: 'Pending' | 'Processed' | null;
 }
 
 interface WalletTransaction {
@@ -466,6 +468,8 @@ export const CanteenStudentModule: React.FC = () => {
   const [payMethod, setPayMethod] = useState<'UPI' | 'Wallet'>('UPI');
   const [payStep, setPayStep] = useState<'select' | 'processing' | 'success'>('select');
   const [lastOrder, setLastOrder] = useState<CanteenOrderRecord | null>(null);
+  const [storeCredit, setStoreCredit] = useState<number>(0);
+  const [pickupTime, setPickupTime] = useState<string>('');
 
   // Orders
   const [orders, setOrders] = useState<CanteenOrderRecord[]>(() => lsGet(LS.orders, []));
@@ -522,14 +526,23 @@ export const CanteenStudentModule: React.FC = () => {
   const cartTotal = cartEntries.reduce((a, e) => a + e.item.price * e.qty, 0);
 
   // Payment
-  const startPayment = () => { setPayStep('select'); setView('payment'); };
+  const startPayment = () => { setPayStep('select'); setStoreCredit(0); setPickupTime(''); setView('payment'); };
+
+  const effectiveTotal = Math.max(0, cartTotal - storeCredit);
 
   const payNow = () => {
+    if (!pickupTime) { showToast('Please select a pickup time before paying.'); return; }
+    if (storeCredit > 0) {
+      // Deduct store credit from wallet
+      setBalance(b => b - storeCredit);
+      const scTx: WalletTransaction = { id: uid('tx'), type: 'debit', amount: storeCredit, reason: `Store Credit Applied — ${cartEntries.map(e => e.item.name).join(', ')}`, date: nowStr(), createdAt: Date.now() };
+      setTxHistory(p => [scTx, ...p]);
+    }
     if (payMethod === 'Wallet') {
-      if (balance < cartTotal) { showToast('Insufficient wallet balance.'); return; }
-      const nb = balance - cartTotal;
+      if (balance - storeCredit < effectiveTotal) { showToast('Insufficient wallet balance.'); return; }
+      const nb = balance - storeCredit - effectiveTotal;
       setBalance(nb);
-      const tx: WalletTransaction = { id: uid('tx'), type: 'debit', amount: cartTotal, reason: `Canteen Order — ${cartEntries.map(e => e.item.name).join(', ')}`, date: nowStr(), createdAt: Date.now() };
+      const tx: WalletTransaction = { id: uid('tx'), type: 'debit', amount: effectiveTotal, reason: `Canteen Order — ${cartEntries.map(e => e.item.name).join(', ')}`, date: nowStr(), createdAt: Date.now() };
       setTxHistory(p => [tx, ...p]);
     }
     setPayStep('processing');
@@ -546,6 +559,8 @@ export const CanteenStudentModule: React.FC = () => {
       paymentStatus: 'Paid', orderStatus: 'Confirmed',
       cancelType: null, walletAdjustment: 0,
       dateTime: nowStr(), createdAt: Date.now(),
+      pickupTime: pickupTime,
+      refundStatus: null,
     };
     registerShared(items);
     setOrders(p => [o, ...p]);
@@ -565,34 +580,27 @@ export const CanteenStudentModule: React.FC = () => {
     showToast('Order status updated!');
   };
 
-  // Cancel
+  // Cancel — always refund immediately, no vendor approval needed
   const requestCancel = (o: CanteenOrderRecord) => {
-    setCancelMode(hasOtherStudent(o.items) ? 'shared' : 'single');
+    setCancelMode('shared'); // always show refund mode
     setCancelTarget(o);
   };
 
   const doCancel = (action: 'keep' | 'cancel') => {
-    if (!cancelTarget || !cancelMode) return;
+    if (!cancelTarget) return;
     if (action === 'keep') { setCancelTarget(null); setCancelMode(null); return; }
 
-    const isShared = cancelMode === 'shared';
-    const refund = isShared ? cancelTarget.totalAmount : 0;
+    const refund = cancelTarget.totalAmount;
     unregisterShared(cancelTarget.items);
 
     setOrders(p => p.map(o => o.id === cancelTarget.id
-      ? { ...o, orderStatus: 'Cancelled' as OrderStatus, cancelType: isShared ? 'shared_refund' : 'single_charge', walletAdjustment: refund }
+      ? { ...o, orderStatus: 'Cancelled' as OrderStatus, cancelType: 'shared_refund', walletAdjustment: refund, refundStatus: 'Processed' }
       : o));
 
-    if (isShared) {
-      setBalance(b => b + refund);
-      const tx: WalletTransaction = { id: uid('tx'), type: 'credit', amount: refund, reason: `₹${refund} Credit — Cancelled Shared Order`, date: nowStr(), createdAt: Date.now() };
-      setTxHistory(p => [tx, ...p]);
-      showToast(`Order cancelled successfully. ₹${refund} has been added to your Canteen Wallet.`);
-    } else {
-      const tx: WalletTransaction = { id: uid('tx'), type: 'debit', amount: cancelTarget.totalAmount, reason: `₹${cancelTarget.totalAmount} Cancellation Charge — Single Order`, date: nowStr(), createdAt: Date.now() };
-      setTxHistory(p => [tx, ...p]);
-      showToast('Order cancelled. Paid amount has been deducted because no other student was associated with this order.');
-    }
+    setBalance(b => b + refund);
+    const tx: WalletTransaction = { id: uid('tx'), type: 'credit', amount: refund, reason: `Refund — Cancelled Order ${cancelTarget.orderId}`, date: nowStr(), createdAt: Date.now() };
+    setTxHistory(p => [tx, ...p]);
+    showToast(`Order cancelled. ₹${refund} refunded to your Canteen Wallet instantly.`);
     setCancelTarget(null); setCancelMode(null);
   };
 
@@ -647,34 +655,28 @@ export const CanteenStudentModule: React.FC = () => {
 
       {/* ── Cancel Dialog ────────────────────────────────────────────────── */}
       <AnimatePresence>
-        {cancelTarget && cancelMode && (
+        {cancelTarget && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
             <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }}
               className="bg-slate-900 border border-slate-700 rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-4">
               <div className="flex items-center gap-3">
-                <div className={`w-10 h-10 rounded-2xl flex items-center justify-center ${cancelMode === 'shared' ? 'bg-amber-500/20' : 'bg-rose-500/20'}`}>
-                  <AlertCircle className={`w-5 h-5 ${cancelMode === 'shared' ? 'text-amber-400' : 'text-rose-400'}`} />
+                <div className="w-10 h-10 rounded-2xl flex items-center justify-center bg-rose-500/20">
+                  <AlertCircle className="w-5 h-5 text-rose-400" />
                 </div>
                 <div>
                   <h3 className="text-base font-bold text-white">Cancel Order?</h3>
                   <p className="text-xs text-slate-400">{cancelTarget.orderId}</p>
                 </div>
               </div>
-              {cancelMode === 'shared' ? (
-                <div className="bg-amber-500/10 border border-amber-500/20 rounded-2xl p-4 text-xs text-amber-200 space-y-1">
-                  <p className="font-bold text-amber-300">✓ Another student has ordered the same item.</p>
-                  <p>Cancelling will refund <span className="font-bold text-white">₹{cancelTarget.totalAmount}</span> to your Canteen Wallet.</p>
-                </div>
-              ) : (
-                <div className="bg-rose-500/10 border border-rose-500/20 rounded-2xl p-4 text-xs text-rose-200 space-y-1">
-                  <p className="font-bold text-rose-300">⚠ You are the only person who ordered this item.</p>
-                  <p>Cancelling will result in <span className="font-bold text-white">loss of ₹{cancelTarget.totalAmount}</span>.</p>
-                </div>
-              )}
+              <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-2xl p-4 text-xs text-emerald-200 space-y-1">
+                <p className="font-bold text-emerald-300">✓ Instant Refund Guaranteed</p>
+                <p>Cancelling will immediately refund <span className="font-bold text-white">₹{cancelTarget.totalAmount}</span> to your Canteen Wallet.</p>
+                <p className="text-emerald-400/70 text-[10px] mt-1">No vendor approval needed — refunds are processed instantly.</p>
+              </div>
               <div className="grid grid-cols-2 gap-3">
                 <button onClick={() => doCancel('keep')} className="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold">Keep Order</button>
-                <button onClick={() => doCancel('cancel')} className={`py-2.5 rounded-xl text-white text-xs font-bold ${cancelMode === 'shared' ? 'bg-amber-600 hover:bg-amber-500' : 'bg-rose-600 hover:bg-rose-500'}`}>
-                  {cancelMode === 'shared' ? 'Cancel & Get Refund' : 'Cancel & Lose Amount'}
+                <button onClick={() => doCancel('cancel')} className="py-2.5 rounded-xl text-white text-xs font-bold bg-rose-600 hover:bg-rose-500">
+                  Cancel &amp; Get Refund
                 </button>
               </div>
             </motion.div>
@@ -701,8 +703,10 @@ export const CanteenStudentModule: React.FC = () => {
               <p className="text-lg font-extrabold text-emerald-400 font-mono">₹{balance}</p>
             </div>
             {cartCount > 0 && (
-              <button onClick={() => setView('cart')} className="bg-amber-600 hover:bg-amber-500 text-white px-4 py-2 rounded-2xl text-xs font-bold flex items-center gap-2 transition-colors">
-                <ShoppingBag className="w-4 h-4" /> Cart ({cartCount}) · ₹{cartTotal}
+              <button onClick={() => setView('cart')} className="relative bg-slate-800/90 hover:bg-slate-700 border border-amber-500/30 hover:border-amber-500/60 text-amber-300 p-2 rounded-xl transition-all group">
+                <ShoppingBag className="w-4 h-4" />
+                <span className="absolute -top-1.5 -right-1.5 bg-amber-500 text-slate-950 text-[10px] font-extrabold w-4 h-4 rounded-full flex items-center justify-center">{cartCount}</span>
+                <span className="absolute opacity-0 group-hover:opacity-100 right-full mr-2 top-1/2 -translate-y-1/2 bg-slate-900 border border-slate-700 text-slate-200 text-[10px] font-semibold px-2 py-1 rounded-lg whitespace-nowrap transition-opacity">₹{cartTotal}</span>
               </button>
             )}
           </div>
@@ -963,6 +967,8 @@ export const CanteenStudentModule: React.FC = () => {
           {payStep === 'select' && (
             <div className="bg-slate-900/80 border border-slate-800 rounded-3xl p-6 space-y-5">
               <h2 className="text-base font-bold text-white flex items-center gap-2"><CreditCard className="w-5 h-5 text-amber-400" />Payment</h2>
+
+              {/* Order summary */}
               <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-2">
                 {cartEntries.map(({ item, qty }) => (
                   <div key={item.id} className="flex justify-between items-center text-xs text-slate-300">
@@ -977,11 +983,60 @@ export const CanteenStudentModule: React.FC = () => {
                     <span className="font-mono">₹{item.price * qty}</span>
                   </div>
                 ))}
+                {storeCredit > 0 && (
+                  <div className="flex justify-between text-xs text-emerald-400 font-semibold">
+                    <span>Store Credit Applied</span>
+                    <span className="font-mono">−₹{storeCredit}</span>
+                  </div>
+                )}
                 <div className="border-t border-slate-800 pt-2 flex justify-between font-bold text-sm">
                   <span className="text-white">Total</span>
-                  <span className="text-amber-400 font-mono">₹{cartTotal}</span>
+                  <span className="text-amber-400 font-mono">₹{effectiveTotal}</span>
                 </div>
               </div>
+
+              {/* Store Credit */}
+              <div className="space-y-2">
+                <p className="text-xs font-semibold text-slate-400 flex items-center gap-1.5"><Wallet className="w-3.5 h-3.5 text-emerald-400" />Apply Store Credit <span className="text-emerald-400/70 text-[10px] font-normal">(Wallet: ₹{balance})</span></p>
+                <div className="flex gap-2">
+                  <button onClick={() => setStoreCredit(0)}
+                    className={`flex-1 py-2 rounded-xl border text-xs font-bold transition-all ${storeCredit === 0 ? 'bg-slate-700 border-slate-500 text-white' : 'bg-slate-950 border-slate-800 text-slate-500 hover:text-white'}`}>
+                    None
+                  </button>
+                  {[100, 200].map(amt => (
+                    <button key={amt} onClick={() => setStoreCredit(balance >= amt ? amt : 0)}
+                      disabled={balance < amt}
+                      className={`flex-1 py-2 rounded-xl border text-xs font-bold transition-all ${
+                        storeCredit === amt ? 'bg-emerald-600 border-emerald-500 text-white' :
+                        balance < amt ? 'bg-slate-950 border-slate-800 text-slate-700 cursor-not-allowed' :
+                        'bg-slate-950 border-slate-800 text-slate-400 hover:text-emerald-300 hover:border-emerald-500/40'
+                      }`}>
+                      −₹{amt}
+                    </button>
+                  ))}
+                </div>
+                {storeCredit > 0 && balance < storeCredit && (
+                  <p className="text-[10px] text-rose-400">Insufficient wallet balance for this credit option.</p>
+                )}
+              </div>
+
+              {/* Pickup Time */}
+              <div className="space-y-2">
+                <p className="text-xs font-semibold text-slate-400 flex items-center gap-1.5"><Clock className="w-3.5 h-3.5 text-blue-400" />Select Pickup Time <span className="text-rose-400 text-[10px]">*required</span></p>
+                <div className="grid grid-cols-3 gap-2">
+                  {['ASAP', '15 min', '30 min', '45 min', '1 hour'].map(slot => (
+                    <button key={slot} onClick={() => setPickupTime(slot)}
+                      className={`py-2 rounded-xl border text-xs font-bold transition-all ${pickupTime === slot ? 'bg-blue-600 border-blue-500 text-white' : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white hover:border-slate-600'}`}>
+                      {slot}
+                    </button>
+                  ))}
+                </div>
+                {!pickupTime && (
+                  <p className="text-[10px] text-slate-500">Choose when you'd like to collect your order.</p>
+                )}
+              </div>
+
+              {/* Payment Method */}
               <div className="space-y-2">
                 <p className="text-xs font-semibold text-slate-400">Choose Payment Method</p>
                 <div className="grid grid-cols-2 gap-3">
@@ -989,19 +1044,20 @@ export const CanteenStudentModule: React.FC = () => {
                     <button key={method} onClick={() => setPayMethod(method)}
                       className={`p-4 rounded-2xl border text-xs font-bold transition-all flex flex-col items-center gap-2 ${payMethod === method ? 'bg-amber-500/20 border-amber-500 text-amber-300' : 'bg-slate-950 border-slate-700 text-slate-400 hover:text-white'}`}>
                       {method === 'UPI' ? <QrCode className="w-6 h-6" /> : <Wallet className="w-6 h-6" />}
-                      {method === 'UPI' ? 'UPI / QR' : `Wallet (₹${balance})`}
+                      {method === 'UPI' ? 'UPI / QR' : `Wallet (₹${balance - storeCredit})`}
                     </button>
                   ))}
                 </div>
-                {payMethod === 'Wallet' && balance < cartTotal && (
+                {payMethod === 'Wallet' && (balance - storeCredit) < effectiveTotal && (
                   <div className="p-3 bg-rose-500/10 border border-rose-500/20 rounded-xl text-xs text-rose-300">
-                    ⚠ Insufficient balance. Need ₹{cartTotal - balance} more.
+                    ⚠ Insufficient balance. Need ₹{effectiveTotal - (balance - storeCredit)} more.
                   </div>
                 )}
               </div>
-              <button onClick={payNow} disabled={payMethod === 'Wallet' && balance < cartTotal}
+
+              <button onClick={payNow} disabled={!pickupTime || (payMethod === 'Wallet' && (balance - storeCredit) < effectiveTotal)}
                 className="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 disabled:from-slate-700 disabled:to-slate-700 disabled:cursor-not-allowed text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg transition-all">
-                <ShieldCheck className="w-5 h-5" />Pay Now — ₹{cartTotal}
+                <ShieldCheck className="w-5 h-5" />Pay Now — ₹{effectiveTotal}
               </button>
               <button onClick={() => setView('cart')} className="w-full py-2 text-xs text-slate-400 hover:text-white transition-colors">← Back to Cart</button>
             </div>
@@ -1032,12 +1088,28 @@ export const CanteenStudentModule: React.FC = () => {
                 <h2 className="text-xl font-extrabold text-white">Payment Successful!</h2>
                 <p className="text-sm text-emerald-400 mt-1">Your order has been confirmed</p>
               </div>
+
+              {/* Preparing status banner */}
+              <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}
+                className="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-3 flex items-center gap-3">
+                <div className="w-8 h-8 rounded-xl bg-amber-500/20 flex items-center justify-center shrink-0">
+                  <ChefHat className="w-4 h-4 text-amber-400" />
+                </div>
+                <div className="text-left">
+                  <p className="text-xs font-bold text-amber-300">Preparing your order…</p>
+                  <p className="text-[10px] text-amber-400/70">The canteen has received your order and is getting it ready.</p>
+                </div>
+              </motion.div>
+
               <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 text-left space-y-2 text-xs">
                 <div className="flex justify-between text-slate-300"><span className="text-slate-500">Order ID</span><span className="font-mono font-bold text-white">{lastOrder.orderId}</span></div>
                 <div className="flex justify-between text-slate-300"><span className="text-slate-500">Payment ID</span><span className="font-mono font-bold text-amber-400">{lastOrder.paymentId}</span></div>
                 <div className="flex justify-between text-slate-300"><span className="text-slate-500">Amount</span><span className="font-mono font-bold text-emerald-400">₹{lastOrder.totalAmount}</span></div>
                 <div className="flex justify-between text-slate-300"><span className="text-slate-500">Method</span><span className="font-bold">{lastOrder.paymentMethod}</span></div>
-                <div className="flex justify-between text-slate-300"><span className="text-slate-500">Date & Time</span><span className="text-slate-400 text-[10px]">{lastOrder.dateTime}</span></div>
+                {lastOrder.pickupTime && (
+                  <div className="flex justify-between text-slate-300"><span className="text-slate-500">Pickup Time</span><span className="font-bold text-blue-300">{lastOrder.pickupTime}</span></div>
+                )}
+                <div className="flex justify-between text-slate-300"><span className="text-slate-500">Date &amp; Time</span><span className="text-slate-400 text-[10px]">{lastOrder.dateTime}</span></div>
                 <div className="border-t border-slate-800 pt-2 space-y-1">
                   {lastOrder.items.map(i => (
                     <div key={i.itemId} className="flex justify-between text-slate-300"><span>{i.name} × {i.quantity}</span><span className="font-mono">₹{i.price * i.quantity}</span></div>
@@ -1082,12 +1154,28 @@ export const CanteenStudentModule: React.FC = () => {
                     <div>
                       <p className="font-extrabold text-white text-sm">{order.orderId}</p>
                       <p className="text-[11px] text-slate-400">{order.dateTime}</p>
+                      {order.pickupTime && (
+                        <p className="text-[11px] text-blue-300 flex items-center gap-1 mt-0.5"><Clock className="w-3 h-3" />Pickup: {order.pickupTime}</p>
+                      )}
                     </div>
                     <div className="flex items-center gap-2 flex-wrap justify-end">
                       <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold border ${statusClass(order.orderStatus)}`}>{order.orderStatus}</span>
                       <span className="px-2.5 py-1 rounded-full text-[10px] font-bold border border-emerald-500/30 bg-emerald-500/10 text-emerald-400">{order.paymentStatus}</span>
                     </div>
                   </div>
+
+                  {/* Preparing banner */}
+                  {order.orderStatus === 'Preparing' && (
+                    <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }}
+                      className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 flex items-center gap-2">
+                      <ChefHat className="w-4 h-4 text-amber-400 shrink-0" />
+                      <div>
+                        <p className="text-xs font-bold text-amber-300">Preparing your order</p>
+                        <p className="text-[10px] text-amber-400/70">Your food is being freshly prepared. We'll let you know when it's ready!</p>
+                      </div>
+                    </motion.div>
+                  )}
+
                   {/* Progress */}
                   <div className="space-y-1.5">
                     <div className="h-2 bg-slate-800 rounded-full overflow-hidden">
@@ -1100,10 +1188,11 @@ export const CanteenStudentModule: React.FC = () => {
                     </div>
                     <div className="flex justify-between text-[10px] font-mono text-slate-500">
                       {['Confirmed', 'Preparing', 'Ready', 'Collected'].map(s => (
-                        <span key={s} className={order.orderStatus === s ? (s === 'Ready' ? 'text-emerald-400' : 'text-indigo-400') : ''}>{s}</span>
+                        <span key={s} className={order.orderStatus === s ? (s === 'Ready' ? 'text-emerald-400' : s === 'Preparing' ? 'text-amber-400' : 'text-indigo-400') : ''}>{s}</span>
                       ))}
                     </div>
                   </div>
+
                   {/* Items */}
                   <div className="bg-slate-950/50 border border-slate-800 rounded-xl p-3 space-y-1.5">
                     {order.items.map(item => (
@@ -1117,6 +1206,7 @@ export const CanteenStudentModule: React.FC = () => {
                       <span className="text-amber-400 font-mono">₹{order.totalAmount}</span>
                     </div>
                   </div>
+
                   {/* Actions */}
                   <div className="flex gap-2">
                     {order.orderStatus !== 'Ready' && order.orderStatus !== 'Cancelled' && (
@@ -1125,10 +1215,12 @@ export const CanteenStudentModule: React.FC = () => {
                         <RefreshCw className="w-3.5 h-3.5" />Advance Status (Demo)
                       </button>
                     )}
-                    <button onClick={() => requestCancel(order)}
-                      className="py-2 px-4 rounded-xl bg-rose-600/10 hover:bg-rose-600/20 text-rose-400 text-xs font-bold border border-rose-500/20">
-                      Cancel
-                    </button>
+                    {order.orderStatus !== 'Cancelled' && (
+                      <button onClick={() => requestCancel(order)}
+                        className="py-2 px-4 rounded-xl bg-rose-600/10 hover:bg-rose-600/20 text-rose-400 text-xs font-bold border border-rose-500/20">
+                        Cancel &amp; Refund
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}
@@ -1200,10 +1292,16 @@ export const CanteenStudentModule: React.FC = () => {
                     <div>
                       <p className="font-bold text-white text-sm">{order.orderId}</p>
                       <p className="text-[11px] text-slate-400">{order.dateTime}</p>
+                      {order.pickupTime && (
+                        <p className="text-[11px] text-blue-300 flex items-center gap-1 mt-0.5"><Clock className="w-3 h-3" />Pickup: {order.pickupTime}</p>
+                      )}
                     </div>
                     <div className="flex flex-wrap gap-1.5 justify-end">
                       <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${statusClass(order.orderStatus)}`}>{order.orderStatus}</span>
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-bold border border-emerald-500/30 bg-emerald-500/10 text-emerald-400">{order.paymentStatus}</span>
+                      {order.refundStatus === 'Processed' && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold border border-blue-500/30 bg-blue-500/10 text-blue-300">Refunded</span>
+                      )}
                     </div>
                   </div>
                   <div className="space-y-1">
@@ -1217,19 +1315,13 @@ export const CanteenStudentModule: React.FC = () => {
                   <div className="border-t border-slate-800 pt-3 grid grid-cols-2 gap-2 text-xs">
                     <div className="flex justify-between"><span className="text-slate-500">Total</span><span className="font-mono font-bold text-amber-400">₹{order.totalAmount}</span></div>
                     <div className="flex justify-between"><span className="text-slate-500">Method</span><span className="font-bold text-slate-300">{order.paymentMethod}</span></div>
-                    {order.orderStatus === 'Cancelled' && order.cancelType && (
+                    {order.orderStatus === 'Cancelled' && order.refundStatus === 'Processed' && (
                       <div className="col-span-2 pt-1 border-t border-slate-800">
                         <div className="flex justify-between">
-                          <span className="text-slate-500">Wallet Adjustment</span>
-                          <span className={`font-bold ${order.cancelType === 'shared_refund' ? 'text-emerald-400' : 'text-rose-400'}`}>
-                            {order.cancelType === 'shared_refund' ? `+₹${order.walletAdjustment} Credit` : `₹${order.totalAmount} Charge`}
-                          </span>
+                          <span className="text-slate-500">Refund Status</span>
+                          <span className="font-bold text-emerald-400">+₹{order.walletAdjustment} Refunded</span>
                         </div>
-                        <p className="text-[10px] text-slate-500 mt-1">
-                          {order.cancelType === 'shared_refund'
-                            ? `₹${order.walletAdjustment} Credit — Cancelled Shared Order`
-                            : `₹${order.totalAmount} Cancellation Charge — Single Order`}
-                        </p>
+                        <p className="text-[10px] text-slate-500 mt-1">Refund processed instantly to Canteen Wallet.</p>
                       </div>
                     )}
                   </div>
