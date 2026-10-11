@@ -1086,7 +1086,7 @@ app.post('/api/ai/elevenlabs/tts', async (req: Request, res: Response) => {
 
     console.log(`[ElevenLabs TTS] Calling API with voiceId=${voiceId}, modelId=${modelId}, textLen=${text.length}`);
 
-    let response: Response;
+    let response: globalThis.Response;
     try {
       response = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}`, {
         method: 'POST',
