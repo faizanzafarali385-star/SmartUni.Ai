@@ -239,6 +239,34 @@ export const attendanceApi = {
   async getRoster(sessionId: string): Promise<any> {
     return request(`/api/v1/attendance/sessions/${sessionId}/roster`, {}, null);
   },
+
+  async getFaceModelStatus(): Promise<any> {
+    return request('/api/v1/attendance/face-model-status', {}, null);
+  },
+
+  async recognizeFace(payload: {
+    embedding?: number[];
+    targetStudentId?: string;
+    livenessVerified?: boolean;
+  }): Promise<any> {
+    return request('/api/v1/attendance/face-recognize', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async trainFaceModel(payload: {
+    studentId: string;
+    name: string;
+    rollNumber: string;
+    department?: string;
+    sampleEmbeddings?: number[][];
+  }): Promise<any> {
+    return request('/api/v1/attendance/face-train', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
 };
 
 // ── Fees & Payments ──────────────────────────────────────────────────────────
