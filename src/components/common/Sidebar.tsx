@@ -129,13 +129,28 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
     return 0;
   });
 
+  // Check if canteen kitchen is currently serving (same schedule as CanteenStudentModule)
+  const isCanteenServing = (() => {
+    const now = new Date();
+    if (now.getDay() === 0) return false; // Sunday
+    const m = now.getHours() * 60 + now.getMinutes();
+    const schedule = [
+      { start: 480, end: 630 },   // Breakfast 8:00–10:30
+      { start: 720, end: 900 },   // Lunch 12:00–3:00
+      { start: 960, end: 1080 },  // Snacks 4:00–6:00
+      { start: 1140, end: 1260 }, // Dinner 7:00–9:00
+    ];
+    return schedule.some(s => m >= s.start && m < s.end);
+  })();
+
   const [canteenActiveOrdersCount, setCanteenActiveOrdersCount] = useState<number>(() => {
+    if (!isCanteenServing) return 0;
     try {
       const o = localStorage.getItem('canteen_orders_v2');
       if (o) {
         const parsed = JSON.parse(o);
         if (Array.isArray(parsed)) {
-          return parsed.filter((item: any) => item.orderStatus !== 'Cancelled' && item.orderStatus !== 'Delivered').length;
+          return parsed.filter((item: any) => item.orderStatus !== 'Cancelled' && item.orderStatus !== 'Delivered' && item.orderStatus !== 'Collected').length;
         }
       }
     } catch {}
@@ -155,11 +170,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       } catch {}
 
       try {
-        const o = localStorage.getItem('canteen_orders_v2');
-        if (o) {
-          const parsed = JSON.parse(o);
-          if (Array.isArray(parsed)) {
-            setCanteenActiveOrdersCount(parsed.filter((item: any) => item.orderStatus !== 'Cancelled' && item.orderStatus !== 'Delivered').length);
+        if (!isCanteenServing) {
+          setCanteenActiveOrdersCount(0);
+        } else {
+          const o = localStorage.getItem('canteen_orders_v2');
+          if (o) {
+            const parsed = JSON.parse(o);
+            if (Array.isArray(parsed)) {
+              setCanteenActiveOrdersCount(parsed.filter((item: any) => item.orderStatus !== 'Cancelled' && item.orderStatus !== 'Delivered' && item.orderStatus !== 'Collected').length);
+            }
           }
         }
       } catch {}

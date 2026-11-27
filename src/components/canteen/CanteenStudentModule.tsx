@@ -6,7 +6,7 @@ import {
   CheckCircle2, CreditCard, ArrowRight, Sparkles,
   X, Calendar, Wallet, History, Home, AlertCircle,
   RefreshCw, ShieldCheck, ChefHat, Package,
-  Scan, RotateCcw, Loader2, Lock, BadgeCheck
+  Scan, RotateCcw, Loader2, Lock, BadgeCheck, Store, Check
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import {
@@ -34,7 +34,7 @@ interface MenuItem {
   available?: boolean; // vendor availability flag
 }
 
-type OrderStatus = 'Confirmed' | 'Preparing' | 'Ready' | 'Cancelled';
+type OrderStatus = 'Confirmed' | 'Preparing' | 'Ready' | 'Collected' | 'Cancelled';
 type CancelType = 'shared_refund' | 'single_charge' | null;
 
 interface OrderItem {
@@ -332,6 +332,145 @@ function readSharedMenu(): MenuItem[] {
   return MENU_ITEMS;
 }
 
+// ─── Tomorrow's Menu (shown after 6 PM) ──────────────────────────────────────
+
+const TOMORROW_MENU_ITEMS: MenuItem[] = [
+  {
+    id: 'tm-1',
+    name: 'Upma',
+    category: 'Breakfast',
+    price: 30,
+    emoji: '🥣',
+    image: 'https://images.unsplash.com/photo-1668236543090-82eba5ee5976?w=500&auto=format&fit=crop&q=80',
+    description: 'Fluffy semolina cooked with mustard seeds, curry leaves, green chillies & fresh vegetables.',
+    isVeg: true,
+  },
+  {
+    id: 'tm-2',
+    name: 'Methi Paratha',
+    category: 'Breakfast',
+    price: 40,
+    emoji: '🫓',
+    image: 'https://images.unsplash.com/photo-1626074353765-517a681e40be?w=500&auto=format&fit=crop&q=80',
+    description: 'Soft whole wheat flatbread stuffed with fresh fenugreek leaves, spices & served with curd.',
+    isVeg: true,
+  },
+  {
+    id: 'tm-3',
+    name: 'Pav Bhaji',
+    category: 'Snacks',
+    price: 55,
+    emoji: '🍞',
+    image: 'https://images.unsplash.com/photo-1565557623262-b51c2513a641?w=500&auto=format&fit=crop&q=80',
+    description: 'Spicy mixed vegetable mash topped with butter, served with 2 toasted pav buns & onion.',
+    isVeg: true,
+  },
+  {
+    id: 'tm-4',
+    name: 'Cheese Corn Toast',
+    category: 'Snacks',
+    price: 50,
+    emoji: '🥪',
+    image: 'https://images.unsplash.com/photo-1528735602780-2552fd46c7af?w=500&auto=format&fit=crop&q=80',
+    description: 'Crispy buttered toast loaded with sweet corn, melted cheese & mixed herbs.',
+    isVeg: true,
+  },
+  {
+    id: 'tm-5',
+    name: 'Paneer Tikka Wrap',
+    category: 'Fast Food',
+    price: 80,
+    emoji: '🌯',
+    image: 'https://images.unsplash.com/photo-1626777552726-4a6b54c97e46?w=500&auto=format&fit=crop&q=80',
+    description: 'Grilled paneer tikka with mint chutney & crispy onions wrapped in a soft chapati.',
+    isVeg: true,
+  },
+  {
+    id: 'tm-6',
+    name: 'Chilli Cheese Dosa',
+    category: 'Fast Food',
+    price: 65,
+    emoji: '🥞',
+    image: 'https://images.unsplash.com/photo-1668236543090-82eba5ee5976?w=500&auto=format&fit=crop&q=80',
+    description: 'Crispy dosa stuffed with spicy chilli paneer filling & melted cheese, served with chutney.',
+    isVeg: true,
+  },
+  {
+    id: 'tm-7',
+    name: 'Rajma Chawal',
+    category: 'Main Course',
+    price: 75,
+    emoji: '🍛',
+    image: 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=500&auto=format&fit=crop&q=80',
+    description: 'Slow-cooked kidney bean curry in rich tomato-onion gravy served with steamed basmati rice.',
+    isVeg: true,
+  },
+  {
+    id: 'tm-8',
+    name: 'Mix Veg Thali',
+    category: 'Main Course',
+    price: 110,
+    emoji: '🍲',
+    image: 'https://images.unsplash.com/photo-1631452180519-c014fe946bc7?w=500&auto=format&fit=crop&q=80',
+    description: 'Complete thali with 2 sabzis, dal, 3 rotis, rice, raita & sweet gulab jamun.',
+    isVeg: true,
+  },
+  {
+    id: 'tm-9',
+    name: 'Mushroom Fried Rice',
+    category: 'Main Course',
+    price: 90,
+    emoji: '🍚',
+    image: 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?w=500&auto=format&fit=crop&q=80',
+    description: 'Wok-tossed basmati rice with button mushrooms, bell peppers, soya sauce & spring onions.',
+    isVeg: true,
+  },
+  {
+    id: 'tm-10',
+    name: 'Mango Lassi',
+    category: 'Beverages',
+    price: 40,
+    emoji: '🥭',
+    image: 'https://images.unsplash.com/photo-1565299543923-37dd37887442?w=500&auto=format&fit=crop&q=80',
+    description: 'Thick chilled mango blended with fresh yogurt, sugar & cardamom. Pure campus summer bliss.',
+    isVeg: true,
+  },
+  {
+    id: 'tm-11',
+    name: 'Lemon Mint Cooler',
+    category: 'Beverages',
+    price: 30,
+    emoji: '🍋',
+    image: 'https://images.unsplash.com/photo-1613478223719-2ab802602423?w=500&auto=format&fit=crop&q=80',
+    description: 'Chilled fresh lemon juice blended with mint, roasted cumin & black salt.',
+    isVeg: true,
+  },
+  {
+    id: 'tm-12',
+    name: 'Hot Chocolate',
+    category: 'Beverages',
+    price: 45,
+    emoji: '🍫',
+    image: 'https://images.unsplash.com/photo-1517701550927-30cf4ba1dba5?w=500&auto=format&fit=crop&q=80',
+    description: 'Creamy hot chocolate made with Belgian cocoa, steamed milk & topped with marshmallows.',
+    isVeg: true,
+  },
+];
+
+// 6 PM threshold — tomorrow's menu becomes visible at or after 18:00
+const TOMORROW_MENU_UNLOCK_HOUR = 18;
+
+function isTomorrowMenuVisible(): boolean {
+  const now = new Date();
+  return now.getHours() >= TOMORROW_MENU_UNLOCK_HOUR;
+}
+
+function getTomorrowDayName(): string {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  return d.toLocaleDateString('en-IN', { weekday: 'long' });
+}
+
 const SCHEDULE = [
   { meal: 'Breakfast', time: '8:00 AM – 10:30 AM', start: 8 * 60,   end: 10 * 60 + 30 },
   { meal: 'Lunch',     time: '12:00 PM – 3:00 PM',  start: 12 * 60,  end: 15 * 60 },
@@ -377,6 +516,46 @@ function getStatus(): { isOpen: boolean; meal: string | null } {
     if (m >= s.start && m < s.end) return { isOpen: true, meal: s.meal };
   }
   return { isOpen: false, meal: null };
+}
+
+function getNextService(): { meal: string; time: string } {
+  const now = new Date();
+  const isSunday = now.getDay() === 0;
+  if (isSunday) {
+    return { meal: 'Breakfast (Monday)', time: '8:00 AM' };
+  }
+  const m = now.getHours() * 60 + now.getMinutes();
+  for (const s of SCHEDULE) {
+    if (m < s.start) {
+      return { meal: s.meal, time: s.time.split('–')[0].trim() };
+    }
+  }
+  return { meal: 'Breakfast (Tomorrow)', time: '8:00 AM' };
+}
+
+function sanitizeOrders(list: CanteenOrderRecord[]): CanteenOrderRecord[] {
+  const now = Date.now();
+  const TWELVE_HOURS = 12 * 60 * 60 * 1000;
+  let modified = false;
+
+  const currentMonth = new Date().toLocaleDateString('en-IN', { month: 'short' });
+
+  const sanitized = list.map(order => {
+    const age = order.createdAt ? now - order.createdAt : TWELVE_HOURS + 1;
+    const isPastMonth = order.dateTime && !order.dateTime.includes(currentMonth);
+    const isVeryOld = age > TWELVE_HOURS || isPastMonth;
+
+    if (isVeryOld && order.orderStatus !== 'Cancelled' && order.orderStatus !== 'Collected') {
+      modified = true;
+      return { ...order, orderStatus: 'Collected' as OrderStatus };
+    }
+    return order;
+  });
+
+  if (modified) {
+    lsSet(LS.orders, sanitized);
+  }
+  return sanitized;
 }
 
 // Shared-order simulation in sessionStorage
@@ -463,6 +642,9 @@ export const CanteenStudentModule: React.FC = () => {
   const [cart, setCart] = useState<Record<string, number>>(() => lsGet(LS.cart, {}));
   const [activeCat, setActiveCat] = useState<string>('All');
 
+  // ── Today / Tomorrow menu day switcher ────────────────────────────────────────
+  const [menuDay, setMenuDay] = useState<'today' | 'tomorrow'>('today');
+
   // ── Live menu: syncs from vendor portal via localStorage ─────────────────────
   const [menuItems, setMenuItems] = useState<MenuItem[]>(() => readSharedMenu());
 
@@ -485,7 +667,7 @@ export const CanteenStudentModule: React.FC = () => {
   const [pickupTime, setPickupTime] = useState<string>('');
 
   // Orders
-  const [orders, setOrders] = useState<CanteenOrderRecord[]>(() => lsGet(LS.orders, []));
+  const [orders, setOrders] = useState<CanteenOrderRecord[]>(() => sanitizeOrders(lsGet(LS.orders, [])));
 
   // Wallet
   const [balance, setBalance] = useState<number>(() => lsGet(LS.bal, 500));
@@ -808,10 +990,23 @@ export const CanteenStudentModule: React.FC = () => {
   const advanceStatus = (oid: string) => {
     setOrders(p => p.map(o => {
       if (o.id !== oid) return o;
-      const next: OrderStatus = o.orderStatus === 'Confirmed' ? 'Preparing' : o.orderStatus === 'Preparing' ? 'Ready' : o.orderStatus;
+      const next: OrderStatus =
+        o.orderStatus === 'Confirmed' ? 'Preparing' :
+        o.orderStatus === 'Preparing' ? 'Ready' :
+        o.orderStatus === 'Ready' ? 'Collected' : o.orderStatus;
       return { ...o, orderStatus: next };
     }));
     showToast('Order status updated!');
+  };
+
+  const markCollected = (oid: string) => {
+    setOrders(p => p.map(o => o.id === oid ? { ...o, orderStatus: 'Collected' as OrderStatus } : o));
+    showToast('Order marked as Collected and moved to History.');
+  };
+
+  const archiveAllActive = () => {
+    setOrders(p => p.map(o => (o.orderStatus !== 'Cancelled' && o.orderStatus !== 'Collected') ? { ...o, orderStatus: 'Collected' as OrderStatus } : o));
+    showToast('All active orders moved to History.');
   };
 
   // Cancel — always refund immediately, no vendor approval needed
@@ -848,18 +1043,28 @@ export const CanteenStudentModule: React.FC = () => {
 
   // Derived
   const { isOpen, meal: currentMeal } = getStatus();
+  const nextService = getNextService();
   const isSunday = new Date().getDay() === 0;
   const today = new Date().toLocaleDateString('en-IN', { weekday: 'long' });
-  const activeOrders = orders.filter(o => o.orderStatus !== 'Cancelled');
+  const tomorrowName = getTomorrowDayName();
+  const tomorrowUnlocked = isTomorrowMenuVisible();
+  const activeOrders = orders.filter(o => o.orderStatus !== 'Cancelled' && o.orderStatus !== 'Collected');
+
+  // Active menu source: today's (vendor-synced) or tomorrow's (static)
+  const activeMenuSource: MenuItem[] = menuDay === 'tomorrow' && tomorrowUnlocked
+    ? TOMORROW_MENU_ITEMS
+    : menuItems;
+
   const filteredMenu = (activeCat === 'All'
-    ? menuItems
-    : menuItems.filter(m => m.category === activeCat)
+    ? activeMenuSource
+    : activeMenuSource.filter(m => m.category === activeCat)
   ).filter(m => m.available !== false);
 
   const statusClass = (s: OrderStatus) => {
     if (s === 'Confirmed') return 'text-blue-400 bg-blue-500/10 border-blue-500/30';
     if (s === 'Preparing') return 'text-amber-400 bg-amber-500/10 border-amber-500/30';
     if (s === 'Ready') return 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30';
+    if (s === 'Collected') return 'text-purple-400 bg-purple-500/10 border-purple-500/30';
     return 'text-rose-400 bg-rose-500/10 border-rose-500/30';
   };
 
@@ -1005,8 +1210,11 @@ export const CanteenStudentModule: React.FC = () => {
               <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2"><Package className="w-4 h-4 text-purple-400" />Current Orders</h3>
               <button onClick={() => setView('my-orders')} className="text-xs text-amber-400 hover:text-amber-300 font-semibold">View All →</button>
             </div>
-            {activeOrders.length === 0 ? (
-              <div className="py-8 text-center text-slate-500 text-xs"><ShoppingBag className="w-8 h-8 mx-auto mb-2 text-slate-700" />No active orders</div>
+            {(!isOpen || activeOrders.length === 0) ? (
+              <div className="py-8 text-center text-slate-500 text-xs">
+                <ShoppingBag className="w-8 h-8 mx-auto mb-2 text-slate-700" />
+                {!isOpen ? `Kitchen offline • Canteen closed (Next: ${nextService.meal})` : 'No active orders'}
+              </div>
             ) : (
               <div className="space-y-2">
                 {activeOrders.slice(0, 3).map(o => (
@@ -1059,9 +1267,77 @@ export const CanteenStudentModule: React.FC = () => {
       {/* ─── MENU ──────────────────────────────────────────────────────── */}
       {view === 'menu' && (
         <div className="space-y-4">
+          {!isOpen && (
+            <div className="p-3 bg-amber-500/10 border border-amber-500/25 rounded-2xl flex items-center justify-between text-xs text-amber-300">
+              <div className="flex items-center gap-2">
+                <Clock className="w-4 h-4 text-amber-400 shrink-0" />
+                <span>Canteen is currently closed. Browsing menu only — kitchen ordering opens at <strong className="text-white">{nextService.meal} ({nextService.time})</strong>.</span>
+              </div>
+            </div>
+          )}
+
+          {/* Today vs Tomorrow Day Switcher */}
+          <div className="flex items-center justify-between flex-wrap gap-2 p-1.5 bg-slate-900/90 border border-slate-800 rounded-2xl">
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuDay('today');
+                  setActiveCat('All');
+                }}
+                className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+                  menuDay === 'today'
+                    ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/20'
+                    : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                }`}
+              >
+                <Calendar className="w-3.5 h-3.5" />
+                Today's Menu ({today})
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (tomorrowUnlocked) {
+                    setMenuDay('tomorrow');
+                    setActiveCat('All');
+                  } else {
+                    showToast("Tomorrow's menu is available daily after 6:00 PM");
+                  }
+                }}
+                className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+                  menuDay === 'tomorrow'
+                    ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/20'
+                    : tomorrowUnlocked
+                    ? 'text-slate-400 hover:text-white hover:bg-slate-800'
+                    : 'text-slate-600 bg-slate-950/50 cursor-not-allowed border border-slate-800/60'
+                }`}
+                title={tomorrowUnlocked ? `View ${tomorrowName}'s menu` : 'Unlocks at 6:00 PM'}
+              >
+                {tomorrowUnlocked ? (
+                  <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                ) : (
+                  <Lock className="w-3.5 h-3.5 text-slate-500" />
+                )}
+                Tomorrow's Menu ({tomorrowName})
+                {!tomorrowUnlocked && (
+                  <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-800 text-slate-400 font-normal">
+                    After 6 PM
+                  </span>
+                )}
+              </button>
+            </div>
+
+            {menuDay === 'tomorrow' && (
+              <span className="text-[11px] text-amber-400/90 px-3 py-1 bg-amber-500/10 border border-amber-500/20 rounded-xl font-medium">
+                Browsing Advance Menu for {tomorrowName}
+              </span>
+            )}
+          </div>
+
           <div className="flex gap-2 overflow-x-auto pb-1">
-            {/* Build dynamic category list from current menu items */}
-            {['All', ...Array.from(new Set(menuItems.map(m => m.category)))].map(cat => (
+            {/* Build dynamic category list from active menu source */}
+            {['All', ...Array.from(new Set(activeMenuSource.map(m => m.category)))].map(cat => (
               <button key={cat} onClick={() => setActiveCat(cat)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap border transition-all ${activeCat === cat ? 'bg-amber-500 text-slate-950 border-amber-500' : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'}`}>
                 {cat}
@@ -1816,14 +2092,99 @@ export const CanteenStudentModule: React.FC = () => {
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-bold text-white flex items-center gap-2"><Package className="w-5 h-5 text-purple-400" />Current Orders</h2>
-            <span className="text-xs text-slate-400 font-mono">{activeOrders.length} active</span>
-          </div>
-          {activeOrders.length === 0 ? (
-            <div className="bg-slate-900/80 border border-slate-800 rounded-3xl py-16 text-center space-y-3">
-              <Package className="w-12 h-12 text-slate-700 mx-auto" />
-              <p className="text-slate-400">No active orders</p>
-              <button onClick={() => setView('menu')} className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold">Browse Menu</button>
+            <div className="flex items-center gap-2">
+              {activeOrders.length > 0 && (
+                <button
+                  onClick={archiveAllActive}
+                  className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-[11px] font-semibold border border-slate-700 transition-colors"
+                  title="Move all current active orders to the History tab"
+                >
+                  Move All to History
+                </button>
+              )}
+              <span className="text-xs text-slate-400 font-mono">{isOpen ? activeOrders.length : 0} active</span>
             </div>
+          </div>
+
+          {!isOpen && (
+            <div className="bg-rose-950/20 border border-rose-500/30 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-start sm:items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-rose-500/20 border border-rose-500/30 flex items-center justify-center shrink-0">
+                  <Utensils className="w-4 h-4 text-rose-400" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30">
+                      Canteen Closed
+                    </span>
+                    <span className="text-xs text-slate-400">{today}</span>
+                  </div>
+                  <p className="text-xs font-semibold text-slate-200 mt-0.5">
+                    Kitchen is offline — no active preparation in progress
+                  </p>
+                  <p className="text-[11px] text-slate-400">
+                    {isSunday
+                      ? 'Campus dining halls are closed on Sundays.'
+                      : `Next meal service begins with ${nextService.meal} at ${nextService.time}.`}
+                  </p>
+                </div>
+              </div>
+              {activeOrders.length > 0 && (
+                <button
+                  onClick={archiveAllActive}
+                  className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-semibold transition-colors border border-slate-700 shrink-0 whitespace-nowrap self-start sm:self-center"
+                >
+                  Move All to History →
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* When canteen is closed, always show the closed empty state — no active order cards */}
+          {!isOpen ? (
+              <div className="bg-slate-900/80 border border-slate-800 rounded-3xl py-12 px-6 text-center space-y-4">
+                <div className="w-16 h-16 rounded-3xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center mx-auto text-rose-400">
+                  <Store className="w-8 h-8" />
+                </div>
+                <div className="space-y-1">
+                  <h3 className="text-lg font-bold text-white">Canteen is Currently Closed</h3>
+                  <p className="text-xs text-slate-400 max-w-md mx-auto">
+                    {isSunday
+                      ? 'All campus canteen stalls are closed on Sundays.'
+                      : `The kitchen is offline. No live orders are in preparation right now. Next service begins with ${nextService.meal} at ${nextService.time}.`}
+                  </p>
+                </div>
+
+                {/* Operating Hours Table */}
+                <div className="max-w-md mx-auto bg-slate-950/60 border border-slate-800/80 rounded-2xl p-4 text-left">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5 flex items-center gap-1.5">
+                    <Clock className="w-3.5 h-3.5 text-amber-400" /> Canteen Meal Hours
+                  </p>
+                  <div className="grid grid-cols-2 gap-2 text-xs">
+                    {SCHEDULE.map(s => (
+                      <div key={s.meal} className="p-2.5 rounded-xl bg-slate-900/60 border border-slate-800/60">
+                        <span className="font-semibold text-slate-300">{s.meal}</span>
+                        <p className="text-[10px] text-slate-400 font-mono mt-0.5">{s.time}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-center gap-3 pt-2">
+                  <button onClick={() => setView('history')} className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition-colors border border-slate-700 flex items-center gap-1.5">
+                    <History className="w-4 h-4 text-slate-400" /> View Order History
+                  </button>
+                  <button onClick={() => setView('menu')} className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition-colors">
+                    Browse Menu
+                  </button>
+                </div>
+              </div>
+          ) : activeOrders.length === 0 ? (
+              <div className="bg-slate-900/80 border border-slate-800 rounded-3xl py-16 text-center space-y-3">
+                <Package className="w-12 h-12 text-slate-700 mx-auto" />
+                <p className="text-slate-400">No active orders</p>
+                <button onClick={() => setView('menu')} className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold">Browse Menu</button>
+              </div>
           ) : (
             <div className="space-y-4">
               {activeOrders.map(order => (
@@ -1866,7 +2227,7 @@ export const CanteenStudentModule: React.FC = () => {
                     </div>
                     <div className="flex justify-between text-[10px] font-mono text-slate-500">
                       {['Confirmed', 'Preparing', 'Ready', 'Collected'].map(s => (
-                        <span key={s} className={order.orderStatus === s ? (s === 'Ready' ? 'text-emerald-400' : s === 'Preparing' ? 'text-amber-400' : 'text-indigo-400') : ''}>{s}</span>
+                        <span key={s} className={order.orderStatus === s ? (s === 'Ready' ? 'text-emerald-400' : s === 'Preparing' ? 'text-amber-400' : s === 'Collected' ? 'text-purple-400' : 'text-indigo-400') : ''}>{s}</span>
                       ))}
                     </div>
                   </div>
@@ -1887,15 +2248,21 @@ export const CanteenStudentModule: React.FC = () => {
 
                   {/* Actions */}
                   <div className="flex gap-2">
-                    {order.orderStatus !== 'Ready' && order.orderStatus !== 'Cancelled' && (
+                    {order.orderStatus !== 'Collected' && order.orderStatus !== 'Cancelled' && (
                       <button onClick={() => advanceStatus(order.id)}
                         className="flex-1 py-2 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 text-xs font-bold border border-indigo-500/30 flex items-center justify-center gap-1.5">
-                        <RefreshCw className="w-3.5 h-3.5" />Advance Status (Demo)
+                        <RefreshCw className="w-3.5 h-3.5" />Advance Status ({order.orderStatus === 'Ready' ? 'Mark Collected' : 'Demo'})
+                      </button>
+                    )}
+                    {order.orderStatus !== 'Collected' && order.orderStatus !== 'Cancelled' && (
+                      <button onClick={() => markCollected(order.id)}
+                        className="py-2 px-3 rounded-xl bg-emerald-600/15 hover:bg-emerald-600/25 text-emerald-300 text-xs font-bold border border-emerald-500/30 whitespace-nowrap">
+                        Mark Collected
                       </button>
                     )}
                     {order.orderStatus !== 'Cancelled' && (
                       <button onClick={() => requestCancel(order)}
-                        className="py-2 px-4 rounded-xl bg-rose-600/10 hover:bg-rose-600/20 text-rose-400 text-xs font-bold border border-rose-500/20">
+                        className="py-2 px-4 rounded-xl bg-rose-600/10 hover:bg-rose-600/20 text-rose-400 text-xs font-bold border border-rose-500/20 whitespace-nowrap">
                         Cancel &amp; Refund
                       </button>
                     )}
