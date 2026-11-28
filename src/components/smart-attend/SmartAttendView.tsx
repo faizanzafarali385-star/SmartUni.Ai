@@ -68,7 +68,7 @@ export const SmartAttendView: React.FC = () => {
 
   const [cameraActive, setCameraActive] = useState(false);
   const [useVirtualSimulator, setUseVirtualSimulator] = useState(false);
-  const [livenessPrompt, setLivenessPrompt] = useState<'Blink your eyes' | 'Turn head slightly' | 'Smile naturally'>('Blink your eyes');
+  const [livenessPrompt, setLivenessPrompt] = useState<string>('Blink your eyes naturally');
   const [countdownSeconds, setCountdownSeconds] = useState(522); // 8m 42s
   const [manualReviewRequested, setManualReviewRequested] = useState(false);
   const [copiedHash, setCopiedHash] = useState(false);
@@ -96,6 +96,7 @@ export const SmartAttendView: React.FC = () => {
   const [stabilityIndex, setStabilityIndex] = useState<number>(95);
   const [earValue, setEarValue] = useState<number>(0.28);
   const [marValue, setMarValue] = useState<number>(0.38);
+  const [smileScoreValue, setSmileScoreValue] = useState<number>(0);
 
   // Live real-time biometric scan model inference cache
   const liveBioScanRef = useRef<{
@@ -103,6 +104,7 @@ export const SmartAttendView: React.FC = () => {
     prediction: FaceRecognitionResult | null;
     ear: number;
     mar: number;
+    smileScore: number;
     isBlinking: boolean;
     isSmiling: boolean;
     blinkCount: number;
@@ -112,6 +114,7 @@ export const SmartAttendView: React.FC = () => {
     prediction: null,
     ear: 0.28,
     mar: 0.38,
+    smileScore: 0,
     isBlinking: false,
     isSmiling: false,
     blinkCount: 0,
@@ -279,6 +282,7 @@ export const SmartAttendView: React.FC = () => {
               prediction: pred,
               ear: det.liveness.eyeAspectRatio,
               mar: det.liveness.mouthAspectRatio,
+              smileScore: det.liveness.smileScore,
               isBlinking: det.liveness.isBlinking,
               isSmiling: det.liveness.isSmiling,
               blinkCount: det.liveness.blinkCount,
@@ -287,6 +291,7 @@ export const SmartAttendView: React.FC = () => {
 
             setEarValue(det.liveness.eyeAspectRatio);
             setMarValue(det.liveness.mouthAspectRatio);
+            setSmileScoreValue(det.liveness.smileScore);
 
             if (det.guidance) {
               setGuidanceMsg(det.guidance.message);
@@ -666,7 +671,9 @@ export const SmartAttendView: React.FC = () => {
         // ── 7. Floating Guidance Pill (Below Box) ───────────────────────────
         const pillY = Math.min(height - 24, boxTop + boxH + 16);
         const pillText = step === 5
-          ? `LIVENESS: ${livenessPrompt.toUpperCase()}`
+          ? (livenessStage === 1
+              ? `LIVENESS: ${livenessPrompt.toUpperCase()} • EAR: ${earValue.toFixed(2)}`
+              : `LIVENESS: ${livenessPrompt.toUpperCase()} • SMILE: ${Math.round(smileScoreValue)}%`)
           : guidanceMsg.toUpperCase();
 
         ctx.font = 'bold 9px monospace';
@@ -765,43 +772,90 @@ export const SmartAttendView: React.FC = () => {
     setScanScore(resolvedConfidence);
     await new Promise((r) => setTimeout(r, 800));
 
-    // Step 5: Liveness verified (Dual-phase interactive challenge)
+    // Step 5: Liveness verified (Genuine biological interactive challenge)
     setStep(5);
     setLivenessStage(1);
-    setLivenessPrompt('Blink your eyes');
+    setLivenessPrompt('Blink your eyes naturally');
+    setLivenessProgress(0);
+    setChallengePassed(false);
 
-    // Actively monitor for real biological blink from EAR
-    let blinkElapsed = 0;
-    const initialBlinkCount = liveBioScanRef.current.blinkCount;
-    while (blinkElapsed < 12) {
-      await new Promise((r) => setTimeout(r, 200));
-      blinkElapsed++;
-      setLivenessProgress(Math.min(95, blinkElapsed * 10));
-      if (liveBioScanRef.current.isBlinking || liveBioScanRef.current.blinkCount > initialBlinkCount) {
+    // Stage 1: Real Biological Eye Blink Challenge
+    // Actively monitor for genuine biological blink transition from EAR
+    let blinkElapsedMs = 0;
+    const startBlinkCount = liveBioScanRef.current.blinkCount;
+    let blinkVerified = false;
+
+    while (blinkElapsedMs < 25000) {
+      await new Promise((r) => setTimeout(r, 100));
+      blinkElapsedMs += 100;
+
+      const currentBlinks = liveBioScanRef.current.blinkCount;
+      const isCurrentlyBlinking = liveBioScanRef.current.isBlinking;
+      const liveEar = liveBioScanRef.current.ear;
+
+      if (currentBlinks > startBlinkCount || isCurrentlyBlinking) {
+        blinkVerified = true;
         setLivenessProgress(100);
+        setChallengePassed(true);
         break;
+      } else {
+        if (liveEar < 0.20) {
+          setLivenessProgress(65);
+        } else {
+          setLivenessProgress(0);
+        }
       }
     }
-    setChallengePassed(true);
-    await new Promise((r) => setTimeout(r, 350));
 
+    if (!blinkVerified) {
+      setFailureReason('Liveness verification failed: No eye blink detected within 25 seconds.');
+      setFailureNextStep('Please position your face directly in the frame and blink naturally when prompted.');
+      setStep(-1);
+      stopCamera();
+      return;
+    }
+
+    await new Promise((r) => setTimeout(r, 600));
+
+    // Stage 2: Genuine Natural Smile Challenge
     setLivenessStage(2);
     setChallengePassed(false);
-    setLivenessPrompt('Smile naturally');
-    let smileElapsed = 0;
-    while (smileElapsed < 12) {
-      await new Promise((r) => setTimeout(r, 200));
-      smileElapsed++;
-      setLivenessProgress(Math.min(95, smileElapsed * 10));
-      if (liveBioScanRef.current.isSmiling) {
-        setLivenessProgress(100);
-        break;
+    setLivenessPrompt('Smile naturally at the camera');
+    setLivenessProgress(0);
+
+    let smileElapsedMs = 0;
+    let smileVerified = false;
+    let consecutiveSmileTicks = 0;
+
+    while (smileElapsedMs < 25000) {
+      await new Promise((r) => setTimeout(r, 100));
+      smileElapsedMs += 100;
+
+      const liveSmileScore = liveBioScanRef.current.smileScore || 0;
+      setLivenessProgress(liveSmileScore);
+
+      if (liveSmileScore >= 70 || liveBioScanRef.current.isSmiling) {
+        consecutiveSmileTicks++;
+        if (consecutiveSmileTicks >= 3) {
+          smileVerified = true;
+          setLivenessProgress(100);
+          setChallengePassed(true);
+          break;
+        }
+      } else {
+        consecutiveSmileTicks = 0;
       }
     }
-    setLivenessProgress(100);
-    setChallengePassed(true);
-    await new Promise((r) => setTimeout(r, 400));
 
+    if (!smileVerified) {
+      setFailureReason('Liveness verification failed: No genuine smile detected within 25 seconds.');
+      setFailureNextStep('Please smile naturally at the camera when the smile challenge prompt appears.');
+      setStep(-1);
+      stopCamera();
+      return;
+    }
+
+    await new Promise((r) => setTimeout(r, 600));
     stopCamera();
 
     // Step 6: Attendance marked
@@ -879,32 +933,84 @@ export const SmartAttendView: React.FC = () => {
 
     setStep(5);
     setLivenessStage(1);
-    setLivenessPrompt('Blink your eyes');
-    let blinkWait = 0;
-    const initialBlinks = liveBioScanRef.current.blinkCount;
-    while (blinkWait < 8) {
-      await new Promise((r) => setTimeout(r, 200));
-      blinkWait++;
-      setLivenessProgress(Math.min(95, blinkWait * 14));
-      if (liveBioScanRef.current.isBlinking || liveBioScanRef.current.blinkCount > initialBlinks) break;
+    setLivenessPrompt('Blink your eyes naturally');
+    setLivenessProgress(0);
+    setChallengePassed(false);
+
+    let blinkElapsedMs = 0;
+    const startBlinks = liveBioScanRef.current.blinkCount;
+    let blinkVerified = false;
+
+    while (blinkElapsedMs < 25000) {
+      await new Promise((r) => setTimeout(r, 100));
+      blinkElapsedMs += 100;
+
+      const currentBlinks = liveBioScanRef.current.blinkCount;
+      const isCurrentlyBlinking = liveBioScanRef.current.isBlinking;
+      const liveEar = liveBioScanRef.current.ear;
+
+      if (currentBlinks > startBlinks || isCurrentlyBlinking) {
+        blinkVerified = true;
+        setLivenessProgress(100);
+        setChallengePassed(true);
+        break;
+      } else {
+        if (liveEar < 0.20) {
+          setLivenessProgress(65);
+        } else {
+          setLivenessProgress(0);
+        }
+      }
     }
-    setLivenessProgress(100);
-    setChallengePassed(true);
-    await new Promise((r) => setTimeout(r, 350));
+
+    if (!blinkVerified) {
+      setFailureReason('Liveness verification failed: No eye blink detected within 25 seconds.');
+      setFailureNextStep('Please position your face directly in the frame and blink naturally when prompted.');
+      setStep(-1);
+      stopCamera();
+      return;
+    }
+
+    await new Promise((r) => setTimeout(r, 600));
 
     setLivenessStage(2);
     setChallengePassed(false);
-    setLivenessPrompt('Smile naturally');
-    let smileWait = 0;
-    while (smileWait < 8) {
-      await new Promise((r) => setTimeout(r, 200));
-      smileWait++;
-      setLivenessProgress(Math.min(95, smileWait * 14));
-      if (liveBioScanRef.current.isSmiling) break;
+    setLivenessPrompt('Smile naturally at the camera');
+    setLivenessProgress(0);
+
+    let smileElapsedMs = 0;
+    let smileVerified = false;
+    let consecutiveSmileTicks = 0;
+
+    while (smileElapsedMs < 25000) {
+      await new Promise((r) => setTimeout(r, 100));
+      smileElapsedMs += 100;
+
+      const liveSmileScore = liveBioScanRef.current.smileScore || 0;
+      setLivenessProgress(liveSmileScore);
+
+      if (liveSmileScore >= 70 || liveBioScanRef.current.isSmiling) {
+        consecutiveSmileTicks++;
+        if (consecutiveSmileTicks >= 3) {
+          smileVerified = true;
+          setLivenessProgress(100);
+          setChallengePassed(true);
+          break;
+        }
+      } else {
+        consecutiveSmileTicks = 0;
+      }
     }
-    setLivenessProgress(100);
-    setChallengePassed(true);
-    await new Promise((r) => setTimeout(r, 400));
+
+    if (!smileVerified) {
+      setFailureReason('Liveness verification failed: No genuine smile detected within 25 seconds.');
+      setFailureNextStep('Please smile naturally at the camera when the smile challenge prompt appears.');
+      setStep(-1);
+      stopCamera();
+      return;
+    }
+
+    await new Promise((r) => setTimeout(r, 600));
 
     stopCamera();
 
@@ -1391,6 +1497,11 @@ export const SmartAttendView: React.FC = () => {
                             </span>
                             <span className="text-xs font-bold text-white flex items-center gap-1.5">
                               {livenessPrompt}
+                              {livenessStage === 2 && !challengePassed && (
+                                <span className="text-[10px] text-amber-300 font-mono font-normal">
+                                  ({Math.round(livenessProgress)}%)
+                                </span>
+                              )}
                               {challengePassed && (
                                 <span className="text-[10px] text-emerald-400 font-mono font-bold">
                                   [CONFIRMED ✓]
@@ -1412,7 +1523,7 @@ export const SmartAttendView: React.FC = () => {
 
                     <div className="flex items-center gap-2.5 shrink-0">
                       <span className="hidden sm:inline text-slate-300 font-bold bg-slate-800/80 px-2 py-0.5 rounded border border-slate-700">
-                        EAR: {earValue.toFixed(2)} | MAR: {marValue.toFixed(2)}
+                        EAR: {earValue.toFixed(2)} ({earValue < 0.17 ? 'BLINK' : 'OPEN'}) | SMILE: {Math.round(smileScoreValue)}%
                       </span>
                       <span className="text-emerald-400 font-bold flex items-center gap-1">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />

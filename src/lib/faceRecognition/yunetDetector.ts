@@ -29,10 +29,17 @@ export class YuNetDetector {
   public scoreThreshold: number = 0.35; // Sensitive detection
   public nmsThreshold: number = 0.40;
 
-  // Blink and liveness tracking
-  private prevEar: number = 0.30;
+  // Real Biological Eye Aspect Ratio (EAR) & Blink State Machine
+  private baselineEar: number = 0.28;
+  private earBuffer: number[] = [];
+  private blinkState: 'open' | 'closing' | 'cooldown' = 'open';
+  private dipFrames: number = 0;
+  private cooldownFrames: number = 0;
   private blinkCount: number = 0;
-  private blinkCooldown: number = 0;
+
+  // Dynamic Personal Neutral Resting Baseline & Smile Tracking
+  private baselineMar: number = 0.58;
+  private neutralFramesCount: number = 0;
 
   constructor() {
     configureOrtWasm();
@@ -257,7 +264,7 @@ export class YuNetDetector {
 
     // Synthesize full 68-point anthropometric landmarks anchored to YuNet keypoints
     const landmarks = this.synthesizeLandmarks(best.box, best.kps);
-    const liveness = this.analyzeLiveness(best.box, best.kps, landmarks);
+    const liveness = this.analyzeLiveness(best.box, best.kps, landmarks, padX, padY, scale);
     const guidance = this.computeGuidance(best.box, best.kps, srcW, srcH, liveness);
 
     return {
@@ -427,73 +434,175 @@ export class YuNetDetector {
     };
   }
 
-  private earBuffer: number[] = [];
+  /**
+   * Directly samples actual eye region pixels to compute genuine Eye Openness Index.
+   * Compares central pupil darkness and eyelid edge contrast against surrounding skin.
+   */
+  private measureEyeAperture(cx: number, cy: number, eyeDist: number): number {
+    if (!this.offscreenCtx || !this.offscreenCanvas) return 0.28;
+
+    const halfW = Math.max(4, Math.round(eyeDist * 0.16));
+    const halfH = Math.max(3, Math.round(eyeDist * 0.12));
+    const x0 = Math.max(0, Math.min(this.offscreenCanvas.width - halfW * 2, Math.round(cx - halfW)));
+    const y0 = Math.max(0, Math.min(this.offscreenCanvas.height - halfH * 2, Math.round(cy - halfH)));
+    const w = halfW * 2;
+    const h = halfH * 2;
+
+    try {
+      const imgData = this.offscreenCtx.getImageData(x0, y0, w, h);
+      const data = imgData.data;
+
+      // Calculate row-average luminance across vertical cross-sections
+      const rowLuma = new Float32Array(h);
+      for (let y = 0; y < h; y++) {
+        let sum = 0;
+        for (let x = 0; x < w; x++) {
+          const idx = (y * w + x) * 4;
+          sum += 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+        }
+        rowLuma[y] = sum / w;
+      }
+
+      // Upper and lower eyelid boundary brightness vs center pupil darkness
+      const upperEyelid = (rowLuma[0] + rowLuma[1]) / 2;
+      const lowerEyelid = (rowLuma[h - 1] + rowLuma[h - 2]) / 2;
+      const midY = Math.floor(h / 2);
+      const centerPupil = (rowLuma[midY - 1] + rowLuma[midY] + (midY + 1 < h ? rowLuma[midY + 1] : rowLuma[midY])) / 3;
+
+      const skinSurround = Math.max(upperEyelid, lowerEyelid);
+      // Dip depth: when eye is open, dark pupil makes centerPupil significantly lower than skin
+      const contrastDip = Math.max(0, (skinSurround - centerPupil) / (skinSurround + 1));
+
+      // Calculate vertical edge gradient across horizontal eyelid boundaries
+      let gradSum = 0;
+      for (let y = 1; y < h - 1; y++) {
+        gradSum += Math.abs(rowLuma[y + 1] - rowLuma[y - 1]);
+      }
+      const vertGrad = gradSum / Math.max(1, h - 2);
+
+      // Openness metric: ~0.10 when closed (flat skin), ~0.30 when open (dark iris valley + eyelid edges)
+      const aperture = 0.10 + 0.26 * Math.min(1.0, contrastDip * 2.2 + (vertGrad / 20) * 0.4);
+      return Math.max(0.08, Math.min(0.42, aperture));
+    } catch {
+      return 0.28;
+    }
+  }
 
   /**
-   * Biological Eye Aspect Ratio (EAR) & Mouth Aspect Ratio (MAR) Liveness Analysis
+   * Genuine Biological Eye Aspect Ratio (EAR) & Mouth Aspect Ratio (MAR) Liveness Analysis
    */
   private analyzeLiveness(
     box: BoundingBox,
     kps: YuNetKeypoints,
-    landmarks: FaceLandmarks
+    landmarks: FaceLandmarks,
+    padX: number = 0,
+    padY: number = 0,
+    scale: number = 1.0
   ): LivenessMetrics {
-    // Inter-ocular distance
-    const eyeDist = Math.max(1, Math.hypot(kps.leftEye.x - kps.rightEye.x, kps.leftEye.y - kps.rightEye.y));
-    const eyeH = box.height * 0.082;
+    // Canvas coordinates of eye keypoints
+    const leftEyeCanvasX = padX + kps.leftEye.x * scale;
+    const leftEyeCanvasY = padY + kps.leftEye.y * scale;
+    const rightEyeCanvasX = padX + kps.rightEye.x * scale;
+    const rightEyeCanvasY = padY + kps.rightEye.y * scale;
 
-    // EAR: height / width
-    const ear = eyeH / (eyeDist * 0.35);
+    const eyeDistCanvas = Math.max(1, Math.hypot(leftEyeCanvasX - rightEyeCanvasX, leftEyeCanvasY - rightEyeCanvasY));
+    const eyeDistSrc = Math.max(1, Math.hypot(kps.leftEye.x - kps.rightEye.x, kps.leftEye.y - kps.rightEye.y));
 
-    this.earBuffer.push(ear);
-    if (this.earBuffer.length > 8) this.earBuffer.shift();
+    // Sample real eye apertures directly from image pixels
+    const leftAperture = this.measureEyeAperture(leftEyeCanvasX, leftEyeCanvasY, eyeDistCanvas);
+    const rightAperture = this.measureEyeAperture(rightEyeCanvasX, rightEyeCanvasY, eyeDistCanvas);
+    const rawEar = (leftAperture + rightAperture) / 2;
 
-    // Check for biological blink pattern: baseline open (>0.24) -> dipped (<0.20) -> re-opened (>0.22)
-    let isBlinking = false;
-    if (this.earBuffer.length >= 4) {
-      const minEar = Math.min(...this.earBuffer.slice(-4));
-      const latestEar = this.earBuffer[this.earBuffer.length - 1];
-      if (minEar < 0.20 && latestEar >= 0.22 && this.blinkCooldown === 0) {
-        isBlinking = true;
-        this.blinkCount++;
-        this.blinkCooldown = 10; // Cooldown to avoid duplicate count
-      }
-    }
-
-    if (this.blinkCooldown > 0) {
-      this.blinkCooldown--;
-    } else if (ear < 0.19 && this.prevEar >= 0.19) {
-      isBlinking = true;
-      this.blinkCount++;
-      this.blinkCooldown = 10;
-    }
-    this.prevEar = ear;
-
-    // MAR: Mouth width / Eye distance
-    const mouthW = Math.hypot(kps.leftMouth.x - kps.rightMouth.x, kps.leftMouth.y - kps.rightMouth.y);
-    const mar = mouthW / eyeDist;
-    const isSmiling = mar > 0.55;
+    this.earBuffer.push(rawEar);
+    if (this.earBuffer.length > 5) this.earBuffer.shift();
+    const smoothedEar = this.earBuffer.reduce((a, b) => a + b, 0) / this.earBuffer.length;
 
     // Head orientation angles
     const headRoll = (Math.atan2(kps.leftEye.y - kps.rightEye.y, kps.leftEye.x - kps.rightEye.x) * 180) / Math.PI;
     const midEyeX = (kps.rightEye.x + kps.leftEye.x) / 2;
-    const noseOffset = (kps.noseTip.x - midEyeX) / (eyeDist * 0.5);
+    const noseOffset = (kps.noseTip.x - midEyeX) / (eyeDistSrc * 0.5);
     const headYaw = Math.max(-45, Math.min(45, noseOffset * 30));
     const midEyeY = (kps.rightEye.y + kps.leftEye.y) / 2;
     const mouthY = (kps.rightMouth.y + kps.leftMouth.y) / 2;
     const noseRatio = (kps.noseTip.y - midEyeY) / Math.max(1, mouthY - midEyeY);
     const headPitch = Math.max(-30, Math.min(30, (noseRatio - 0.5) * 60));
 
+    // Adaptive open-eye baseline tracking
+    if (smoothedEar >= 0.22 && Math.abs(headYaw) < 20 && Math.abs(headPitch) < 20) {
+      this.baselineEar = 0.95 * this.baselineEar + 0.05 * smoothedEar;
+    }
+
+    // Blink State Machine
+    const dipThreshold = Math.max(0.15, this.baselineEar * 0.65);
+    const recoveryThreshold = Math.max(0.20, this.baselineEar * 0.82);
+
+    let isBlinking = false;
+
+    if (this.blinkState === 'open') {
+      if (smoothedEar < dipThreshold) {
+        this.blinkState = 'closing';
+        this.dipFrames = 1;
+      }
+    } else if (this.blinkState === 'closing') {
+      if (smoothedEar < dipThreshold) {
+        this.dipFrames++;
+        if (this.dipFrames > 14) { // Held shut too long (>450ms) -> squint/closed, not a quick blink
+          this.blinkState = 'cooldown';
+          this.cooldownFrames = 8;
+        }
+      } else if (smoothedEar >= recoveryThreshold) {
+        // Re-opened within 1 to 12 frames (30ms - 400ms): Genuine biological blink!
+        if (this.dipFrames >= 1 && this.dipFrames <= 12) {
+          this.blinkCount++;
+          isBlinking = true;
+          this.blinkState = 'cooldown';
+          this.cooldownFrames = 6;
+        } else {
+          this.blinkState = 'open';
+        }
+        this.dipFrames = 0;
+      }
+    } else if (this.blinkState === 'cooldown') {
+      this.cooldownFrames--;
+      if (this.cooldownFrames <= 0) {
+        this.blinkState = 'open';
+      }
+    }
+
+    // Real-Time Dynamic Mouth Aspect Ratio (MAR) & Smile Analysis
+    const mouthW = Math.hypot(kps.leftMouth.x - kps.rightMouth.x, kps.leftMouth.y - kps.rightMouth.y);
+    const currentMar = mouthW / eyeDistSrc;
+
+    // Track personal resting neutral baseline
+    if (this.neutralFramesCount < 12) {
+      this.baselineMar = 0.8 * this.baselineMar + 0.2 * currentMar;
+      this.neutralFramesCount++;
+    } else if (Math.abs(headYaw) < 18 && Math.abs(headPitch) < 18) {
+      if (currentMar < this.baselineMar * 1.05) {
+        // Refine resting neutral baseline only when mouth is not expanded
+        this.baselineMar = 0.97 * this.baselineMar + 0.03 * currentMar;
+      }
+    }
+
+    // A genuine smile expands mouth width by at least 14% to 25% over resting baseline
+    const smileRatio = Math.max(0, (currentMar - this.baselineMar * 1.04) / (this.baselineMar * 0.14));
+    const smileScore = Math.min(100, Math.round(smileRatio * 100));
+
+    // Genuine smile confirmed only when intensity is >= 70%
+    const isSmiling = smileScore >= 70;
+
     let livenessConfidence = 85;
     if (this.blinkCount > 0) livenessConfidence += 10;
     if (isSmiling) livenessConfidence += 5;
 
     return {
-      eyeAspectRatio: ear,
-      mouthAspectRatio: mar,
+      eyeAspectRatio: Math.round(smoothedEar * 100) / 100,
+      mouthAspectRatio: Math.round(currentMar * 100) / 100,
+      smileScore,
       headPitch,
       headYaw,
       headRoll,
-      isBlinking: isBlinking || ear < 0.19,
+      isBlinking,
       isSmiling,
       blinkCount: this.blinkCount,
       livenessConfidence: Math.min(100, livenessConfidence),

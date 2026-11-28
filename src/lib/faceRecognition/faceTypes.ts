@@ -41,8 +41,9 @@ export interface FaceLandmarks extends YuNetKeypoints {
 }
 
 export interface LivenessMetrics {
-  eyeAspectRatio: number; // EAR: < 0.20 indicates closed eye (blink)
-  mouthAspectRatio: number; // MAR: > 0.40 indicates smile / open
+  eyeAspectRatio: number; // EAR: ~0.28 open, < 0.16 closed
+  mouthAspectRatio: number; // MAR: mouth width / eye distance
+  smileScore: number; // 0 - 100% genuine smile intensity
   headPitch: number; // degrees vertical
   headYaw: number; // degrees horizontal
   headRoll: number; // degrees tilt

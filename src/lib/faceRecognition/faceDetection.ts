@@ -352,7 +352,11 @@ export class FaceDetectionEngine {
     const mouthHeight = Math.hypot(lipTop.x - lipBottom.x, lipTop.y - lipBottom.y);
     const mouthWidth = Math.hypot(lipLeft.x - lipRight.x, lipLeft.y - lipRight.y) || 1;
     const mar = mouthHeight / mouthWidth;
-    const isSmiling = mar > 0.45;
+    
+    // Genuine smile requires mouth widening and height expansion
+    const smileRatio = Math.max(0, (mar - 0.46) / 0.16);
+    const smileScore = Math.min(100, Math.round(smileRatio * 100));
+    const isSmiling = smileScore >= 70;
 
     const eyeMidX = (landmarks.leftEye.x + landmarks.rightEye.x) / 2;
     const eyeMidY = (landmarks.leftEye.y + landmarks.rightEye.y) / 2;
@@ -370,6 +374,7 @@ export class FaceDetectionEngine {
     return {
       eyeAspectRatio: ear,
       mouthAspectRatio: mar,
+      smileScore,
       headPitch,
       headYaw,
       headRoll,
