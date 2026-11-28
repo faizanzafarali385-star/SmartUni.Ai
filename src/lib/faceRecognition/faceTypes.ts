@@ -52,6 +52,14 @@ export interface LivenessMetrics {
   livenessConfidence: number; // 0 - 100%
 }
 
+export interface FaceGuidance {
+  status: 'optimal' | 'too_far' | 'too_close' | 'off_center' | 'tilted' | 'low_light' | 'hold_still';
+  message: string;
+  isCentered: boolean;
+  lightingScore: number; // 0 - 100%
+  stabilityScore: number; // 0 - 100%
+}
+
 export interface DetectedFace {
   box: BoundingBox;
   confidence: number;
@@ -60,6 +68,8 @@ export interface DetectedFace {
   embedding: Float32Array; // 512-d ArcFace or 128-d fallback
   arcfaceEmbedding?: Float32Array; // 512-dimensional normalized deep feature vector
   modelUsed?: 'yunet_arcface' | 'hybrid_cv';
+  guidance?: FaceGuidance;
+  inferenceTimeMs?: number;
 }
 
 export interface StudentIdentity {

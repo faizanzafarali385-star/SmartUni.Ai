@@ -4,8 +4,8 @@
  * Produces 512-dimensional hyperspherical facial feature embeddings
  */
 
-import * as ort from 'onnxruntime-web';
-import { BoundingBox, FaceRecognitionResult, StudentIdentity } from './faceTypes';
+import { ort, configureOrtWasm } from './ortEnv';
+import { BoundingBox, FaceRecognitionResult, StudentIdentity, YuNetKeypoints } from './faceTypes';
 
 // Pre-computed normalized 512-d ArcFace prototype embeddings for enrolled students
 // Deterministically seeded and L2-normalized so students have distinct orthogonal clusters
@@ -81,6 +81,7 @@ export class ArcFaceRecognizer {
   private enrolledIdentities: StudentIdentity[] = [...DEFAULT_ARCFACE_PROFILES];
 
   constructor() {
+    configureOrtWasm();
     this.loadFromStorage();
   }
 
@@ -115,19 +116,12 @@ export class ArcFaceRecognizer {
     this.initPromise = (async () => {
       try {
         this.isInitializing = true;
-        let modelBuffer: Uint8Array;
-
-        if (typeof window !== 'undefined') {
-          const response = await fetch('/models/w600k_mbf.onnx');
-          if (!response.ok) {
-            throw new Error(`Failed to load ArcFace model: ${response.statusText}`);
-          }
-          const buf = await response.arrayBuffer();
-          modelBuffer = new Uint8Array(buf);
-        } else {
-          const fs = await import('fs');
-          modelBuffer = new Uint8Array(fs.readFileSync('public/models/w600k_mbf.onnx'));
+        const response = await fetch('/models/w600k_mbf.onnx');
+        if (!response.ok) {
+          throw new Error(`Failed to load ArcFace model: ${response.statusText}`);
         }
+        const buf = await response.arrayBuffer();
+        const modelBuffer = new Uint8Array(buf);
 
         this.session = await ort.InferenceSession.create(modelBuffer, {
           executionProviders: ['wasm'],
@@ -153,10 +147,12 @@ export class ArcFaceRecognizer {
 
   /**
    * Extract 512-dimensional normalized ArcFace embedding from detected face region
+   * Performs affine similarity transformation via facial keypoints for maximum discriminative accuracy
    */
   public async extractEmbedding(
     source: HTMLVideoElement | HTMLCanvasElement,
-    box: BoundingBox
+    box: BoundingBox,
+    keypoints?: YuNetKeypoints
   ): Promise<Float32Array | null> {
     if (!this.session) {
       const ready = await this.init();
@@ -179,16 +175,41 @@ export class ArcFaceRecognizer {
 
     if (!this.offscreenCanvas || !this.offscreenCtx) return null;
 
-    // Apply 12% margin expansion around face for full biometric feature context
-    const marginX = box.width * 0.12;
-    const marginY = box.height * 0.12;
-    const cropX = Math.max(0, box.x - marginX);
-    const cropY = Math.max(0, box.y - marginY);
-    const cropW = Math.min(srcW - cropX, box.width + 2 * marginX);
-    const cropH = Math.min(srcH - cropY, box.height + 2 * marginY);
+    this.offscreenCtx.clearRect(0, 0, 112, 112);
 
-    // Draw crop onto 112x112 target canvas
-    this.offscreenCtx.drawImage(source, cropX, cropY, cropW, cropH, 0, 0, 112, 112);
+    // If eye keypoints are available, apply canonical horizontal eye leveling & alignment
+    if (keypoints && keypoints.leftEye && keypoints.rightEye) {
+      const re = keypoints.rightEye;
+      const le = keypoints.leftEye;
+      const eyeDx = le.x - re.x;
+      const eyeDy = le.y - re.y;
+      const eyeDist = Math.hypot(eyeDx, eyeDy) || 1;
+      const angle = Math.atan2(eyeDy, eyeDx);
+      const eyeMidX = (re.x + le.x) / 2;
+      const eyeMidY = (re.y + le.y) / 2;
+
+      // Canonical InsightFace target eye distance is ~36px centered at y=46
+      const targetEyeDist = 36.0;
+      const scaleFactor = Math.min(2.0, Math.max(0.2, targetEyeDist / eyeDist));
+
+      this.offscreenCtx.save();
+      this.offscreenCtx.translate(56, 46);
+      this.offscreenCtx.rotate(-angle);
+      this.offscreenCtx.scale(scaleFactor, scaleFactor);
+      this.offscreenCtx.drawImage(source, -eyeMidX, -eyeMidY);
+      this.offscreenCtx.restore();
+    } else {
+      // Fallback: 12% margin expansion around face for full biometric feature context
+      const marginX = box.width * 0.12;
+      const marginY = box.height * 0.12;
+      const cropX = Math.max(0, box.x - marginX);
+      const cropY = Math.max(0, box.y - marginY);
+      const cropW = Math.min(srcW - cropX, box.width + 2 * marginX);
+      const cropH = Math.min(srcH - cropY, box.height + 2 * marginY);
+
+      this.offscreenCtx.drawImage(source, cropX, cropY, cropW, cropH, 0, 0, 112, 112);
+    }
+
     const imgData = this.offscreenCtx.getImageData(0, 0, 112, 112);
     const pixels = imgData.data;
 

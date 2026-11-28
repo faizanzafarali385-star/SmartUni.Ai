@@ -37,10 +37,10 @@ export class FaceDetectionEngine {
     try {
       const yuNetResult = await yuNetDetectorInstance.detect(source);
       if (yuNetResult) {
-        // Extract 512-dimensional ArcFace embedding from detected face region
+        // Extract 512-dimensional ArcFace embedding with canonical eye alignment
         let arcfaceEmbedding: Float32Array | null = null;
         try {
-          arcfaceEmbedding = await arcFaceRecognizerInstance.extractEmbedding(source, yuNetResult.box);
+          arcfaceEmbedding = await arcFaceRecognizerInstance.extractEmbedding(source, yuNetResult.box, yuNetResult.keypoints);
         } catch (arcErr) {
           console.warn('[FaceDetectionEngine] ArcFace feature extraction skipped:', arcErr);
         }
@@ -56,6 +56,8 @@ export class FaceDetectionEngine {
           embedding: arcfaceEmbedding || legacyEmbedding,
           arcfaceEmbedding: arcfaceEmbedding || undefined,
           modelUsed: 'yunet_arcface',
+          guidance: yuNetResult.guidance,
+          inferenceTimeMs: yuNetResult.inferenceTimeMs,
         };
       }
     } catch (err) {
