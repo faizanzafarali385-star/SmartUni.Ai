@@ -164,9 +164,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [facultySessionActive, setFacultySessionActive] = useState<boolean>(true);
   const [activeCourseId, setActiveCourseId] = useState<string>('CS601');
 
+  // Authenticated user profile override (e.g. from Google Sign-In)
+  const [authUserOverride, setAuthUserOverride] = useState<UserProfile | null>(() => {
+    try {
+      const stored = localStorage.getItem('smartuni_user');
+      return stored ? (JSON.parse(stored) as UserProfile) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  useEffect(() => {
+    const handleUserUpdate = (e: Event) => {
+      const customEvent = e as CustomEvent<UserProfile | null>;
+      setAuthUserOverride(customEvent.detail || null);
+    };
+    window.addEventListener('smartuni:userupdate', handleUserUpdate);
+    return () => window.removeEventListener('smartuni:userupdate', handleUserUpdate);
+  }, []);
+
   // Compute active user profile based on role
   const currentUser: UserProfile =
-    currentRole === 'student'
+    authUserOverride && authUserOverride.role === currentRole
+      ? authUserOverride
+      : currentRole === 'student'
       ? MOCK_STUDENT
       : currentRole === 'faculty'
       ? MOCK_FACULTY

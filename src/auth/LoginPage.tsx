@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -28,6 +28,8 @@ import { AnimatedCheckbox } from './components/AnimatedCheckbox';
 import { AuthButton } from './components/AuthButton';
 import { DemoRoleChips } from './components/DemoRoleChips';
 import { SuccessOverlay } from './components/SuccessOverlay';
+import { GoogleSignInButton } from './components/GoogleSignInButton';
+import { GoogleAuthModal } from './components/GoogleAuthModal';
 
 const ROLE_TAB_CONFIG: Record<
   UserRole,
@@ -77,8 +79,11 @@ const ROLE_TAB_CONFIG: Record<
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { login, devLogin, devLoginEnabled, isAuthenticated, user } = useAuth();
+  const { login, loginWithGoogle, devLogin, devLoginEnabled, isAuthenticated, user } = useAuth();
   const prefersReduced = usePrefersReducedMotion();
+
+  // Google Modal state
+  const [isGoogleModalOpen, setIsGoogleModalOpen] = useState<boolean>(false);
 
   // Role state
   const [selectedRole, setSelectedRole] = useState<UserRole>('student');
@@ -194,6 +199,29 @@ export const LoginPage: React.FC = () => {
       setIsSuccessActive(true);
     } catch (err: any) {
       setErrorMsg(err.message || 'Quick login failed.');
+      setIsSubmitting(false);
+    }
+  };
+
+  // Google Auth Handler
+  const handleGoogleSignIn = async (googleAccount: {
+    email: string;
+    name: string;
+    picture?: string;
+    role: UserRole;
+    credential?: string;
+  }) => {
+    setErrorMsg(null);
+    setInfoMsg(null);
+    setIsSubmitting(true);
+    try {
+      const signedInUser = await loginWithGoogle(googleAccount);
+      setIsGoogleModalOpen(false);
+      setSelectedRole(signedInUser.role);
+      setSuccessRole(signedInUser.role);
+      setIsSuccessActive(true);
+    } catch (err: any) {
+      setErrorMsg(err.message || 'Google authentication failed. Please try again.');
       setIsSubmitting(false);
     }
   };
@@ -449,6 +477,23 @@ export const LoginPage: React.FC = () => {
                     </motion.div>
                   )}
 
+                  {/* Google Sign-In Section (New & Existing Users across all roles) */}
+                  <div className="space-y-3">
+                    <GoogleSignInButton
+                      role={selectedRole}
+                      onClick={() => setIsGoogleModalOpen(true)}
+                      disabled={isSubmitting || isSuccessActive}
+                    />
+                    <div className="relative flex items-center justify-center py-1">
+                      <div className="absolute inset-0 flex items-center">
+                        <div className="w-full border-t border-slate-800/80" />
+                      </div>
+                      <span className="relative px-3 bg-slate-900 text-[10px] font-mono uppercase tracking-wider text-slate-500">
+                        Or sign in with institutional ID
+                      </span>
+                    </div>
+                  </div>
+
                   {/* Auto-fill Sample Card */}
                   <div className="relative p-3.5 rounded-xl bg-slate-950/70 border border-slate-800/80 flex items-center justify-between text-xs overflow-hidden group">
                     {/* Slow moving shimmer along border */}
@@ -649,6 +694,15 @@ export const LoginPage: React.FC = () => {
           )}
         </motion.div>
       </div>
+
+      {/* ─── Google OAuth Account Selector Modal ──────────────────────── */}
+      <GoogleAuthModal
+        isOpen={isGoogleModalOpen}
+        onClose={() => setIsGoogleModalOpen(false)}
+        selectedRole={selectedRole}
+        onSelectAccount={handleGoogleSignIn}
+        isSubmitting={isSubmitting}
+      />
 
       {/* ─── Cinematic Success Overlay ────────────────────────────────────── */}
       <SuccessOverlay

@@ -148,6 +148,8 @@ let interventionsList: any[] = [
   },
 ];
 
+const registeredUsers: Map<string, UserProfile> = new Map();
+
 const getUserByRole = (role: string): UserProfile => {
   if (role === 'faculty') return MOCK_FACULTY;
   if (role === 'admin') return MOCK_ADMIN;
@@ -161,7 +163,83 @@ apiV1Router.get('/auth/status', (req: Request, res: Response) => {
     authenticated: true,
     mode: 'dev',
     devLoginEnabled: true,
+    googleAuthEnabled: true,
     platform: 'SmartUni.Ai Core',
+  });
+});
+
+apiV1Router.post('/auth/google', (req: Request, res: Response) => {
+  let { credential, email, name, picture, role } = req.body || {};
+
+  // If a Google ID token (credential) was passed, decode payload
+  if (credential && typeof credential === 'string') {
+    try {
+      const parts = credential.split('.');
+      if (parts.length === 3) {
+        const payload = JSON.parse(Buffer.from(parts[1], 'base64').toString('utf8'));
+        if (payload.email) email = payload.email;
+        if (payload.name) name = payload.name;
+        if (payload.picture) picture = payload.picture;
+      }
+    } catch (e) {
+      // ignore decoding error
+    }
+  }
+
+  if (!email || !String(email).trim()) {
+    return res.status(400).json({ detail: 'Google email address is required' });
+  }
+
+  const normalizedEmail = String(email).toLowerCase().trim();
+  const targetRole: UserRole = role || 'student';
+
+  let user = registeredUsers.get(normalizedEmail);
+  const isNewUser = !user;
+
+  if (!user) {
+    const idPrefix = targetRole === 'student' ? 'STU' : targetRole === 'faculty' ? 'FAC' : targetRole === 'admin' ? 'ADM' : 'CAN';
+    const randomNum = Math.floor(1000 + Math.random() * 9000);
+    const userId = `${idPrefix}-${randomNum}`;
+    const userName = name && String(name).trim() ? String(name).trim() : email.split('@')[0];
+    const userAvatar = picture || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(userName)}`;
+
+    user = {
+      id: userId,
+      name: userName,
+      email: normalizedEmail,
+      role: targetRole,
+      avatar: userAvatar,
+      phone: '+91 98765 43210',
+      department: targetRole === 'canteen' ? 'Central Food Court Operations' : 'Computer Science & Engineering',
+      ...(targetRole === 'student' && {
+        rollNumber: `0827CS22${Math.floor(1000 + Math.random() * 9000).toString().slice(0, 4)}`,
+        enrollmentId: `ENR-2022-CSE-${randomNum}`,
+        semester: 6,
+        program: 'B.Tech Computer Science & Engineering',
+        batch: '2022-2026',
+        cgpa: 8.75,
+        hostelRoom: 'BH-3, Room 402',
+        busRoute: 'Route 4 (South City)',
+      }),
+      ...(targetRole === 'faculty' && {
+        designation: 'Associate Professor & Lab Director',
+        assignedCourses: ['CS601: Distributed Systems', 'CS602: Cloud Computing'],
+      }),
+    };
+
+    registeredUsers.set(normalizedEmail, user);
+  } else if (role && user.role !== role) {
+    user.role = targetRole;
+  }
+
+  const token = `smartuni-google-jwt-${user.role}-${Date.now()}`;
+
+  res.json({
+    accessToken: token,
+    access_token: token,
+    tokenType: 'bearer',
+    user,
+    isNewUser,
   });
 });
 
@@ -215,8 +293,13 @@ apiV1Router.post('/auth/logout', (req: Request, res: Response) => {
 apiV1Router.get('/auth/me', (req: Request, res: Response) => {
   const authHeader = (req.headers.authorization || '').toLowerCase();
   const roleHeader = String(req.headers['x-role'] || req.query.role || '').toLowerCase();
-  let role = 'student';
+  const emailHeader = String(req.headers['x-user-email'] || req.query.email || '').toLowerCase().trim();
 
+  if (emailHeader && registeredUsers.has(emailHeader)) {
+    return res.json(registeredUsers.get(emailHeader));
+  }
+
+  let role = 'student';
   if (roleHeader === 'faculty' || authHeader.includes('faculty')) role = 'faculty';
   else if (roleHeader === 'admin' || authHeader.includes('admin')) role = 'admin';
   else if (roleHeader === 'canteen' || authHeader.includes('canteen')) role = 'canteen';
