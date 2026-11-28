@@ -1,0 +1,303 @@
+/* Isolated styles for SmartUni Transport MapLibre GL Integration */
+
+.smartuni-transport-map {
+  position: relative;
+  width: 100%;
+  border-radius: 1rem;
+  overflow: hidden;
+  background-color: #0f172a;
+}
+
+.smartuni-transport-map .smartuni-map-canvas {
+  width: 100%;
+  height: 100%;
+  min-height: 460px;
+}
+
+/* Custom Navigation Controls (offset from bottom bar so it never overlaps buttons) */
+.smartuni-transport-map .maplibregl-ctrl-bottom-right {
+  margin-bottom: 56px !important;
+  margin-right: 12px !important;
+  z-index: 20 !important;
+}
+
+.smartuni-transport-map .maplibregl-ctrl-group {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  border-radius: 0.75rem;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+  overflow: hidden;
+}
+
+:is(.dark .smartuni-transport-map) .maplibregl-ctrl-group {
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(51, 65, 85, 0.9);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+}
+
+.smartuni-transport-map .maplibregl-ctrl-group button {
+  width: 34px;
+  height: 34px;
+  border-bottom: 1px solid rgba(226, 232, 240, 0.6);
+  transition: background-color 0.15s ease;
+}
+
+:is(.dark .smartuni-transport-map) .maplibregl-ctrl-group button {
+  border-bottom: 1px solid rgba(51, 65, 85, 0.6);
+}
+
+.smartuni-transport-map .maplibregl-ctrl-group button:last-child {
+  border-bottom: none;
+}
+
+.smartuni-transport-map .maplibregl-ctrl-group button:hover {
+  background: rgba(241, 245, 249, 0.95);
+}
+
+:is(.dark .smartuni-transport-map) .maplibregl-ctrl-group button:hover {
+  background: rgba(30, 41, 59, 0.95);
+}
+
+/* Campus Central Marker (Single Main Landmark Badge) */
+.smartuni-campus-pin {
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  user-select: none;
+  transform: translate(-50%, -100%);
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  z-index: 35;
+}
+
+.smartuni-campus-pin:hover {
+  transform: translate(-50%, -105%) scale(1.06);
+  z-index: 45;
+}
+
+.smartuni-campus-badge {
+  background: linear-gradient(135deg, #4338ca 0%, #6d28d9 100%);
+  color: #ffffff;
+  padding: 5px 12px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 4px 16px rgba(67, 56, 202, 0.45);
+  border: 2px solid #ffffff;
+  white-space: nowrap;
+}
+
+.smartuni-campus-beacon {
+  width: 12px;
+  height: 12px;
+  background: #6366f1;
+  border: 2px solid #ffffff;
+  border-radius: 9999px;
+  margin-top: 2px;
+  position: relative;
+  box-shadow: 0 0 10px rgba(99, 102, 241, 0.7);
+}
+
+.smartuni-campus-beacon::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 9999px;
+  border: 2px solid #818cf8;
+  animation: smartuni-ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+/* Sub-POI Clean Pin (Non-overlapping icons: Hostel, Sports, Gate) */
+.smartuni-sub-poi-pin {
+  cursor: pointer;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 9999px;
+  background: #312e81;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  font-size: 12px;
+  transform: translate(-50%, -50%);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  z-index: 30;
+}
+
+.smartuni-sub-poi-pin:hover {
+  transform: translate(-50%, -50%) scale(1.25);
+  box-shadow: 0 4px 14px rgba(79, 70, 229, 0.5);
+  z-index: 46;
+}
+
+/* Tooltip on hover for Sub-POIs */
+.smartuni-sub-poi-pin .poi-hover-label {
+  display: none;
+  position: absolute;
+  bottom: 125%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #0f172a;
+  color: #f8fafc;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  pointer-events: none;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.smartuni-sub-poi-pin:hover .poi-hover-label {
+  display: block;
+}
+
+/* Bus Marker */
+.smartuni-bus-marker-wrapper {
+  cursor: pointer;
+  user-select: none;
+  transform: translate(-50%, -50%);
+  transition: transform 0.2s ease;
+  z-index: 40 !important;
+}
+
+.smartuni-bus-marker-wrapper:hover {
+  transform: translate(-50%, -50%) scale(1.12);
+  z-index: 50 !important;
+}
+
+.smartuni-bus-marker-card {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 700;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.3);
+  border: 2px solid #ffffff;
+  white-space: nowrap;
+}
+
+.smartuni-bus-marker-indigo {
+  background: #4f46e5;
+  color: #ffffff;
+}
+
+.smartuni-bus-marker-emerald {
+  background: #059669;
+  color: #ffffff;
+}
+
+.smartuni-bus-marker-pulse {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: #ffffff;
+  position: relative;
+}
+
+.smartuni-bus-marker-pulse::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.7);
+  animation: smartuni-ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+/* Stop Marker */
+.smartuni-stop-marker-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  cursor: pointer;
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  transition: transform 0.15s ease;
+  transform: translate(-50%, -50%);
+  z-index: 25;
+}
+
+.smartuni-stop-marker-dot:hover {
+  transform: translate(-50%, -50%) scale(1.5);
+  z-index: 38;
+}
+
+.smartuni-stop-passed {
+  background-color: #10b981;
+}
+
+.smartuni-stop-upcoming {
+  background-color: #f59e0b;
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.6);
+}
+
+/* Custom Popup */
+.smartuni-transport-map .maplibregl-popup {
+  max-width: 320px !important;
+  z-index: 60;
+}
+
+.smartuni-transport-map .maplibregl-popup-content {
+  padding: 0;
+  border-radius: 1rem;
+  overflow: hidden;
+  box-shadow: 0 12px 30px -5px rgba(0, 0, 0, 0.25), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  background: #ffffff;
+}
+
+:is(.dark .smartuni-transport-map) .maplibregl-popup-content {
+  background: #0f172a;
+  border: 1px solid rgba(51, 65, 85, 0.85);
+  color: #f8fafc;
+}
+
+.smartuni-transport-map .maplibregl-popup-close-button {
+  top: 8px;
+  right: 8px;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  color: #64748b;
+  font-size: 16px;
+  padding: 0;
+  transition: background-color 0.15s;
+}
+
+.smartuni-transport-map .maplibregl-popup-close-button:hover {
+  background: rgba(226, 232, 240, 0.6);
+  color: #0f172a;
+}
+
+:is(.dark .smartuni-transport-map) .maplibregl-popup-close-button:hover {
+  background: rgba(30, 41, 59, 0.8);
+  color: #ffffff;
+}
+
+.smartuni-transport-map .maplibregl-popup-tip {
+  border-top-color: #ffffff !important;
+}
+
+:is(.dark .smartuni-transport-map) .maplibregl-popup-tip {
+  border-top-color: #0f172a !important;
+}
+
+@keyframes smartuni-ping {
+  75%, 100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}

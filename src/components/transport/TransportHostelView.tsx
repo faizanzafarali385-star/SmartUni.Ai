@@ -4,6 +4,7 @@ import { PageHeader } from '../ui/PageHeader';
 import { Card } from '../ui/Card';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
+import { TransportMap } from './TransportMap';
 import {
   Bus,
   Home,
@@ -182,6 +183,16 @@ export const TransportHostelView: React.FC = () => {
 
       {activeTab === 'transport' && (
         <div className="space-y-6">
+          {/* Interactive MapLibre Transit Radar */}
+          <Card surface="elevated" className="overflow-hidden p-0 border border-slate-200 dark:border-slate-800 shadow-md">
+            <TransportMap
+              routes={busRoutes}
+              selectedRouteId={selectedRouteId}
+              onSelectRoute={setSelectedRouteId}
+              height="480px"
+            />
+          </Card>
+
           {/* Active Bus Telemetry Hero */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Bus Live Telemetry (8 cols) */}
