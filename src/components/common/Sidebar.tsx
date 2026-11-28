@@ -200,7 +200,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       title: 'Command',
       items: [
         { to: '/', label: 'Command Center', icon: LayoutDashboard },
-        { to: '/campus-ai', label: 'CampusAI 3D', icon: Bot, badge: 'Voice/3D', badgeTone: 'ai' },
+        { to: '/campus-ai', label: 'CampusAI 3D', icon: Bot },
       ],
     },
     {
@@ -208,7 +208,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       title: 'Learn',
       items: [
         { to: '/attendance', label: 'Attendance', icon: ShieldCheck },
-        { to: '/attendance/verify', label: 'SmartAttend AI', icon: Camera, badge: 'Live', badgeTone: 'success' },
+        { to: '/attendance/verify', label: 'SmartAttend AI', icon: Camera },
         { to: '/academics', label: 'Academics', icon: BookOpen },
         { to: '/exams', label: 'Exams & Schedule', icon: Calendar },
       ],

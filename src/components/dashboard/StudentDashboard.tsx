@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { useApp } from '../../context/AppContext';
@@ -90,10 +90,27 @@ const recentActivities: RecentActivityItem[] = [
   },
 ];
 
+function getTimeGreeting(date: Date = new Date()): string {
+  const hour = date.getHours();
+  if (hour >= 5 && hour < 12) return 'Good morning';
+  if (hour >= 12 && hour < 17) return 'Good afternoon';
+  if (hour >= 17 && hour < 21) return 'Good evening';
+  return 'Good night';
+}
+
 export const StudentDashboard: React.FC = () => {
   const navigate = useNavigate();
   const { currentUser, courses, canteenOrders, exams } = useApp();
   const shouldReduceMotion = useReducedMotion();
+
+  const [greeting, setGreeting] = useState<string>(() => getTimeGreeting());
+
+  useEffect(() => {
+    const updateGreeting = () => setGreeting(getTimeGreeting());
+    updateGreeting();
+    const interval = setInterval(updateGreeting, 60_000);
+    return () => clearInterval(interval);
+  }, []);
 
   const currentClass = courses.find((c) => c.isCurrentClass) || courses[0];
   const nextClass = courses[1] || courses[0];
@@ -136,7 +153,7 @@ export const StudentDashboard: React.FC = () => {
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-              Good morning, {currentUser.name.split(' ')[0]}
+              {greeting}, {currentUser.name.split(' ')[0]}
             </h1>
             <span className="text-xs px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 font-mono font-semibold border border-indigo-200 dark:border-indigo-800">
               Semester 6 • B.Tech CSE
