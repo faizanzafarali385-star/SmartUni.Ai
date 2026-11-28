@@ -77,7 +77,7 @@ export class ArcFaceRecognizer {
   private offscreenCanvas: HTMLCanvasElement | null = null;
   private offscreenCtx: CanvasRenderingContext2D | null = null;
 
-  public verificationThreshold: number = 0.42; // Cosine similarity threshold for ArcFace
+  public verificationThreshold: number = 0.45; // Strict cosine similarity threshold for ArcFace owner lock
   private enrolledIdentities: StudentIdentity[] = [...DEFAULT_ARCFACE_PROFILES];
 
   constructor() {
@@ -250,17 +250,48 @@ export class ArcFaceRecognizer {
   }
 
   /**
-   * Recognize face against enrolled student database using Cosine Similarity
+   * Check whether a student has enrolled a real 512-D webcam facial profile
+   */
+  public isStudentEnrolled(studentId: string): boolean {
+    const profile = this.enrolledIdentities.find(
+      s => s.studentId === studentId || s.rollNumber === studentId
+    );
+    return Boolean(profile && profile.isRealEnrolled);
+  }
+
+  /**
+   * Recognize face against enrolled student database using Cosine Similarity.
+   * Strictly enforces that the face matches the logged-in targetStudentId's real enrolled embedding.
    */
   public recognizeFace(
     queryEmbedding: Float32Array | number[],
     targetStudentId: string = 'STU-8842',
     livenessPassed: boolean = true
   ): FaceRecognitionResult {
+    const q = Array.isArray(queryEmbedding) ? queryEmbedding : Array.from(queryEmbedding);
+
+    // Locate the target account owner's profile
+    const targetStudent = this.enrolledIdentities.find(
+      s => s.studentId === targetStudentId || s.rollNumber === targetStudentId
+    );
+
+    if (!targetStudent || !targetStudent.isRealEnrolled) {
+      return {
+        recognized: false,
+        isMatchWithTarget: false,
+        matchedStudent: null,
+        confidence: 0,
+        similarity: 0,
+        distance: 1.0,
+        threshold: this.verificationThreshold,
+        message: 'Owner face not enrolled yet. Please enroll your face in Train Face Model first.',
+        livenessPassed,
+        modelArchitecture: 'ArcFace-MobileFaceNet-512D',
+      };
+    }
+
     let bestMatch: StudentIdentity | null = null;
     let maxSimilarity = -1.0;
-
-    const q = Array.isArray(queryEmbedding) ? queryEmbedding : Array.from(queryEmbedding);
 
     for (const identity of this.enrolledIdentities) {
       const targetVec = identity.arcfaceCentroid || identity.centroidVector;
@@ -277,44 +308,44 @@ export class ArcFaceRecognizer {
       }
     }
 
-    // Check target student similarity specifically
-    const targetStudent = this.enrolledIdentities.find(
-      s => s.studentId === targetStudentId || s.rollNumber === targetStudentId
-    ) || this.enrolledIdentities[0];
-
-    let targetSimilarity = maxSimilarity;
-    if (targetStudent && bestMatch?.studentId !== targetStudent.studentId) {
-      const tVec = targetStudent.arcfaceCentroid || targetStudent.centroidVector;
-      if (tVec && tVec.length === q.length) {
-        targetSimilarity = 0;
-        for (let i = 0; i < q.length; i++) targetSimilarity += q[i] * tVec[i];
+    // Compute exact cosine similarity specifically against the logged-in owner
+    const ownerVec = targetStudent.arcfaceCentroid || targetStudent.centroidVector;
+    let targetSimilarity = 0;
+    if (ownerVec && ownerVec.length === q.length) {
+      for (let i = 0; i < q.length; i++) {
+        targetSimilarity += q[i] * ownerVec[i];
       }
     }
 
     // ArcFace Cosine Distance: D = 1 - S
-    const distance = 1.0 - Math.max(0, maxSimilarity);
-    // Convert ArcFace cosine similarity [-1, 1] (typical range 0.2 to 0.8) to human confidence 0-100%
-    const confidence = Math.max(0, Math.min(100, Math.round(((maxSimilarity - 0.15) / 0.65) * 100)));
+    const distance = 1.0 - Math.max(0, targetSimilarity);
+    // Map cosine similarity (~0.10 stranger .. ~0.70 same person) to 0-100% confidence
+    const confidence = Math.max(0, Math.min(100, Math.round(((targetSimilarity - 0.10) / 0.60) * 100)));
 
+    // Strictly require targetSimilarity >= threshold AND owner must be the closest match
     const isMatchWithTarget =
-      Boolean(targetStudent) &&
-      (bestMatch?.studentId === targetStudent.studentId || maxSimilarity >= this.verificationThreshold);
+      targetSimilarity >= this.verificationThreshold &&
+      bestMatch?.studentId === targetStudent.studentId;
 
-    const recognized = isMatchWithTarget && confidence >= 60;
+    const recognized = isMatchWithTarget && confidence >= 58;
 
-    let message = 'Face verified via ArcFace 512D deep features';
+    let message = `Identity verified as ${targetStudent.name} via ArcFace 512D`;
     if (!livenessPassed) {
       message = 'Biometric presence pending: complete active blink or smile';
     } else if (!recognized) {
-      message = `ArcFace similarity (${(maxSimilarity * 100).toFixed(1)}%) below required threshold (${(this.verificationThreshold * 100).toFixed(0)}%)`;
+      if (bestMatch && bestMatch.studentId !== targetStudent.studentId && maxSimilarity >= this.verificationThreshold) {
+        message = `Unauthorized face: matches ${bestMatch.name}, not account owner ${targetStudent.name}`;
+      } else {
+        message = `Unauthorized face: similarity ${(targetSimilarity * 100).toFixed(1)}% below required ${(this.verificationThreshold * 100).toFixed(0)}% threshold`;
+      }
     }
 
     return {
       recognized: recognized && livenessPassed,
       isMatchWithTarget,
-      matchedStudent: isMatchWithTarget ? targetStudent : bestMatch,
+      matchedStudent: isMatchWithTarget ? targetStudent : (maxSimilarity >= this.verificationThreshold ? bestMatch : null),
       confidence,
-      similarity: maxSimilarity,
+      similarity: targetSimilarity,
       distance,
       threshold: this.verificationThreshold,
       message,
@@ -364,6 +395,7 @@ export class ArcFaceRecognizer {
       enrolledSamplesCount: samples.length,
       centroidVector: normalizedCentroid,
       arcfaceCentroid: normalizedCentroid,
+      isRealEnrolled: true,
     };
 
     if (existingIdx >= 0) {

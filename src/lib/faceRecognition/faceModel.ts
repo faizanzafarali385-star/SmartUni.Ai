@@ -317,6 +317,17 @@ export class FaceClassifierModel {
       throw new Error('At least one face sample embedding is required for training.');
     }
 
+    // 0. If 512-dimensional ArcFace embeddings are captured, enroll them directly in ArcFaceRecognizer
+    if (sampleEmbeddings[0].length === 512) {
+      arcFaceRecognizerInstance.enrollStudentProfile(
+        student.studentId,
+        student.name,
+        student.rollNumber,
+        student.department,
+        sampleEmbeddings
+      );
+    }
+
     // 1. Compute new centroid from samples
     const newCentroid = new Float32Array(EMBEDDING_DIM);
     for (const sample of sampleEmbeddings) {
@@ -449,6 +460,10 @@ export class FaceClassifierModel {
     } catch {
       // fallback to defaults
     }
+  }
+
+  public isStudentFaceEnrolled(studentId: string): boolean {
+    return arcFaceRecognizerInstance.isStudentEnrolled(studentId);
   }
 
   public resetToFactory(): void {

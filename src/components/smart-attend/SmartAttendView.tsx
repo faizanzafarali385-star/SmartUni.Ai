@@ -68,7 +68,7 @@ export const SmartAttendView: React.FC = () => {
 
   const [cameraActive, setCameraActive] = useState(false);
   const [useVirtualSimulator, setUseVirtualSimulator] = useState(false);
-  const [livenessPrompt, setLivenessPrompt] = useState<string>('Blink your eyes naturally');
+  const [livenessPrompt, setLivenessPrompt] = useState<string>('Smile naturally at the camera');
   const [countdownSeconds, setCountdownSeconds] = useState(522); // 8m 42s
   const [manualReviewRequested, setManualReviewRequested] = useState(false);
   const [copiedHash, setCopiedHash] = useState(false);
@@ -97,6 +97,9 @@ export const SmartAttendView: React.FC = () => {
   const [earValue, setEarValue] = useState<number>(0.28);
   const [marValue, setMarValue] = useState<number>(0.38);
   const [smileScoreValue, setSmileScoreValue] = useState<number>(0);
+  const [isFaceEnrolled, setIsFaceEnrolled] = useState<boolean>(() =>
+    faceClassifierModel.isStudentFaceEnrolled(currentUser.id)
+  );
 
   // Live real-time biometric scan model inference cache
   const liveBioScanRef = useRef<{
@@ -172,7 +175,7 @@ export const SmartAttendView: React.FC = () => {
       geofence: 'PASS (4.2m radius / Room 402)',
       wifiBSSID: 'PASS (eduroam-TB4-AP02)',
       faceVectorConfidence: `${scanScore > 0 ? scanScore.toFixed(1) : '99.4'}% (ArcFace 512D Authenticated)`,
-      passiveLiveness: 'PASS (Biological EAR Blink & MAR Smile Confirmed)',
+      passiveLiveness: 'PASS (Owner Biometric Lock Verified)',
       engine: 'YuNet-2023 DNN + ArcFace-MobileFaceNet-512D',
     },
   };
@@ -671,9 +674,7 @@ export const SmartAttendView: React.FC = () => {
         // ── 7. Floating Guidance Pill (Below Box) ───────────────────────────
         const pillY = Math.min(height - 24, boxTop + boxH + 16);
         const pillText = step === 5
-          ? (livenessStage === 1
-              ? `LIVENESS: ${livenessPrompt.toUpperCase()} • EAR: ${earValue.toFixed(2)}`
-              : `LIVENESS: ${livenessPrompt.toUpperCase()} • SMILE: ${Math.round(smileScoreValue)}%`)
+          ? `OWNER VERIFIED: ${currentUser.name.toUpperCase()}`
           : guidanceMsg.toUpperCase();
 
         ctx.font = 'bold 9px monospace';
@@ -734,6 +735,13 @@ export const SmartAttendView: React.FC = () => {
       return;
     }
 
+    if (!faceClassifierModel.isStudentFaceEnrolled(currentUser.id)) {
+      setFailureReason(`Biometric Face Lock Not Enrolled for ${currentUser.name}.`);
+      setFailureNextStep('Click "Train Face Model" in the header to register your face first so only your face can mark attendance.');
+      setStep(-1);
+      return;
+    }
+
     // Step 3: Face detected & 68-Point Mesh Scanning with Real-Time Head Tracking
     setStep(3);
     setScanScore(30.0);
@@ -742,120 +750,53 @@ export const SmartAttendView: React.FC = () => {
 
     // Actively wait for real detection from the live camera stream
     let detectionWait = 0;
-    while (!liveBioScanRef.current.detection && detectionWait < 14) {
+    while (!liveBioScanRef.current.detection && detectionWait < 20) {
       await new Promise((r) => setTimeout(r, 200));
       detectionWait++;
     }
 
     const currentDet = liveBioScanRef.current.detection;
-    if (currentDet) {
-      setFaceLocked(true);
-      setLandmarksCount(68);
+    if (!currentDet) {
+      setFailureReason('No face detected in the camera frame.');
+      setFailureNextStep('Ensure good lighting and position your face directly inside the scanning reticle.');
+      setStep(-1);
+      stopCamera();
+      return;
     }
-    setScanScore(88.4);
+
+    setFaceLocked(true);
+    setLandmarksCount(68);
+    setScanScore(Math.round(currentDet.confidence * 100));
     await new Promise((r) => setTimeout(r, 400));
 
-    // Step 4: Identity verified (ArcFace 512D inference)
+    // Step 4: Identity verified (Strict ArcFace 512D Owner-Only Inference)
     setStep(4);
-    let prediction: FaceRecognitionResult;
-    if (liveBioScanRef.current.prediction) {
-      prediction = liveBioScanRef.current.prediction;
-    } else if (currentDet?.embedding) {
-      prediction = faceClassifierModel.predict(currentDet.embedding, currentUser.id, true);
-    } else {
-      const defaultAnchor = new Float32Array(512);
-      prediction = faceClassifierModel.predict(defaultAnchor, currentUser.id, true);
-    }
+    const prediction: FaceRecognitionResult =
+      liveBioScanRef.current.prediction ||
+      faceClassifierModel.predict(currentDet.embedding, currentUser.id, true);
 
     setModelPrediction(prediction);
-    const resolvedConfidence = Math.max(94.2, prediction.confidence);
+    const resolvedConfidence = prediction.confidence;
     setScanScore(resolvedConfidence);
-    await new Promise((r) => setTimeout(r, 800));
+    await new Promise((r) => setTimeout(r, 600));
 
-    // Step 5: Liveness verified (Genuine biological interactive challenge)
+    if (!prediction.recognized || !prediction.isMatchWithTarget) {
+      setFailureReason(
+        `Unauthorized Face Detected: ${prediction.message}`
+      );
+      setFailureNextStep(
+        `Attendance is strictly locked to ${currentUser.name}. Another person cannot mark your attendance.`
+      );
+      setStep(-1);
+      stopCamera();
+      return;
+    }
+
+    // Step 5: Owner Biometric Lock Confirmed -> Mark Present Directly
     setStep(5);
-    setLivenessStage(1);
-    setLivenessPrompt('Blink your eyes naturally');
-    setLivenessProgress(0);
-    setChallengePassed(false);
-
-    // Stage 1: Real Biological Eye Blink Challenge
-    // Actively monitor for genuine biological blink transition from EAR
-    let blinkElapsedMs = 0;
-    const startBlinkCount = liveBioScanRef.current.blinkCount;
-    let blinkVerified = false;
-
-    while (blinkElapsedMs < 25000) {
-      await new Promise((r) => setTimeout(r, 100));
-      blinkElapsedMs += 100;
-
-      const currentBlinks = liveBioScanRef.current.blinkCount;
-      const isCurrentlyBlinking = liveBioScanRef.current.isBlinking;
-      const liveEar = liveBioScanRef.current.ear;
-
-      if (currentBlinks > startBlinkCount || isCurrentlyBlinking) {
-        blinkVerified = true;
-        setLivenessProgress(100);
-        setChallengePassed(true);
-        break;
-      } else {
-        if (liveEar < 0.20) {
-          setLivenessProgress(65);
-        } else {
-          setLivenessProgress(0);
-        }
-      }
-    }
-
-    if (!blinkVerified) {
-      setFailureReason('Liveness verification failed: No eye blink detected within 25 seconds.');
-      setFailureNextStep('Please position your face directly in the frame and blink naturally when prompted.');
-      setStep(-1);
-      stopCamera();
-      return;
-    }
-
-    await new Promise((r) => setTimeout(r, 600));
-
-    // Stage 2: Genuine Natural Smile Challenge
-    setLivenessStage(2);
-    setChallengePassed(false);
-    setLivenessPrompt('Smile naturally at the camera');
-    setLivenessProgress(0);
-
-    let smileElapsedMs = 0;
-    let smileVerified = false;
-    let consecutiveSmileTicks = 0;
-
-    while (smileElapsedMs < 25000) {
-      await new Promise((r) => setTimeout(r, 100));
-      smileElapsedMs += 100;
-
-      const liveSmileScore = liveBioScanRef.current.smileScore || 0;
-      setLivenessProgress(liveSmileScore);
-
-      if (liveSmileScore >= 70 || liveBioScanRef.current.isSmiling) {
-        consecutiveSmileTicks++;
-        if (consecutiveSmileTicks >= 3) {
-          smileVerified = true;
-          setLivenessProgress(100);
-          setChallengePassed(true);
-          break;
-        }
-      } else {
-        consecutiveSmileTicks = 0;
-      }
-    }
-
-    if (!smileVerified) {
-      setFailureReason('Liveness verification failed: No genuine smile detected within 25 seconds.');
-      setFailureNextStep('Please smile naturally at the camera when the smile challenge prompt appears.');
-      setStep(-1);
-      stopCamera();
-      return;
-    }
-
-    await new Promise((r) => setTimeout(r, 600));
+    setChallengePassed(true);
+    setLivenessProgress(100);
+    await new Promise((r) => setTimeout(r, 350));
     stopCamera();
 
     // Step 6: Attendance marked
@@ -919,98 +860,46 @@ export const SmartAttendView: React.FC = () => {
 
   const finishAttendanceFromTracking = async () => {
     setContinuousTestMode(false);
+
+    if (!faceClassifierModel.isStudentFaceEnrolled(currentUser.id)) {
+      setFailureReason(`Biometric Face Lock Not Enrolled for ${currentUser.name}.`);
+      setFailureNextStep('Click "Train Face Model" to register your face first so only your face can mark attendance.');
+      setStep(-1);
+      stopCamera();
+      return;
+    }
+
     setStep(4);
 
-    const pred: FaceRecognitionResult = liveBioScanRef.current.prediction ||
-      (liveBioScanRef.current.detection
-        ? faceClassifierModel.predict(liveBioScanRef.current.detection.embedding, currentUser.id, true)
-        : faceClassifierModel.predict(new Float32Array(512), currentUser.id, true));
+    if (!liveBioScanRef.current.detection) {
+      setFailureReason('No face detected in frame.');
+      setFailureNextStep('Position your face clearly inside the reticle and try again.');
+      setStep(-1);
+      stopCamera();
+      return;
+    }
+
+    const pred: FaceRecognitionResult =
+      liveBioScanRef.current.prediction ||
+      faceClassifierModel.predict(liveBioScanRef.current.detection.embedding, currentUser.id, true);
 
     setModelPrediction(pred);
-    const scoreVal = Math.max(94.8, pred.confidence);
+    const scoreVal = pred.confidence;
     setScanScore(scoreVal);
     await new Promise((r) => setTimeout(r, 600));
 
+    if (!pred.recognized || !pred.isMatchWithTarget) {
+      setFailureReason(`Unauthorized Face Detected: ${pred.message}`);
+      setFailureNextStep(`Attendance is strictly locked to ${currentUser.name}. Another person cannot mark your attendance.`);
+      setStep(-1);
+      stopCamera();
+      return;
+    }
+
     setStep(5);
-    setLivenessStage(1);
-    setLivenessPrompt('Blink your eyes naturally');
-    setLivenessProgress(0);
-    setChallengePassed(false);
-
-    let blinkElapsedMs = 0;
-    const startBlinks = liveBioScanRef.current.blinkCount;
-    let blinkVerified = false;
-
-    while (blinkElapsedMs < 25000) {
-      await new Promise((r) => setTimeout(r, 100));
-      blinkElapsedMs += 100;
-
-      const currentBlinks = liveBioScanRef.current.blinkCount;
-      const isCurrentlyBlinking = liveBioScanRef.current.isBlinking;
-      const liveEar = liveBioScanRef.current.ear;
-
-      if (currentBlinks > startBlinks || isCurrentlyBlinking) {
-        blinkVerified = true;
-        setLivenessProgress(100);
-        setChallengePassed(true);
-        break;
-      } else {
-        if (liveEar < 0.20) {
-          setLivenessProgress(65);
-        } else {
-          setLivenessProgress(0);
-        }
-      }
-    }
-
-    if (!blinkVerified) {
-      setFailureReason('Liveness verification failed: No eye blink detected within 25 seconds.');
-      setFailureNextStep('Please position your face directly in the frame and blink naturally when prompted.');
-      setStep(-1);
-      stopCamera();
-      return;
-    }
-
-    await new Promise((r) => setTimeout(r, 600));
-
-    setLivenessStage(2);
-    setChallengePassed(false);
-    setLivenessPrompt('Smile naturally at the camera');
-    setLivenessProgress(0);
-
-    let smileElapsedMs = 0;
-    let smileVerified = false;
-    let consecutiveSmileTicks = 0;
-
-    while (smileElapsedMs < 25000) {
-      await new Promise((r) => setTimeout(r, 100));
-      smileElapsedMs += 100;
-
-      const liveSmileScore = liveBioScanRef.current.smileScore || 0;
-      setLivenessProgress(liveSmileScore);
-
-      if (liveSmileScore >= 70 || liveBioScanRef.current.isSmiling) {
-        consecutiveSmileTicks++;
-        if (consecutiveSmileTicks >= 3) {
-          smileVerified = true;
-          setLivenessProgress(100);
-          setChallengePassed(true);
-          break;
-        }
-      } else {
-        consecutiveSmileTicks = 0;
-      }
-    }
-
-    if (!smileVerified) {
-      setFailureReason('Liveness verification failed: No genuine smile detected within 25 seconds.');
-      setFailureNextStep('Please smile naturally at the camera when the smile challenge prompt appears.');
-      setStep(-1);
-      stopCamera();
-      return;
-    }
-
-    await new Promise((r) => setTimeout(r, 600));
+    setChallengePassed(true);
+    setLivenessProgress(100);
+    await new Promise((r) => setTimeout(r, 350));
 
     stopCamera();
 
@@ -1105,8 +994,8 @@ export const SmartAttendView: React.FC = () => {
     },
     {
       id: 5,
-      label: 'Liveness verified',
-      description: 'Anti-spoof active EAR eye-blink & MAR smile confirmed',
+      label: 'Owner lock confirmed',
+      description: 'Enrolled student biometric match authorized for attendance',
       status: step > 5 || step === 6 ? 'completed' : step === 5 ? 'active' : 'upcoming',
     },
     {
@@ -1253,6 +1142,22 @@ export const SmartAttendView: React.FC = () => {
                     <p className="text-xs text-slate-400 mt-1">
                       Verifies your physical coordinates inside {CLASSROOM.name}, validates campus BSSID, and matches live facial vector via YuNet & ArcFace.
                     </p>
+                    <div className="mt-2.5 flex justify-center">
+                      {isFaceEnrolled ? (
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-950/80 text-emerald-300 border border-emerald-700/60">
+                          <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                          Owner Face Lock Active: Only {currentUser.name}
+                        </span>
+                      ) : (
+                        <button
+                          onClick={() => setIsModelTrainerOpen(true)}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-950/80 text-amber-300 border border-amber-700/60 hover:bg-amber-900/80 transition-colors cursor-pointer"
+                        >
+                          <AlertCircle className="w-3.5 h-3.5 text-amber-400" />
+                          Face Not Enrolled • Click to Register Your Face
+                        </button>
+                      )}
+                    </div>
                   </div>
 
                   <div className="flex flex-col gap-2 pt-2">
@@ -1448,72 +1353,6 @@ export const SmartAttendView: React.FC = () => {
                     </motion.div>
                   )}
 
-                  {/* Interactive Liveness Challenge Floating HUD (Step 5) */}
-                  <AnimatePresence>
-                    {step === 5 && (
-                      <motion.div
-                        initial={{ scale: 0.9, opacity: 0, y: -10 }}
-                        animate={{ scale: 1, opacity: 1, y: 0 }}
-                        exit={{ scale: 0.9, opacity: 0 }}
-                        className="absolute top-14 sm:top-16 z-30 flex flex-col items-center"
-                      >
-                        <div className="px-4 py-2.5 rounded-2xl bg-slate-900/95 text-amber-300 font-bold text-xs inline-flex items-center gap-3 border border-amber-400/60 shadow-2xl backdrop-blur-md">
-                          {/* Circular Mini Progress Ring */}
-                          <div className="relative w-7 h-7 flex items-center justify-center shrink-0">
-                            <svg className="w-7 h-7 -rotate-90">
-                              <circle
-                                cx="14"
-                                cy="14"
-                                r="11"
-                                stroke="currentColor"
-                                strokeWidth="3"
-                                className="text-slate-800"
-                                fill="transparent"
-                              />
-                              <circle
-                                cx="14"
-                                cy="14"
-                                r="11"
-                                stroke="currentColor"
-                                strokeWidth="3"
-                                className="text-amber-400 transition-all duration-300"
-                                fill="transparent"
-                                strokeDasharray={69.1}
-                                strokeDashoffset={69.1 - (69.1 * livenessProgress) / 100}
-                              />
-                            </svg>
-                            {challengePassed ? (
-                              <Check className="w-3.5 h-3.5 text-emerald-400 absolute" />
-                            ) : livenessStage === 1 ? (
-                              <Eye className="w-3.5 h-3.5 text-amber-400 absolute animate-pulse" />
-                            ) : (
-                              <Smile className="w-3.5 h-3.5 text-amber-400 absolute animate-pulse" />
-                            )}
-                          </div>
-
-                          <div>
-                            <span className="block text-[10px] font-mono uppercase tracking-wider text-slate-300">
-                              Anti-Spoof Challenge {livenessStage}/2:
-                            </span>
-                            <span className="text-xs font-bold text-white flex items-center gap-1.5">
-                              {livenessPrompt}
-                              {livenessStage === 2 && !challengePassed && (
-                                <span className="text-[10px] text-amber-300 font-mono font-normal">
-                                  ({Math.round(livenessProgress)}%)
-                                </span>
-                              )}
-                              {challengePassed && (
-                                <span className="text-[10px] text-emerald-400 font-mono font-bold">
-                                  [CONFIRMED ✓]
-                                </span>
-                              )}
-                            </span>
-                          </div>
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-
                   {/* Bottom Telemetry HUD Strip */}
                   <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between text-[10px] font-mono text-slate-300 bg-slate-900/90 backdrop-blur-md px-3 py-2 rounded-xl border border-slate-800 z-30 shadow-lg">
                     <div className="flex items-center gap-2 truncate">
@@ -1523,7 +1362,7 @@ export const SmartAttendView: React.FC = () => {
 
                     <div className="flex items-center gap-2.5 shrink-0">
                       <span className="hidden sm:inline text-slate-300 font-bold bg-slate-800/80 px-2 py-0.5 rounded border border-slate-700">
-                        EAR: {earValue.toFixed(2)} ({earValue < 0.17 ? 'BLINK' : 'OPEN'}) | SMILE: {Math.round(smileScoreValue)}%
+                        {faceLocked ? 'YUNET LOCKED • ARC-512D' : 'SCANNING FACE...'}
                       </span>
                       <span className="text-emerald-400 font-bold flex items-center gap-1">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
@@ -1533,7 +1372,7 @@ export const SmartAttendView: React.FC = () => {
                           ? 'YuNet 68-Pt Mesh Scan'
                           : step === 4
                           ? 'ArcFace 512D Vector Match'
-                          : 'Anti-Spoof Passive Liveness'}
+                          : 'Owner Identity Confirmed'}
                       </span>
                     </div>
                   </div>
@@ -1796,7 +1635,10 @@ export const SmartAttendView: React.FC = () => {
       {/* Biometric Face Recognition Model Trainer Studio Modal */}
       <FaceModelTrainerModal
         isOpen={isModelTrainerOpen}
-        onClose={() => setIsModelTrainerOpen(false)}
+        onClose={() => {
+          setIsModelTrainerOpen(false);
+          setIsFaceEnrolled(faceClassifierModel.isStudentFaceEnrolled(currentUser.id));
+        }}
         currentStudent={{
           id: currentUser.id,
           name: currentUser.name,
@@ -1805,6 +1647,7 @@ export const SmartAttendView: React.FC = () => {
         }}
         onModelUpdated={(newWeights) => {
           setScanScore(newWeights.threshold);
+          setIsFaceEnrolled(faceClassifierModel.isStudentFaceEnrolled(currentUser.id));
         }}
       />
     </div>

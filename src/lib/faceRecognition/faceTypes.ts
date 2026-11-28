@@ -81,6 +81,7 @@ export interface StudentIdentity {
   enrolledSamplesCount: number;
   centroidVector: number[]; // 512-dimensional ArcFace centroid or 128-d
   arcfaceCentroid?: number[]; // 512-dimensional ArcFace normalized prototype
+  isRealEnrolled?: boolean; // True when enrolled from real webcam 512D embeddings
 }
 
 export interface ModelTrainingSample {
