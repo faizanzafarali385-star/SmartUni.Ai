@@ -11,25 +11,22 @@ import { Skeleton } from '../ui/Skeleton';
 import {
   ShieldCheck,
   Bot,
-  Camera,
+  ScanFace,
   Utensils,
-  CreditCard,
-  Calendar,
-  AlertTriangle,
+  Wallet,
+  CalendarDays,
   ArrowRight,
-  Clock,
   MapPin,
   Sparkles,
-  Bus,
+  BusFront,
   CheckCircle2,
-  FileText,
-  LifeBuoy,
+  FileCheck,
+  Headset,
   BookOpen,
   Mic,
-  Activity,
   ChevronRight,
-  TrendingUp,
-  Award
+  GraduationCap,
+  AudioLines
 } from 'lucide-react';
 
 const Avatar3DCanvas = lazy(() =>
@@ -42,7 +39,7 @@ interface RecentActivityItem {
   title: string;
   description: string;
   timestamp: string;
-  icon: React.ComponentType<{ className?: string }>;
+  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
   tone: 'success' | 'warning' | 'primary' | 'ai';
   actionRoute?: string;
 }
@@ -74,7 +71,7 @@ const recentActivities: RecentActivityItem[] = [
     title: 'Semester Fee Installment Credited',
     description: '₹35,000 received via UPI • Transaction ID: TXN_984128.',
     timestamp: 'Yesterday',
-    icon: CreditCard,
+    icon: Wallet,
     tone: 'primary',
     actionRoute: '/fees',
   },
@@ -84,7 +81,7 @@ const recentActivities: RecentActivityItem[] = [
     title: 'Mid-Semester Exam Roster Published',
     description: 'CS601 exam scheduled for Monday, 10:00 AM • Tech Block 401.',
     timestamp: 'Yesterday',
-    icon: Calendar,
+    icon: CalendarDays,
     tone: 'ai',
     actionRoute: '/exams',
   },
@@ -165,7 +162,7 @@ export const StudentDashboard: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2 text-xs font-mono text-slate-500 shrink-0">
-          <Calendar className="w-3.5 h-3.5 text-indigo-500" />
+          <CalendarDays className="w-[22px] h-[22px] text-indigo-600 dark:text-indigo-400" strokeWidth={2} />
           <span>{currentDateStr}</span>
         </div>
       </div>
@@ -179,9 +176,13 @@ export const StudentDashboard: React.FC = () => {
         >
           <div>
             <div className="flex items-center justify-between gap-3 mb-4">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-xl bg-violet-600 text-white shadow-sm shadow-violet-500/30">
-                  <Bot className="w-5 h-5" />
+              <div className="flex items-center gap-2.5 group">
+                <div className="w-14 h-14 rounded-xl bg-violet-600 shadow-sm shadow-violet-500/30 overflow-hidden shrink-0 flex items-center justify-center">
+                  <img
+                    src="/images/campus-ai-robot.jpg"
+                    alt="CampusAI Companion"
+                    className="w-full h-full object-contain transition-transform duration-200 group-hover:scale-105"
+                  />
                 </div>
                 <div>
                   <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
@@ -211,7 +212,7 @@ export const StudentDashboard: React.FC = () => {
               {/* Floating Prompt Bar overlay */}
               <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between px-3 py-1.5 rounded-xl bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border border-slate-200 dark:border-slate-800 text-xs shadow-sm">
                 <div className="flex items-center gap-1.5 text-slate-500 truncate mr-2">
-                  <Mic className="w-3.5 h-3.5 text-violet-500 shrink-0" />
+                  <Mic className="w-[22px] h-[22px] text-violet-600 dark:text-violet-400 shrink-0" strokeWidth={2} />
                   <span className="truncate">
                     Tap to speak or press <kbd className="font-mono text-[10px] px-1 py-0.2 rounded bg-slate-100 dark:bg-slate-800">Space</kbd>
                   </span>
@@ -221,7 +222,7 @@ export const StudentDashboard: React.FC = () => {
                   variant="ai"
                   onClick={() => navigate('/campus-ai')}
                   className="h-7 text-xs px-2.5 shrink-0"
-                  leftIcon={<Sparkles className="w-3 h-3" />}
+                  leftIcon={<AudioLines className="w-[22px] h-[22px]" strokeWidth={2} />}
                 >
                   Speak
                 </Button>
@@ -232,7 +233,7 @@ export const StudentDashboard: React.FC = () => {
             <div className="sm:hidden p-3.5 rounded-2xl bg-gradient-to-r from-violet-50 to-indigo-50 dark:from-violet-950/40 dark:to-indigo-950/40 border border-violet-200 dark:border-violet-800/60 mb-3 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="p-2 rounded-xl bg-violet-600 text-white">
-                  <Bot className="w-4 h-4" />
+                  <Bot className="w-[22px] h-[22px]" strokeWidth={2} />
                 </div>
                 <div>
                   <span className="text-xs font-bold text-violet-950 dark:text-violet-200 block">
@@ -250,7 +251,7 @@ export const StudentDashboard: React.FC = () => {
 
             {/* Contextual Intelligence Statement */}
             <div className="p-2.5 rounded-xl bg-violet-50/60 dark:bg-violet-950/30 border border-violet-100 dark:border-violet-900/40 text-xs text-slate-700 dark:text-slate-300 mb-3 flex items-start gap-2">
-              <Sparkles className="w-4 h-4 text-violet-600 dark:text-violet-400 shrink-0 mt-0.5" />
+              <Sparkles className="w-[22px] h-[22px] text-violet-600 dark:text-violet-400 shrink-0 mt-0.5" strokeWidth={2} />
               <p>
                 <strong>CampusAI Briefing:</strong> 3 classes scheduled today. CS604 requires 1 more session this week to safely clear the 75% detention risk threshold.
               </p>
@@ -317,7 +318,7 @@ export const StudentDashboard: React.FC = () => {
                 size="sm"
                 variant="primary"
                 onClick={() => navigate('/attendance/verify')}
-                leftIcon={<Camera className="w-3.5 h-3.5" />}
+                leftIcon={<ScanFace className="w-[22px] h-[22px]" strokeWidth={2} />}
               >
                 Verify Attendance
               </Button>
@@ -337,7 +338,7 @@ export const StudentDashboard: React.FC = () => {
             </h4>
             <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 mt-1.5">
               <span className="flex items-center gap-1">
-                <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                <MapPin className="w-[22px] h-[22px] text-slate-500 dark:text-slate-400" strokeWidth={2} />
                 {nextClass.room}
               </span>
               <span>•</span>
@@ -376,10 +377,10 @@ export const StudentDashboard: React.FC = () => {
             </div>
             <button
               onClick={() => navigate('/attendance')}
-              className="mt-3 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 self-start"
+              className="group mt-3 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 self-start"
             >
               <span>View Recovery Plan</span>
-              <ArrowRight className="w-3 h-3" />
+              <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" strokeWidth={2} />
             </button>
           </Card>
 
@@ -399,10 +400,10 @@ export const StudentDashboard: React.FC = () => {
             </div>
             <button
               onClick={() => navigate('/fees')}
-              className="mt-3 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 self-start"
+              className="group mt-3 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 self-start"
             >
               <span>Pay Balance Securely</span>
-              <ArrowRight className="w-3 h-3" />
+              <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" strokeWidth={2} />
             </button>
           </Card>
 
@@ -422,10 +423,10 @@ export const StudentDashboard: React.FC = () => {
             </div>
             <button
               onClick={() => navigate('/canteen')}
-              className="mt-3 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 self-start"
+              className="group mt-3 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 self-start"
             >
               <span>View Live QR Token</span>
-              <ArrowRight className="w-3 h-3" />
+              <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" strokeWidth={2} />
             </button>
           </Card>
         </div>
@@ -438,39 +439,44 @@ export const StudentDashboard: React.FC = () => {
         </h3>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
           <MetricCard
+            className="group"
             label="Aggregate Attendance"
             value={86.4}
             decimals={1}
             suffix="%"
             trend={{ value: 2.1, isPositive: true, label: 'this week' }}
             subtitle="Safe to skip: 4 classes"
-            icon={<ShieldCheck className="w-4 h-4 text-emerald-600" />}
+            icon={<ShieldCheck className="w-[22px] h-[22px] text-emerald-600 dark:text-emerald-400 transition-transform duration-200 group-hover:scale-110" strokeWidth={2} />}
             onClick={() => navigate('/attendance')}
           />
           <MetricCard
+            className="group"
             label="Cumulative GPA"
             value={8.72}
             decimals={2}
             suffix="/10"
             trend={{ value: 0.18, isPositive: true, label: 'vs sem 5' }}
             subtitle="Rank: Top 5% in CSE"
-            icon={<Sparkles className="w-4 h-4 text-indigo-600" />}
+            icon={<GraduationCap className="w-[22px] h-[22px] text-indigo-600 dark:text-indigo-400 transition-transform duration-200 group-hover:scale-110" strokeWidth={2} />}
             onClick={() => navigate('/academics')}
           />
           <MetricCard
+            className="group"
             label="Pending Dues"
             value={15000}
             prefix="₹"
             subtitle="Due Oct 15, 2026"
+            icon={<Wallet className="w-[22px] h-[22px] text-amber-600 dark:text-amber-400 transition-transform duration-200 group-hover:scale-110" strokeWidth={2} />}
             badge={<Badge variant="warning">Due Soon</Badge>}
             onClick={() => navigate('/fees')}
           />
           <MetricCard
+            className="group"
             label="Library / Campus Status"
             value={2}
             suffix=" Books"
             subtitle="0 overdue fines • NOC clear"
-            icon={<BookOpen className="w-4 h-4 text-violet-600" />}
+            icon={<BookOpen className="w-[22px] h-[22px] text-violet-600 dark:text-violet-400 transition-transform duration-200 group-hover:scale-110" strokeWidth={2} />}
             onClick={() => navigate('/campus-life')}
           />
         </div>
@@ -486,9 +492,9 @@ export const StudentDashboard: React.FC = () => {
             {
               label: 'SmartAttend',
               desc: 'Biometric verification',
-              icon: Camera,
+              icon: ScanFace,
               route: '/attendance/verify',
-              tone: 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/50',
+              tone: 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50',
               shortcut: 'A',
             },
             {
@@ -496,31 +502,31 @@ export const StudentDashboard: React.FC = () => {
               desc: 'Food court pre-order',
               icon: Utensils,
               route: '/canteen',
-              tone: 'text-amber-600 bg-amber-50 dark:bg-amber-950/50',
+              tone: 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/50',
               shortcut: 'C',
             },
             {
               label: 'Certificates',
               desc: 'Digital signed forms',
-              icon: FileText,
+              icon: FileCheck,
               route: '/certificates',
-              tone: 'text-indigo-600 bg-indigo-50 dark:bg-indigo-950/50',
+              tone: 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/50',
               shortcut: 'D',
             },
             {
               label: 'Bus Telemetry',
               desc: 'Route 4 live ETA',
-              icon: Bus,
+              icon: BusFront,
               route: '/transport-hostel',
-              tone: 'text-sky-600 bg-sky-50 dark:bg-sky-950/50',
+              tone: 'text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/50',
               shortcut: 'B',
             },
             {
               label: 'File Grievance',
               desc: 'AI routed helpdesk',
-              icon: LifeBuoy,
+              icon: Headset,
               route: '/helpdesk',
-              tone: 'text-rose-600 bg-rose-50 dark:bg-rose-950/50',
+              tone: 'text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50',
               shortcut: 'H',
             },
           ].map((action) => {
@@ -533,7 +539,7 @@ export const StudentDashboard: React.FC = () => {
               >
                 <div className="flex items-center justify-between w-full mb-3">
                   <div className={`p-2 rounded-xl ${action.tone}`}>
-                    <Icon className="w-4 h-4" />
+                    <Icon className="w-[22px] h-[22px] transition-transform duration-200 group-hover:scale-110" strokeWidth={2} />
                   </div>
                   <span className="text-[10px] font-mono text-slate-400 group-hover:text-indigo-600 transition-colors">
                     ⌘{action.shortcut}
@@ -569,21 +575,20 @@ export const StudentDashboard: React.FC = () => {
               <div
                 key={act.id}
                 onClick={() => act.actionRoute && navigate(act.actionRoute)}
-                className="p-3.5 sm:p-4 flex items-center justify-between gap-3 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors cursor-pointer"
+                className="group p-3.5 sm:p-4 flex items-center justify-between gap-3 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors cursor-pointer"
               >
                 <div className="flex items-center gap-3">
                   <div
-                    className={`p-2 rounded-xl shrink-0 ${
-                      act.tone === 'success'
-                        ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600'
-                        : act.tone === 'warning'
-                        ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-600'
+                    className={`p-2 rounded-xl shrink-0 ${act.tone === 'success'
+                      ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400'
+                      : act.tone === 'warning'
+                        ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400'
                         : act.tone === 'ai'
-                        ? 'bg-violet-50 dark:bg-violet-950/50 text-violet-600'
-                        : 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600'
-                    }`}
+                          ? 'bg-violet-50 dark:bg-violet-950/50 text-violet-600 dark:text-violet-400'
+                          : 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400'
+                      }`}
                   >
-                    <Icon className="w-4 h-4" />
+                    <Icon className="w-[22px] h-[22px] transition-transform duration-200 group-hover:scale-110" strokeWidth={2} />
                   </div>
                   <div>
                     <h5 className="text-xs font-bold text-slate-900 dark:text-white">
@@ -597,7 +602,7 @@ export const StudentDashboard: React.FC = () => {
 
                 <div className="flex items-center gap-2 text-slate-400 shrink-0">
                   <span className="text-[11px] font-mono">{act.timestamp}</span>
-                  <ChevronRight className="w-3.5 h-3.5" />
+                  <ChevronRight className="w-[22px] h-[22px] transition-transform duration-200 group-hover:translate-x-0.5" strokeWidth={2} />
                 </div>
               </div>
             );

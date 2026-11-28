@@ -22,8 +22,8 @@ import {
   X,
   ArrowRight,
   LogOut,
-  User as UserIcon,
-  ShieldCheck
+  UserRound,
+  Command
 } from 'lucide-react';
 import { UserRole } from '../../types';
 
@@ -72,11 +72,10 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar, contextualActio
   return (
     <>
       <header
-        className={`sticky top-0 z-40 w-full bg-white/95 dark:bg-slate-950/95 backdrop-blur-md px-2.5 sm:px-4 lg:px-6 py-1.5 sm:py-2 transition-all duration-200 border-b ${
-          isScrolled
+        className={`sticky top-0 z-40 w-full bg-white/95 dark:bg-slate-950/95 backdrop-blur-md px-2.5 sm:px-4 lg:px-6 py-1.5 sm:py-2 transition-all duration-200 border-b ${isScrolled
             ? 'border-slate-200 dark:border-slate-800 shadow-md shadow-slate-900/5'
             : 'border-slate-100 dark:border-slate-900 shadow-none'
-        }`}
+          }`}
       >
         <div className="w-full max-w-[1700px] mx-auto flex items-center justify-between gap-2 sm:gap-4">
           {/* Left: Mobile Toggle & Brand Logo */}
@@ -87,7 +86,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar, contextualActio
                 aria-label="Toggle Navigation Sidebar"
                 className="lg:hidden p-1.5 sm:p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 transition-colors focus-visible:outline-none shrink-0"
               >
-                <Menu className="w-5 h-5" />
+                <Menu className="w-5 h-5" strokeWidth={2} />
               </button>
             )}
 
@@ -115,11 +114,15 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar, contextualActio
               aria-label="Open search command palette"
             >
               <div className="flex items-center gap-2 truncate">
-                <Search className="w-4 h-4 text-slate-400 group-hover:text-indigo-500 transition-colors shrink-0" />
+                <Search
+                  className="w-[18px] h-[18px] text-slate-400 group-hover:text-indigo-500 transition-all duration-200 group-hover:scale-110 shrink-0"
+                  strokeWidth={2}
+                />
                 <span className="truncate">Search courses, attendance, fees, certificates...</span>
               </div>
               <kbd className="hidden lg:inline-flex items-center gap-0.5 text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 shrink-0 ml-2">
-                <span>⌘</span>K
+                <Command className="w-3 h-3" strokeWidth={2} />
+                <span>K</span>
               </kbd>
             </button>
           </div>
@@ -129,10 +132,13 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar, contextualActio
             {/* Mobile Search Icon Button */}
             <button
               onClick={() => setIsCommandPaletteOpen(true)}
-              className="md:hidden p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900"
+              className="group md:hidden p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 transition-colors"
               aria-label="Open search"
             >
-              <Search className="w-4 h-4" />
+              <Search
+                className="w-[18px] h-[18px] transition-transform duration-200 group-hover:scale-110"
+                strokeWidth={2}
+              />
             </button>
 
             {/* Optional Contextual Action Slot */}
@@ -149,21 +155,26 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar, contextualActio
                   setIsDemoControlsOpen(!isDemoControlsOpen);
                   setIsNotifDropdownOpen(false);
                 }}
-                className={`px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-medium border flex items-center gap-1.5 sm:gap-2 transition-all ${
-                  isDemoControlsOpen
+                className={`group px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-medium border flex items-center gap-1.5 sm:gap-2 transition-all ${isDemoControlsOpen
                     ? 'bg-indigo-50 dark:bg-indigo-950/40 border-indigo-300 dark:border-indigo-700 text-indigo-600 dark:text-indigo-300 shadow-sm'
                     : 'bg-slate-100/80 dark:bg-slate-900/80 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800'
-                }`}
+                  }`}
                 title="Open Judge & Demo Controls"
                 aria-expanded={isDemoControlsOpen}
                 aria-label="Demo controls"
               >
-                <SlidersHorizontal className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                <SlidersHorizontal
+                  className="w-[18px] h-[18px] text-indigo-600 dark:text-indigo-400 transition-transform duration-200 group-hover:scale-110"
+                  strokeWidth={2}
+                />
                 <span className="hidden sm:inline font-semibold">Demo Controls</span>
                 <span className="text-[11px] px-1.5 py-0.2 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 capitalize font-mono">
                   {currentRole}
                 </span>
-                <ChevronDown className={`w-3 h-3 text-slate-400 transition-transform ${isDemoControlsOpen ? 'rotate-180' : ''}`} />
+                <ChevronDown
+                  className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${isDemoControlsOpen ? 'rotate-180' : ''}`}
+                  strokeWidth={2}
+                />
               </button>
 
               {/* Compact Demo Controls Popover */}
@@ -179,17 +190,17 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar, contextualActio
                     <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
                       <div>
                         <h4 className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                          <SlidersHorizontal className="w-3.5 h-3.5 text-indigo-500" />
+                          <SlidersHorizontal className="w-[18px] h-[18px] text-indigo-500" strokeWidth={2} />
                           Judge & Demo Controls
                         </h4>
                         <p className="text-[11px] text-slate-500 dark:text-slate-400">Switch user context or launch guided tour</p>
                       </div>
                       <button
                         onClick={() => setIsDemoControlsOpen(false)}
-                        className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                        className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
                         aria-label="Close controls"
                       >
-                        <X className="w-4 h-4" />
+                        <X className="w-[18px] h-[18px]" strokeWidth={2} />
                       </button>
                     </div>
 
@@ -201,7 +212,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar, contextualActio
                       }}
                       className="w-full py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-sm transition-all"
                     >
-                      <Sparkles className="w-4 h-4" />
+                      <Sparkles className="w-[18px] h-[18px]" strokeWidth={2} />
                       <span>Start Judge Evaluation Tour</span>
                     </button>
 
@@ -226,22 +237,21 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar, contextualActio
                                 else if (r.id === 'canteen') navigate('/canteen-staff');
                                 else navigate('/');
                               }}
-                              className={`flex items-center justify-between px-2.5 py-2 rounded-xl text-left text-xs transition-colors ${
-                                isActive
+                              className={`flex items-center justify-between px-2.5 py-2 rounded-xl text-left text-xs transition-colors ${isActive
                                   ? 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 font-semibold border border-indigo-200 dark:border-indigo-800'
                                   : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 border border-transparent'
-                              }`}
+                                }`}
                             >
                               <div className="flex items-center gap-2">
                                 <div className={`p-1.5 rounded-lg ${isActive ? 'bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'}`}>
-                                  <Icon className="w-4 h-4" />
+                                  <Icon className="w-[18px] h-[18px]" />
                                 </div>
                                 <div>
                                   <span className="block font-medium">{r.label}</span>
                                   <span className="text-[10px] text-slate-400 block">{r.desc}</span>
                                 </div>
                               </div>
-                              {isActive && <CheckCircle2 className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />}
+                              {isActive && <CheckCircle2 className="w-[18px] h-[18px] text-indigo-600 dark:text-indigo-400" strokeWidth={2} />}
                             </button>
                           );
                         })}
@@ -255,11 +265,21 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar, contextualActio
             {/* Theme Toggle Button */}
             <button
               onClick={toggleTheme}
-              className="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 border border-slate-200/80 dark:border-slate-800 transition-colors"
+              className="group p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 border border-slate-200/80 dark:border-slate-800 transition-colors"
               title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
               aria-label="Toggle visual theme"
             >
-              {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-700" />}
+              {theme === 'dark' ? (
+                <Sun
+                  className="w-[18px] h-[18px] text-amber-400 transition-transform duration-200 group-hover:scale-110 group-hover:rotate-12"
+                  strokeWidth={2}
+                />
+              ) : (
+                <Moon
+                  className="w-[18px] h-[18px] text-slate-700 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-12"
+                  strokeWidth={2}
+                />
+              )}
             </button>
 
             {/* Notifications Popover Trigger */}
@@ -269,14 +289,16 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar, contextualActio
                   setIsNotifDropdownOpen(!isNotifDropdownOpen);
                   setIsDemoControlsOpen(false);
                 }}
-                className={`relative p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 border border-slate-200/80 dark:border-slate-800 transition-colors ${
-                  isNotifDropdownOpen ? 'bg-slate-100 dark:bg-slate-900' : ''
-                }`}
+                className={`group relative p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 border border-slate-200/80 dark:border-slate-800 transition-colors ${isNotifDropdownOpen ? 'bg-slate-100 dark:bg-slate-900' : ''
+                  }`}
                 title="Notifications"
                 aria-expanded={isNotifDropdownOpen}
                 aria-label="Notifications"
               >
-                <Bell className="w-4 h-4" />
+                <Bell
+                  className="w-[18px] h-[18px] transition-transform duration-200 group-hover:scale-110"
+                  strokeWidth={2}
+                />
                 {unreadCount > 0 && (
                   <span className="absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-950 animate-pulse" />
                 )}
@@ -309,7 +331,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar, contextualActio
                         className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
                       >
                         <span>View all</span>
-                        <ArrowRight className="w-3 h-3" />
+                        <ArrowRight className="w-4 h-4" strokeWidth={2} />
                       </button>
                     </div>
 
@@ -324,9 +346,8 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar, contextualActio
                               navigate(n.actionLink);
                             }
                           }}
-                          className={`p-3 text-left transition-colors cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/60 ${
-                            !n.read ? 'bg-indigo-50/40 dark:bg-indigo-950/20' : ''
-                          }`}
+                          className={`p-3 text-left transition-colors cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/60 ${!n.read ? 'bg-indigo-50/40 dark:bg-indigo-950/20' : ''
+                            }`}
                         >
                           <div className="flex items-start justify-between gap-2">
                             <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
@@ -375,7 +396,10 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar, contextualActio
                     {currentRole} Role
                   </span>
                 </div>
-                <ChevronDown className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-200 hidden sm:block transition-transform duration-200" />
+                <ChevronDown
+                  className={`w-4 h-4 text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-200 hidden sm:block transition-transform duration-200 ${isProfileDropdownOpen ? 'rotate-180' : ''}`}
+                  strokeWidth={2}
+                />
               </button>
 
               <AnimatePresence>
@@ -425,11 +449,10 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar, contextualActio
                             setCurrentRole('student');
                             navigate('/');
                           }}
-                          className={`px-2 py-1.5 rounded-lg text-left font-medium transition-colors ${
-                            currentRole === 'student'
+                          className={`px-2 py-1.5 rounded-lg text-left font-medium transition-colors ${currentRole === 'student'
                               ? 'bg-indigo-600 text-white font-semibold'
                               : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-                          }`}
+                            }`}
                         >
                           Student
                         </button>
@@ -440,11 +463,10 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar, contextualActio
                             setCurrentRole('faculty');
                             navigate('/faculty');
                           }}
-                          className={`px-2 py-1.5 rounded-lg text-left font-medium transition-colors ${
-                            currentRole === 'faculty'
+                          className={`px-2 py-1.5 rounded-lg text-left font-medium transition-colors ${currentRole === 'faculty'
                               ? 'bg-indigo-600 text-white font-semibold'
                               : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-                          }`}
+                            }`}
                         >
                           Faculty
                         </button>
@@ -455,11 +477,10 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar, contextualActio
                             setCurrentRole('admin');
                             navigate('/admin');
                           }}
-                          className={`px-2 py-1.5 rounded-lg text-left font-medium transition-colors ${
-                            currentRole === 'admin'
+                          className={`px-2 py-1.5 rounded-lg text-left font-medium transition-colors ${currentRole === 'admin'
                               ? 'bg-indigo-600 text-white font-semibold'
                               : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-                          }`}
+                            }`}
                         >
                           Admin
                         </button>
@@ -470,11 +491,10 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar, contextualActio
                             setCurrentRole('canteen');
                             navigate('/canteen-staff');
                           }}
-                          className={`px-2 py-1.5 rounded-lg text-left font-medium transition-colors ${
-                            currentRole === 'canteen'
+                          className={`px-2 py-1.5 rounded-lg text-left font-medium transition-colors ${currentRole === 'canteen'
                               ? 'bg-indigo-600 text-white font-semibold'
                               : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-                          }`}
+                            }`}
                         >
                           Canteen
                         </button>
@@ -488,9 +508,12 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar, contextualActio
                           setIsProfileDropdownOpen(false);
                           navigate('/profile');
                         }}
-                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                        className="group w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                       >
-                        <UserIcon className="w-4 h-4 text-indigo-500" />
+                        <UserRound
+                          className="w-[18px] h-[18px] text-indigo-500 transition-transform duration-200 group-hover:scale-110"
+                          strokeWidth={2}
+                        />
                         <span>Profile & Preferences</span>
                       </button>
 
@@ -500,9 +523,12 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar, contextualActio
                           logout();
                           navigate('/login');
                         }}
-                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors font-medium"
+                        className="group w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors font-medium"
                       >
-                        <LogOut className="w-4 h-4" />
+                        <LogOut
+                          className="w-[18px] h-[18px] transition-transform duration-200 group-hover:translate-x-0.5"
+                          strokeWidth={2}
+                        />
                         <span>Sign Out Session</span>
                       </button>
                     </div>

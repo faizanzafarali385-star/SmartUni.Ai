@@ -36,7 +36,22 @@ import {
   Smile,
   Music,
   Headphones,
-  Award
+  Award,
+  ChartNoAxesColumn,
+  NotebookPen,
+  Wallet,
+  Brain,
+  BusFront,
+  KeyRound,
+  Trophy,
+  ClipboardList,
+  Languages,
+  ShieldCheck,
+  Laptop,
+  Wrench,
+  Frown,
+  Flame,
+  type LucideIcon,
 } from 'lucide-react';
 
 import {
@@ -1057,31 +1072,31 @@ export const CampusAIAssistant: React.FC = () => {
     label: string;
     prompt: string;
     category: 'academics' | 'exams' | 'fees' | 'campus' | 'concepts' | 'fun';
-    icon: string;
+    icon: LucideIcon;
   }
 
   const QUICK_PROMPTS: QuickPromptItem[] = [
-    { category: 'fun', label: '😏 Sarcasm: Forgot Password', prompt: 'I forgot my password again.', icon: '🔑' },
-    { category: 'fun', label: '🌟 Sarcasm: Got 95% Marks', prompt: 'I got 95%!', icon: '🏆' },
-    { category: 'academics', label: '📊 Real Attendance (No Sarcasm)', prompt: 'What is my attendance?', icon: '📋' },
-    { category: 'campus', label: '📜 Apply Certificate (Workflow)', prompt: 'I need a certificate.', icon: '📑' },
-    { category: 'academics', label: '🇮🇳 Hinglish: Mera Attendance', prompt: 'Mera attendance kitna hai bhai?', icon: '🇮🇳' },
-    { category: 'campus', label: '🇮🇳 Hinglish: Certificate Help', prompt: 'Bhai certificate kaise apply karu?', icon: '🇮🇳' },
-    { category: 'academics', label: 'BCA AI-ML (Geeks of Gurukul)', prompt: 'Tell me about BCA AI-ML program overview, eligibility, and curriculum', icon: '🤖' },
-    { category: 'academics', label: 'BCA Cyber Security Details', prompt: 'Tell me about BCA Cyber Security, career outcomes, and subjects', icon: '🛡️' },
-    { category: 'academics', label: 'BCA IT Program Overview', prompt: 'Tell me about BCA Information Technology eligibility and semester curriculum', icon: '💻' },
-    { category: 'fees', label: 'University Fees Structure 2026-27', prompt: 'What are the official university fees for 2026-27 across programmes?', icon: '💳' },
-    { category: 'academics', label: 'FSIT Certificate Courses', prompt: 'What certificate courses are available in School of FSIT?', icon: '📜' },
-    { category: 'fun', label: 'Ba-Dum-Tss! Joke & Rimshot', prompt: 'Tell me a funny campus or programming joke with a punchy Ba-dum-tss!', icon: '🥁' },
-    { category: 'fun', label: 'Cry Over 71.9% CS604', prompt: 'Cry with me about having only 71.9% attendance in Software Engineering!', icon: '😭' },
-    { category: 'fun', label: 'Angry Steam Meltdown', prompt: 'Show me your angriest robot tantrum with steam flying everywhere!', icon: '😤' },
-    { category: 'academics', label: 'Attendance & Detention Risk', prompt: 'What is my current attendance status and am I at risk of detention?', icon: '📊' },
-    { category: 'academics', label: "Today's Class Timetable", prompt: 'What classes and lab sessions do I have today?', icon: '🕒' },
-    { category: 'exams', label: 'Upcoming Examination Schedule', prompt: 'When is my next examination and where is my seat hall?', icon: '📝' },
-    { category: 'fees', label: 'Check Pending Fees', prompt: 'What are my pending fee dues and when is the payment deadline?', icon: '💰' },
-    { category: 'campus', label: 'Track Campus Bus #4', prompt: 'Where is campus bus route #4 right now and what is the ETA?', icon: '🚌' },
-    { category: 'campus', label: 'Report Hostel Wi-Fi Issue', prompt: 'Create a helpdesk ticket for hostel Block B Wi-Fi disconnect issue', icon: '🛠️' },
-    { category: 'concepts', label: 'Explain Machine Learning', prompt: 'Can you explain the core concepts of Machine Learning in our CS603 syllabus?', icon: '🧠' },
+    { category: 'fun', label: '😏 Sarcasm: Forgot Password', prompt: 'I forgot my password again.', icon: KeyRound },
+    { category: 'fun', label: '🌟 Sarcasm: Got 95% Marks', prompt: 'I got 95%!', icon: Trophy },
+    { category: 'academics', label: '📊 Real Attendance (No Sarcasm)', prompt: 'What is my attendance?', icon: ClipboardList },
+    { category: 'campus', label: '📜 Apply Certificate (Workflow)', prompt: 'I need a certificate.', icon: FileText },
+    { category: 'academics', label: '🇮🇳 Hinglish: Mera Attendance', prompt: 'Mera attendance kitna hai bhai?', icon: Languages },
+    { category: 'campus', label: '🇮🇳 Hinglish: Certificate Help', prompt: 'Bhai certificate kaise apply karu?', icon: Languages },
+    { category: 'academics', label: 'BCA AI-ML (Geeks of Gurukul)', prompt: 'Tell me about BCA AI-ML program overview, eligibility, and curriculum', icon: Bot },
+    { category: 'academics', label: 'BCA Cyber Security Details', prompt: 'Tell me about BCA Cyber Security, career outcomes, and subjects', icon: ShieldCheck },
+    { category: 'academics', label: 'BCA IT Program Overview', prompt: 'Tell me about BCA Information Technology eligibility and semester curriculum', icon: Laptop },
+    { category: 'fees', label: 'University Fees Structure 2026-27', prompt: 'What are the official university fees for 2026-27 across programmes?', icon: CreditCard },
+    { category: 'academics', label: 'FSIT Certificate Courses', prompt: 'What certificate courses are available in School of FSIT?', icon: Award },
+    { category: 'fun', label: 'Ba-Dum-Tss! Joke & Rimshot', prompt: 'Tell me a funny campus or programming joke with a punchy Ba-dum-tss!', icon: Sparkles },
+    { category: 'fun', label: 'Cry Over 71.9% CS604', prompt: 'Cry with me about having only 71.9% attendance in Software Engineering!', icon: Frown },
+    { category: 'fun', label: 'Angry Steam Meltdown', prompt: 'Show me your angriest robot tantrum with steam flying everywhere!', icon: Flame },
+    { category: 'academics', label: 'Attendance & Detention Risk', prompt: 'What is my current attendance status and am I at risk of detention?', icon: ChartNoAxesColumn },
+    { category: 'academics', label: "Today's Class Timetable", prompt: 'What classes and lab sessions do I have today?', icon: Clock },
+    { category: 'exams', label: 'Upcoming Examination Schedule', prompt: 'When is my next examination and where is my seat hall?', icon: NotebookPen },
+    { category: 'fees', label: 'Check Pending Fees', prompt: 'What are my pending fee dues and when is the payment deadline?', icon: Wallet },
+    { category: 'campus', label: 'Track Campus Bus #4', prompt: 'Where is campus bus route #4 right now and what is the ETA?', icon: BusFront },
+    { category: 'campus', label: 'Report Hostel Wi-Fi Issue', prompt: 'Create a helpdesk ticket for hostel Block B Wi-Fi disconnect issue', icon: Wrench },
+    { category: 'concepts', label: 'Explain Machine Learning', prompt: 'Can you explain the core concepts of Machine Learning in our CS603 syllabus?', icon: Brain },
   ];
 
   interface RobotMovementItem {
@@ -1663,8 +1678,8 @@ export const CampusAIAssistant: React.FC = () => {
         {/* Chat Hub Header */}
         <div className="flex items-center justify-between pb-3 border-b border-slate-200/70 dark:border-slate-800/70 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-500 to-cyan-400 flex items-center justify-center text-white shrink-0 shadow-md shadow-indigo-500/20">
-              <Bot className="w-4 h-4" />
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-500 to-cyan-400 flex items-center justify-center text-white shrink-0 shadow-md shadow-indigo-500/20">
+              <Bot className="w-[22px] h-[22px]" strokeWidth={2} />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 text-xs">

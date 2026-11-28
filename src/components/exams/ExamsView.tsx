@@ -6,22 +6,16 @@ import { Card } from '../ui/Card';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import {
-  Calendar,
+  CalendarDays,
   Clock,
   MapPin,
   Bot,
   Sparkles,
   Download,
-  AlertCircle,
   QrCode,
   FileText,
-  User,
-  CheckCircle2,
   X,
   Printer,
-  ChevronRight,
-  Search,
-  ExternalLink,
   ShieldCheck
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -147,7 +141,7 @@ export const ExamsView: React.FC = () => {
             <Button
               variant="outline"
               size="sm"
-              leftIcon={<FileText className="w-3.5 h-3.5" />}
+              leftIcon={<FileText className="w-[22px] h-[22px]" strokeWidth={2} />}
               onClick={() => setIsPastPapersOpen(true)}
             >
               Past Papers Archive
@@ -155,7 +149,7 @@ export const ExamsView: React.FC = () => {
             <Button
               variant="primary"
               size="sm"
-              leftIcon={<Download className="w-3.5 h-3.5" />}
+              leftIcon={<Download className="w-[22px] h-[22px]" strokeWidth={2} />}
               onClick={() => setIsHallTicketOpen(true)}
             >
               View Hall Ticket & Seat Map
@@ -179,15 +173,15 @@ export const ExamsView: React.FC = () => {
             </h2>
             <div className="flex flex-wrap items-center gap-4 text-xs text-slate-600 dark:text-slate-300 pt-1">
               <div className="flex items-center gap-1.5 font-medium">
-                <Calendar className="w-4 h-4 text-indigo-500" />
+                <CalendarDays className="w-[22px] h-[22px] text-indigo-600 dark:text-indigo-400" strokeWidth={2} />
                 <span>Monday, 6th October 2026</span>
               </div>
               <div className="flex items-center gap-1.5 font-mono">
-                <Clock className="w-4 h-4 text-indigo-500" />
+                <Clock className="w-[22px] h-[22px] text-indigo-600 dark:text-indigo-400" strokeWidth={2} />
                 <span>{nextExam.time}</span>
               </div>
               <div className="flex items-center gap-1.5 font-medium">
-                <MapPin className="w-4 h-4 text-indigo-500" />
+                <MapPin className="w-[22px] h-[22px] text-indigo-600 dark:text-indigo-400" strokeWidth={2} />
                 <span>{nextExam.hallNumber} • <strong className="text-indigo-600 dark:text-indigo-400">Seat {nextExam.seatNumber}</strong></span>
               </div>
             </div>
@@ -234,7 +228,7 @@ export const ExamsView: React.FC = () => {
                   )}`
                 )
               }
-              leftIcon={<Sparkles className="w-4 h-4" />}
+              leftIcon={<Sparkles className="w-[22px] h-[22px]" strokeWidth={2} />}
               className="whitespace-nowrap"
             >
               AI Revision Guide
@@ -304,9 +298,9 @@ export const ExamsView: React.FC = () => {
                         )}`
                       )
                     }
-                    className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
+                    className="group text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
                   >
-                    <Bot className="w-3.5 h-3.5" />
+                    <Bot className="w-[22px] h-[22px] transition-transform duration-200 group-hover:scale-110" strokeWidth={2} />
                     <span>Ask AI for Tips</span>
                   </button>
                 </div>
@@ -328,7 +322,7 @@ export const ExamsView: React.FC = () => {
             >
               <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
                 <div className="flex items-center gap-2">
-                  <ShieldCheck className="w-5 h-5 text-indigo-600" />
+                  <ShieldCheck className="w-[22px] h-[22px] text-indigo-600 dark:text-indigo-400" strokeWidth={2} />
                   <div>
                     <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                       Official Examination Hall Ticket & Admit Card
@@ -338,9 +332,9 @@ export const ExamsView: React.FC = () => {
                 </div>
                 <button
                   onClick={() => setIsHallTicketOpen(false)}
-                  className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1"
+                  className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 transition-colors"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="w-[22px] h-[22px]" strokeWidth={2} />
                 </button>
               </div>
 
@@ -430,7 +424,7 @@ export const ExamsView: React.FC = () => {
                   variant="outline"
                   size="sm"
                   onClick={() => window.print()}
-                  leftIcon={<Printer className="w-3.5 h-3.5" />}
+                  leftIcon={<Printer className="w-[22px] h-[22px]" strokeWidth={2} />}
                   className="flex-1"
                 >
                   Print / Save PDF
@@ -461,16 +455,16 @@ export const ExamsView: React.FC = () => {
             >
               <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
                 <div className="flex items-center gap-2">
-                  <FileText className="w-4 h-4 text-indigo-600" />
+                  <FileText className="w-[22px] h-[22px] text-indigo-600 dark:text-indigo-400" strokeWidth={2} />
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                     Past Question Papers & Model Solutions
                   </h3>
                 </div>
                 <button
                   onClick={() => setIsPastPapersOpen(false)}
-                  className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1"
+                  className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 transition-colors"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="w-[22px] h-[22px]" strokeWidth={2} />
                 </button>
               </div>
 
@@ -516,7 +510,7 @@ export const ExamsView: React.FC = () => {
                       variant="outline"
                       size="sm"
                       onClick={() => alert(`Downloading PDF: ${paper.courseCode}_${paper.year}_${paper.examType}.pdf`)}
-                      leftIcon={<Download className="w-3.5 h-3.5" />}
+                      leftIcon={<Download className="w-[22px] h-[22px]" strokeWidth={2} />}
                     >
                       PDF
                     </Button>

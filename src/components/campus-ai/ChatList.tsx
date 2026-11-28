@@ -10,7 +10,7 @@
  */
 import React, { memo, useEffect, useRef, useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowDown } from 'lucide-react';
+import { ArrowDown, Bot } from 'lucide-react';
 import { MessageBubble } from './MessageBubble';
 import { EmptyState } from './EmptyState';
 import { popIn } from './motion';
@@ -50,7 +50,7 @@ export const ChatList = memo(function ChatList({
   onNavigateAcademics,
 }: ChatListProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
-  const endRef    = useRef<HTMLDivElement>(null);
+  const endRef = useRef<HTMLDivElement>(null);
   const [showJump, setShowJump] = useState(false);
 
   // Auto-scroll when new messages arrive
@@ -115,7 +115,7 @@ export const ChatList = memo(function ChatList({
               className="flex gap-3 text-sm items-center"
             >
               <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-500 to-cyan-400 flex items-center justify-center text-white font-bold text-xs shadow-md shrink-0">
-                🤖
+                <Bot className="w-5 h-5 text-white" strokeWidth={2} />
               </div>
               <div className="bg-slate-100/90 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 rounded-2xl rounded-tl-sm px-4 py-3 flex items-center gap-3 border border-slate-200/80 dark:border-slate-700/60">
                 <div className="flex items-center gap-1.5" aria-label="CampusAI is thinking">

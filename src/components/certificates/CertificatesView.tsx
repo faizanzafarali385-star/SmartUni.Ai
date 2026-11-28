@@ -9,11 +9,12 @@ import { StatusPill } from '../ui/StatusPill';
 import { StepTimeline, TimelineStep } from '../ui/StepTimeline';
 import { EmptyState } from '../ui/EmptyState';
 import {
-  FileText,
+  FileCheck,
+  Briefcase,
+  BadgeCheck,
+  ScrollText,
   CheckCircle2,
-  Clock,
   QrCode,
-  Download,
   Printer,
   ShieldCheck,
   Award,
@@ -21,8 +22,8 @@ import {
   Share2,
   Check,
   X,
-  Building,
-  GraduationCap
+  ArrowRight,
+  type LucideIcon
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
@@ -49,32 +50,42 @@ export const CertificatesView: React.FC = () => {
     title: string;
     desc: string;
     sla: string;
+    icon: LucideIcon;
+    iconTone: string;
   }[] = [
-    {
-      type: 'Bonafide Certificate',
-      title: 'Bonafide Student Certificate',
-      desc: 'Proof of active matriculation for passport, visa, or educational loan.',
-      sla: 'Instant / 24h',
-    },
-    {
-      type: 'Internship NOC',
-      title: 'Internship No-Objection Certificate (NOC)',
-      desc: 'Official institutional clearance for corporate summer/winter internships.',
-      sla: '48h Review',
-    },
-    {
-      type: 'Character Certificate',
-      title: 'Conduct & Character Certificate',
-      desc: 'Attestation of good moral character and zero disciplinary infractions.',
-      sla: '24h Review',
-    },
-    {
-      type: 'Semester Transcript',
-      title: 'Provisional Semester Grade Transcript',
-      desc: 'Certified statement of marks and credits earned through Semester 5.',
-      sla: 'Instant Hash',
-    },
-  ];
+      {
+        type: 'Bonafide Certificate',
+        title: 'Bonafide Student Certificate',
+        desc: 'Proof of active matriculation for passport, visa, or educational loan.',
+        sla: 'Instant / 24h',
+        icon: FileCheck,
+        iconTone: 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400',
+      },
+      {
+        type: 'Internship NOC',
+        title: 'Internship No-Objection Certificate (NOC)',
+        desc: 'Official institutional clearance for corporate summer/winter internships.',
+        sla: '48h Review',
+        icon: Briefcase,
+        iconTone: 'bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400',
+      },
+      {
+        type: 'Character Certificate',
+        title: 'Conduct & Character Certificate',
+        desc: 'Attestation of good moral character and zero disciplinary infractions.',
+        sla: '24h Review',
+        icon: BadgeCheck,
+        iconTone: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400',
+      },
+      {
+        type: 'Semester Transcript',
+        title: 'Provisional Semester Grade Transcript',
+        desc: 'Certified statement of marks and credits earned through Semester 5.',
+        sla: 'Instant Hash',
+        icon: ScrollText,
+        iconTone: 'bg-violet-50 dark:bg-violet-950/60 text-violet-600 dark:text-violet-400',
+      },
+    ];
 
   const handleApply = (e: React.FormEvent) => {
     e.preventDefault();
@@ -115,7 +126,7 @@ export const CertificatesView: React.FC = () => {
           <Button
             variant="primary"
             onClick={() => setIsApplyModalOpen(true)}
-            leftIcon={<Sparkles className="w-4 h-4" />}
+            leftIcon={<Sparkles className="w-[22px] h-[22px]" strokeWidth={2} />}
           >
             Request New Certificate
           </Button>
@@ -123,11 +134,11 @@ export const CertificatesView: React.FC = () => {
       />
 
       {/* 2. Automated Eligibility Status Banner */}
-      <Card surface="elevated" className="p-4 sm:p-5 border-l-4 border-l-emerald-500">
+      <Card surface="elevated" className="group p-4 sm:p-5 border-l-4 border-l-emerald-500">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
-            <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 shrink-0 mt-0.5">
-              <CheckCircle2 className="w-5 h-5" />
+            <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5">
+              <CheckCircle2 className="w-[22px] h-[22px] transition-transform duration-200 group-hover:scale-110" strokeWidth={2} />
             </div>
             <div>
               <div className="flex items-center gap-2">
@@ -163,37 +174,40 @@ export const CertificatesView: React.FC = () => {
         </h3>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {catalogTypes.map((cat) => (
-            <Card
-              key={cat.type}
-              surface="interactive"
-              className="p-4 flex flex-col justify-between"
-              onClick={() => {
-                setSelectedType(cat.type);
-                setIsApplyModalOpen(true);
-              }}
-            >
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <div className="p-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600">
-                    <FileText className="w-4 h-4" />
+          {catalogTypes.map((cat) => {
+            const CatIcon = cat.icon;
+            return (
+              <Card
+                key={cat.type}
+                surface="interactive"
+                className="group p-4 flex flex-col justify-between"
+                onClick={() => {
+                  setSelectedType(cat.type);
+                  setIsApplyModalOpen(true);
+                }}
+              >
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <div className={`p-2 rounded-xl ${cat.iconTone}`}>
+                      <CatIcon className="w-[22px] h-[22px] transition-transform duration-200 group-hover:scale-110" strokeWidth={2} />
+                    </div>
+                    <span className="text-[10px] font-mono text-slate-400 font-bold">{cat.sla}</span>
                   </div>
-                  <span className="text-[10px] font-mono text-slate-400 font-bold">{cat.sla}</span>
+                  <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                    {cat.title}
+                  </h4>
+                  <p className="text-xs text-slate-500 mt-1 line-clamp-2">
+                    {cat.desc}
+                  </p>
                 </div>
-                <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                  {cat.title}
-                </h4>
-                <p className="text-xs text-slate-500 mt-1 line-clamp-2">
-                  {cat.desc}
-                </p>
-              </div>
 
-              <div className="mt-4 pt-2.5 border-t border-slate-100 dark:border-slate-800 text-xs font-semibold text-indigo-600 dark:text-indigo-400 flex items-center justify-between">
-                <span>Apply Now</span>
-                <Sparkles className="w-3.5 h-3.5" />
-              </div>
-            </Card>
-          ))}
+                <div className="mt-4 pt-2.5 border-t border-slate-100 dark:border-slate-800 text-xs font-semibold text-indigo-600 dark:text-indigo-400 flex items-center justify-between">
+                  <span>Apply Now</span>
+                  <ArrowRight className="w-[22px] h-[22px] transition-transform duration-200 group-hover:translate-x-0.5" strokeWidth={2} />
+                </div>
+              </Card>
+            );
+          })}
         </div>
       </section>
 
@@ -208,7 +222,7 @@ export const CertificatesView: React.FC = () => {
 
         {certificateRequests.length === 0 ? (
           <EmptyState
-            icon={<Award className="w-7 h-7" />}
+            icon={<Award className="w-[22px] h-[22px]" strokeWidth={2} />}
             title="No certificate requests yet"
             description="You haven't submitted any document applications. Select a certificate from the catalog above to apply with 1 click."
             action={{
@@ -264,7 +278,7 @@ export const CertificatesView: React.FC = () => {
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
                     <div>
                       <div className="flex items-center gap-2">
-                        <Award className="w-4 h-4 text-indigo-500" />
+                        <Award className="w-[22px] h-[22px] text-indigo-600 dark:text-indigo-400" strokeWidth={2} />
                         <h4 className="text-base font-bold text-slate-900 dark:text-white">
                           {req.certificateType}
                         </h4>
@@ -291,7 +305,7 @@ export const CertificatesView: React.FC = () => {
                   {/* Action Bar */}
                   <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="text-xs text-slate-400 font-mono flex items-center gap-2">
-                      <ShieldCheck className="w-3.5 h-3.5 text-indigo-500" />
+                      <ShieldCheck className="w-[22px] h-[22px] text-indigo-600 dark:text-indigo-400" strokeWidth={2} />
                       <span>Code: {req.certificateNumber}</span>
                     </div>
 
@@ -302,7 +316,13 @@ export const CertificatesView: React.FC = () => {
                             size="sm"
                             variant="secondary"
                             onClick={() => handleShareLink(req.certificateNumber)}
-                            leftIcon={copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Share2 className="w-3.5 h-3.5" />}
+                            leftIcon={
+                              copiedLink ? (
+                                <Check className="w-[22px] h-[22px] text-emerald-500" strokeWidth={2} />
+                              ) : (
+                                <Share2 className="w-[22px] h-[22px]" strokeWidth={2} />
+                              )
+                            }
                           >
                             {copiedLink ? 'Link Copied!' : 'Share Verification Link'}
                           </Button>
@@ -311,7 +331,7 @@ export const CertificatesView: React.FC = () => {
                             size="sm"
                             variant="primary"
                             onClick={() => setViewingCertificate(req)}
-                            leftIcon={<QrCode className="w-3.5 h-3.5" />}
+                            leftIcon={<QrCode className="w-[22px] h-[22px]" strokeWidth={2} />}
                           >
                             View & Download PDF
                           </Button>
@@ -321,7 +341,7 @@ export const CertificatesView: React.FC = () => {
                           size="sm"
                           variant="secondary"
                           onClick={() => approveCertificate(req.id)}
-                          leftIcon={<CheckCircle2 className="w-3.5 h-3.5 text-indigo-500" />}
+                          leftIcon={<CheckCircle2 className="w-[22px] h-[22px] text-indigo-600 dark:text-indigo-400" strokeWidth={2} />}
                           title="Simulate Dean Approval for Hackathon Evaluation"
                         >
                           Sign as Dean (Evaluation Test)
@@ -342,16 +362,16 @@ export const CertificatesView: React.FC = () => {
           <Card surface="elevated" className="max-w-md w-full p-6 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-2">
-                <FileText className="w-5 h-5 text-indigo-600" />
+                <FileCheck className="w-[22px] h-[22px] text-indigo-600 dark:text-indigo-400" strokeWidth={2} />
                 <h3 className="text-base font-bold text-slate-900 dark:text-white">
                   Request Official Certificate
                 </h3>
               </div>
               <button
                 onClick={() => setIsApplyModalOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600"
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
               >
-                <X className="w-4 h-4" />
+                <X className="w-[22px] h-[22px]" strokeWidth={2} />
               </button>
             </div>
 
@@ -421,9 +441,9 @@ export const CertificatesView: React.FC = () => {
           <Card surface="elevated" className="max-w-2xl w-full p-8 shadow-2xl space-y-6 bg-white dark:bg-slate-900 border-2 border-indigo-500/40 relative">
             <button
               onClick={() => setViewingCertificate(null)}
-              className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-600"
+              className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
             >
-              <X className="w-5 h-5" />
+              <X className="w-[22px] h-[22px]" strokeWidth={2} />
             </button>
 
             {/* University Crest Header */}
@@ -492,7 +512,7 @@ export const CertificatesView: React.FC = () => {
                 size="sm"
                 onClick={() => window.print()}
                 className="flex-1"
-                leftIcon={<Printer className="w-3.5 h-3.5" />}
+                leftIcon={<Printer className="w-[22px] h-[22px]" strokeWidth={2} />}
               >
                 Print Official Copy
               </Button>

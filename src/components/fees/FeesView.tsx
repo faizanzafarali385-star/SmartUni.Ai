@@ -8,20 +8,17 @@ import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { StatusPill } from '../ui/StatusPill';
 import {
+  Wallet,
   CreditCard,
   CheckCircle2,
   Clock,
   Download,
   Printer,
-  ShieldCheck,
-  Building,
+  Building2,
   QrCode,
-  DollarSign,
-  ArrowRight,
-  AlertCircle,
-  X,
-  Sparkles,
-  Calendar
+  Smartphone,
+  Landmark,
+  X
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
@@ -93,7 +90,7 @@ export const FeesView: React.FC = () => {
                 setPayingInvoice(activeInvoice);
                 setPaymentAmount(pendingAmount);
               }}
-              leftIcon={<CreditCard className="w-4 h-4" />}
+              leftIcon={<Wallet className="w-[22px] h-[22px]" strokeWidth={2} />}
             >
               Pay Balance (₹{pendingAmount.toLocaleString()})
             </Button>
@@ -160,10 +157,10 @@ export const FeesView: React.FC = () => {
 
       {/* 3. Deadline Timeline with Urgency */}
       {pendingAmount > 0 && (
-        <Card surface="base" className="p-4 border-l-4 border-l-amber-500 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <Card surface="base" className="group p-4 border-l-4 border-l-amber-500 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
-            <div className="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 shrink-0 mt-0.5">
-              <Clock className="w-5 h-5" />
+            <div className="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5">
+              <Clock className="w-[22px] h-[22px] transition-transform duration-200 group-hover:scale-110" strokeWidth={2} />
             </div>
             <div>
               <div className="flex items-center gap-2">
@@ -272,7 +269,7 @@ export const FeesView: React.FC = () => {
                         size="sm"
                         variant="secondary"
                         onClick={() => setVerifyingTxnInvoice(invoice)}
-                        leftIcon={<QrCode className="w-3.5 h-3.5 text-indigo-500" />}
+                        leftIcon={<QrCode className="w-[22px] h-[22px] text-indigo-600 dark:text-indigo-400" strokeWidth={2} />}
                       >
                         Verify QR
                       </Button>
@@ -282,7 +279,7 @@ export const FeesView: React.FC = () => {
                       size="sm"
                       variant="outline"
                       onClick={() => setViewingReceipt(invoice)}
-                      leftIcon={<Download className="w-3.5 h-3.5" />}
+                      leftIcon={<Download className="w-[22px] h-[22px]" strokeWidth={2} />}
                     >
                       Receipt PDF
                     </Button>
@@ -295,7 +292,7 @@ export const FeesView: React.FC = () => {
                           setPayingInvoice(invoice);
                           setPaymentAmount(bal);
                         }}
-                        leftIcon={<CreditCard className="w-3.5 h-3.5" />}
+                        leftIcon={<Wallet className="w-[22px] h-[22px]" strokeWidth={2} />}
                       >
                         Pay ₹{bal.toLocaleString()}
                       </Button>
@@ -314,16 +311,16 @@ export const FeesView: React.FC = () => {
           <Card surface="elevated" className="max-w-md w-full p-6 shadow-2xl space-y-5 animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-2">
-                <CreditCard className="w-5 h-5 text-indigo-600" />
+                <Wallet className="w-[22px] h-[22px] text-indigo-600 dark:text-indigo-400" strokeWidth={2} />
                 <h3 className="text-base font-bold text-slate-900 dark:text-white">
                   University Payment Gateway
                 </h3>
               </div>
               <button
                 onClick={closePaymentModal}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600"
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
               >
-                <X className="w-4 h-4" />
+                <X className="w-[22px] h-[22px]" strokeWidth={2} />
               </button>
             </div>
 
@@ -366,18 +363,26 @@ export const FeesView: React.FC = () => {
                     Payment Method
                   </label>
                   <div className="grid grid-cols-3 gap-2">
-                    {(['UPI', 'NetBanking', 'Card'] as const).map((method) => (
+                    {([
+                      { id: 'UPI' as const, icon: Smartphone },
+                      { id: 'NetBanking' as const, icon: Landmark },
+                      { id: 'Card' as const, icon: CreditCard },
+                    ]).map(({ id: method, icon: MethodIcon }) => (
                       <button
                         key={method}
                         type="button"
                         onClick={() => setPaymentMethod(method)}
-                        className={`py-2 px-3 rounded-xl text-xs font-bold border transition-colors ${
+                        className={`group flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold border transition-colors ${
                           paymentMethod === method
                             ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
-                            : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50'
+                            : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
                         }`}
                       >
-                        {method}
+                        <MethodIcon
+                          className="w-[22px] h-[22px] shrink-0 transition-transform duration-200 group-hover:scale-110"
+                          strokeWidth={2}
+                        />
+                        <span>{method}</span>
                       </button>
                     ))}
                   </div>
@@ -399,7 +404,7 @@ export const FeesView: React.FC = () => {
               /* Payment Success State */
               <div className="text-center py-4 space-y-4">
                 <div className="w-16 h-16 rounded-full bg-emerald-500 text-white flex items-center justify-center mx-auto shadow-xl ring-4 ring-emerald-500/20">
-                  <CheckCircle2 className="w-9 h-9 stroke-[2.5]" />
+                  <CheckCircle2 className="w-[22px] h-[22px]" strokeWidth={2} />
                 </div>
                 <div>
                   <h4 className="text-lg font-bold text-slate-900 dark:text-white">
@@ -430,7 +435,7 @@ export const FeesView: React.FC = () => {
                       setViewingReceipt(payingInvoice);
                     }}
                     className="flex-1"
-                    leftIcon={<Download className="w-3.5 h-3.5" />}
+                    leftIcon={<Download className="w-[22px] h-[22px]" strokeWidth={2} />}
                   >
                     View Receipt
                   </Button>
@@ -455,16 +460,16 @@ export const FeesView: React.FC = () => {
           <Card surface="elevated" className="max-w-lg w-full p-6 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
               <div className="flex items-center gap-2">
-                <Building className="w-5 h-5 text-indigo-600" />
+                <Building2 className="w-[22px] h-[22px] text-indigo-600 dark:text-indigo-400" strokeWidth={2} />
                 <h3 className="text-base font-bold text-slate-900 dark:text-white">
                   Official University Fee Receipt
                 </h3>
               </div>
               <button
                 onClick={() => setViewingReceipt(null)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600"
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
               >
-                <X className="w-4 h-4" />
+                <X className="w-[22px] h-[22px]" strokeWidth={2} />
               </button>
             </div>
 
@@ -497,7 +502,7 @@ export const FeesView: React.FC = () => {
                 size="sm"
                 onClick={() => window.print()}
                 className="flex-1"
-                leftIcon={<Printer className="w-3.5 h-3.5" />}
+                leftIcon={<Printer className="w-[22px] h-[22px]" strokeWidth={2} />}
               >
                 Print
               </Button>
@@ -519,7 +524,7 @@ export const FeesView: React.FC = () => {
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
           <Card surface="elevated" className="max-w-sm w-full p-6 text-center space-y-4 shadow-2xl">
             <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center justify-center gap-2">
-              <QrCode className="w-5 h-5 text-indigo-600" />
+              <QrCode className="w-[22px] h-[22px] text-indigo-600 dark:text-indigo-400" strokeWidth={2} />
               <span>Cryptographic Transaction QR</span>
             </h3>
 

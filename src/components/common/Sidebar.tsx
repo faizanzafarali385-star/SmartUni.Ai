@@ -8,20 +8,18 @@ import {
   Home,
   Bot,
   ShieldCheck,
-  Camera,
+  ScanFace,
   BookOpen,
-  Calendar,
-  CreditCard,
-  FileText,
+  CalendarDays,
+  FileCheck,
   Utensils,
   UtensilsCrossed,
   ShoppingBag,
-  Package,
   Clock,
   Wallet,
   History,
-  LifeBuoy,
-  Bus,
+  Headset,
+  BusFront,
   Sparkles,
   Bell,
   User,
@@ -42,7 +40,7 @@ interface SidebarProps {
 interface NavSubItemDef {
   to: string;
   label: string;
-  icon?: React.ComponentType<{ className?: string }>;
+  icon?: React.ComponentType<{ className?: string; strokeWidth?: number }>;
   badge?: string;
   badgeTone?: 'primary' | 'ai' | 'warning' | 'success';
 }
@@ -50,7 +48,7 @@ interface NavSubItemDef {
 interface NavItemDef {
   to: string;
   label: string;
-  icon: React.ComponentType<{ className?: string }>;
+  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
   badge?: string;
   badgeTone?: 'primary' | 'ai' | 'warning' | 'success';
   roleFilter?: string[];
@@ -110,7 +108,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
     const onResize = () => updateSidebarVar(isCollapsed);
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isCollapsed]);
 
   const activeOrdersCount = canteenOrders.filter(
@@ -125,7 +123,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
         const parsed = JSON.parse(c);
         return Object.values(parsed).reduce((acc: number, val: any) => acc + (Number(val) || 0), 0);
       }
-    } catch {}
+    } catch { }
     return 0;
   });
 
@@ -153,7 +151,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
           return parsed.filter((item: any) => item.orderStatus !== 'Cancelled' && item.orderStatus !== 'Delivered' && item.orderStatus !== 'Collected').length;
         }
       }
-    } catch {}
+    } catch { }
     return activeOrdersCount;
   });
 
@@ -167,7 +165,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
         } else {
           setCanteenCartCount(0);
         }
-      } catch {}
+      } catch { }
 
       try {
         if (!isCanteenServing) {
@@ -181,7 +179,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
             }
           }
         }
-      } catch {}
+      } catch { }
     };
 
     window.addEventListener('storage', handleCanteenUpdate);
@@ -208,17 +206,17 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       title: 'Learn',
       items: [
         { to: '/attendance', label: 'Attendance', icon: ShieldCheck },
-        { to: '/attendance/verify', label: 'SmartAttend AI', icon: Camera },
+        { to: '/attendance/verify', label: 'SmartAttend AI', icon: ScanFace },
         { to: '/academics', label: 'Academics', icon: BookOpen },
-        { to: '/exams', label: 'Exams & Schedule', icon: Calendar },
+        { to: '/exams', label: 'Exams & Schedule', icon: CalendarDays },
       ],
     },
     {
       id: 'services',
       title: 'Services',
       items: [
-        { to: '/fees', label: 'Fees & Finance', icon: CreditCard },
-        { to: '/certificates', label: 'Certificates & QR', icon: FileText },
+        { to: '/fees', label: 'Fees & Finance', icon: Wallet },
+        { to: '/certificates', label: 'Certificates & QR', icon: FileCheck },
         {
           to: '/canteen',
           label: 'Smart Canteen',
@@ -246,8 +244,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
             { to: '/canteen?tab=history', label: 'History', icon: History },
           ],
         },
-        { to: '/helpdesk', label: 'AI Helpdesk', icon: LifeBuoy },
-        { to: '/transport-hostel', label: 'Transport & Hostel', icon: Bus },
+        { to: '/helpdesk', label: 'AI Helpdesk', icon: Headset },
+        { to: '/transport-hostel', label: 'Transport & Hostel', icon: BusFront },
       ],
     },
     {
@@ -295,9 +293,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       <motion.aside
         animate={{ width: isCollapsed ? 76 : 240 }}
         transition={{ duration: shouldReduceMotion ? 0.01 : 0.2, ease: [0.16, 1, 0.3, 1] }}
-        className={`fixed top-0 lg:top-16 bottom-0 left-0 z-50 lg:z-30 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-r border-slate-200 dark:border-slate-800/80 p-2.5 flex flex-col justify-between transition-transform duration-200 lg:translate-x-0 select-none ${
-          isOpen ? 'translate-x-0' : '-translate-x-full'
-        }`}
+        className={`fixed top-0 lg:top-16 bottom-0 left-0 z-50 lg:z-30 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-r border-slate-200 dark:border-slate-800/80 p-2.5 flex flex-col justify-between transition-transform duration-200 lg:translate-x-0 select-none ${isOpen ? 'translate-x-0' : '-translate-x-full'
+          }`}
       >
         <div className="space-y-4 overflow-y-auto max-h-full pr-0.5">
           {/* Mobile Header Branding */}
@@ -325,7 +322,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
               title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
               aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             >
-              {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+              {isCollapsed ? <ChevronRight className="w-4 h-4" strokeWidth={2} /> : <ChevronLeft className="w-4 h-4" strokeWidth={2} />}
             </button>
           </div>
 
@@ -383,8 +380,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
 
                             <div className="flex items-center gap-2.5 min-w-0">
                               <Icon
+                                strokeWidth={2}
                                 className={cn(
-                                  'w-4 h-4 shrink-0 transition-colors',
+                                  'w-5 h-5 shrink-0 transition-all duration-200 group-hover:scale-110',
                                   isMainActive
                                     ? 'text-indigo-600 dark:text-indigo-400'
                                     : 'text-slate-500 group-hover:text-slate-900 dark:group-hover:text-slate-200'
@@ -532,8 +530,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
                             )}
 
                             <Icon
+                              strokeWidth={2}
                               className={cn(
-                                'w-4 h-4 shrink-0 transition-colors',
+                                'w-5 h-5 shrink-0 transition-all duration-200 group-hover:scale-110',
                                 isActive
                                   ? 'text-indigo-600 dark:text-indigo-400'
                                   : 'text-slate-500 group-hover:text-slate-900 dark:group-hover:text-slate-200'
@@ -550,10 +549,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
                                       item.badgeTone === 'ai'
                                         ? 'bg-violet-100 dark:bg-violet-950 text-violet-700 dark:text-violet-300'
                                         : item.badgeTone === 'warning'
-                                        ? 'bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300'
-                                        : item.badgeTone === 'success'
-                                        ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300'
-                                        : 'bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300'
+                                          ? 'bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300'
+                                          : item.badgeTone === 'success'
+                                            ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300'
+                                            : 'bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300'
                                     )}
                                   >
                                     {item.badge}

@@ -6,27 +6,16 @@ import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { TransportMap } from './TransportMap';
 import {
-  Bus,
+  BusFront,
   Home,
-  MapPin,
-  Clock,
-  Phone,
-  Users,
-  Navigation,
   FileCheck,
-  ShieldCheck,
-  Sparkles,
   CheckCircle2,
-  Calendar,
   Utensils,
   Wrench,
-  Wifi,
-  Zap,
-  Droplets,
   Star,
   Check,
   QrCode,
-  Download
+  X
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -139,7 +128,7 @@ export const TransportHostelView: React.FC = () => {
               variant="outline"
               size="sm"
               onClick={() => setIsMaintenanceModalOpen(true)}
-              leftIcon={<Wrench className="w-3.5 h-3.5" />}
+              leftIcon={<Wrench className="w-[22px] h-[22px]" strokeWidth={2} />}
             >
               Report Room Issue
             </Button>
@@ -147,7 +136,7 @@ export const TransportHostelView: React.FC = () => {
               variant="primary"
               size="sm"
               onClick={() => setIsGatePassModalOpen(true)}
-              leftIcon={<FileCheck className="w-3.5 h-3.5" />}
+              leftIcon={<FileCheck className="w-[22px] h-[22px]" strokeWidth={2} />}
             >
               Apply Gate Pass
             </Button>
@@ -159,24 +148,24 @@ export const TransportHostelView: React.FC = () => {
       <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
         <button
           onClick={() => setActiveTab('transport')}
-          className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all ${
+          className={`group px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all ${
             activeTab === 'transport'
               ? 'bg-indigo-600 text-white shadow-xs'
               : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
           }`}
         >
-          <Bus className="w-4 h-4" />
+          <BusFront className="w-[22px] h-[22px] transition-transform duration-200 group-hover:scale-110" strokeWidth={2} />
           <span>Campus Transit Fleet</span>
         </button>
         <button
           onClick={() => setActiveTab('hostel')}
-          className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all ${
+          className={`group px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all ${
             activeTab === 'hostel'
               ? 'bg-indigo-600 text-white shadow-xs'
               : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
           }`}
         >
-          <Home className="w-4 h-4" />
+          <Home className="w-[22px] h-[22px] transition-transform duration-200 group-hover:scale-110" strokeWidth={2} />
           <span>Hostel Living & Mess Menu</span>
         </button>
       </div>
@@ -200,7 +189,7 @@ export const TransportHostelView: React.FC = () => {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 gap-3">
                 <div>
                   <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                    <Bus className="w-5 h-5 text-indigo-500" />
+                    <BusFront className="w-[22px] h-[22px] text-indigo-600 dark:text-indigo-400" strokeWidth={2} />
                     <span>Live GPS Transit Telemetry</span>
                   </h3>
                   <p className="text-xs text-slate-400 mt-0.5">Automated transponder broadcast (Refreshes every 8s)</p>
@@ -273,8 +262,8 @@ export const TransportHostelView: React.FC = () => {
                 </div>
                 <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800">
                   <span className="text-slate-400 text-[10px] block">Telemetry Health</span>
-                  <span className="font-semibold text-emerald-600 dark:text-emerald-400 text-xs mt-0.5 flex items-center gap-1">
-                    <CheckCircle2 className="w-3 h-3" /> GPS Online
+                  <span className="font-semibold text-emerald-600 dark:text-emerald-400 text-xs mt-0.5 flex items-center gap-1.5">
+                    <CheckCircle2 className="w-[22px] h-[22px]" strokeWidth={2} /> GPS Online
                   </span>
                 </div>
               </div>
@@ -309,7 +298,7 @@ export const TransportHostelView: React.FC = () => {
               <Card surface="elevated" className="p-5 space-y-3">
                 <div className="flex items-center justify-between">
                   <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                    <FileCheck className="w-4 h-4 text-emerald-600" />
+                    <FileCheck className="w-[22px] h-[22px] text-emerald-600 dark:text-emerald-400" strokeWidth={2} />
                     <span>Hostel Gate Pass</span>
                   </h4>
                   <Badge variant={generatedPass ? 'success' : 'default'}>
@@ -331,7 +320,7 @@ export const TransportHostelView: React.FC = () => {
                     </p>
                     <div className="pt-2 border-t border-emerald-200 dark:border-emerald-800/80 flex items-center justify-between">
                       <span className="text-[10px] font-mono text-slate-400">Warden Clearance: Valid</span>
-                      <QrCode className="w-6 h-6 text-slate-700 dark:text-slate-300" />
+                      <QrCode className="w-[22px] h-[22px] text-slate-700 dark:text-slate-300" strokeWidth={2} />
                     </div>
                   </div>
                 ) : (
@@ -368,7 +357,7 @@ export const TransportHostelView: React.FC = () => {
             <Card surface="elevated" className="lg:col-span-5 p-5 space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
                 <div className="flex items-center gap-2">
-                  <Home className="w-4 h-4 text-indigo-600" />
+                  <Home className="w-[22px] h-[22px] text-indigo-600 dark:text-indigo-400" strokeWidth={2} />
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                     Hostel Allotment & Facilities
                   </h3>
@@ -407,7 +396,7 @@ export const TransportHostelView: React.FC = () => {
                   variant="outline"
                   onClick={() => setIsMaintenanceModalOpen(true)}
                   className="w-full"
-                  leftIcon={<Wrench className="w-3.5 h-3.5" />}
+                  leftIcon={<Wrench className="w-[22px] h-[22px]" strokeWidth={2} />}
                 >
                   Report Plumbing / Electrical Issue
                 </Button>
@@ -418,7 +407,7 @@ export const TransportHostelView: React.FC = () => {
             <Card surface="elevated" className="lg:col-span-7 p-5 space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
                 <div className="flex items-center gap-2">
-                  <Utensils className="w-4 h-4 text-amber-500" />
+                  <Utensils className="w-[22px] h-[22px] text-amber-500 dark:text-amber-400" strokeWidth={2} />
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                     Today's Mess Menu (Central Dining Hall 2)
                   </h3>
@@ -450,8 +439,8 @@ export const TransportHostelView: React.FC = () => {
 
                     <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px]">
                       <span className="text-emerald-600 font-semibold">{meal.dietary}</span>
-                      <span className="flex items-center gap-1 text-amber-600 font-mono font-bold">
-                        <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                      <span className="flex items-center gap-1 text-amber-600 dark:text-amber-400 font-mono font-bold">
+                        <Star className="w-[22px] h-[22px] fill-amber-400 text-amber-400" strokeWidth={2} />
                         {meal.rating}
                       </span>
                     </div>
@@ -475,14 +464,15 @@ export const TransportHostelView: React.FC = () => {
             >
               <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
                 <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <FileCheck className="w-4 h-4 text-indigo-600" />
+                  <FileCheck className="w-[22px] h-[22px] text-indigo-600 dark:text-indigo-400" strokeWidth={2} />
                   <span>Hostel Gate Pass Request</span>
                 </h3>
                 <button
                   onClick={() => setIsGatePassModalOpen(false)}
-                  className="text-slate-400 hover:text-slate-600 p-1"
+                  className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 transition-colors"
+                  aria-label="Close modal"
                 >
-                  ✕
+                  <X className="w-[22px] h-[22px]" strokeWidth={2} />
                 </button>
               </div>
 
@@ -553,21 +543,22 @@ export const TransportHostelView: React.FC = () => {
             >
               <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
                 <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <Wrench className="w-4 h-4 text-indigo-600" />
+                  <Wrench className="w-[22px] h-[22px] text-indigo-600 dark:text-indigo-400" strokeWidth={2} />
                   <span>Report Hostel Maintenance Issue</span>
                 </h3>
                 <button
                   onClick={() => setIsMaintenanceModalOpen(false)}
-                  className="text-slate-400 hover:text-slate-600 p-1"
+                  className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 transition-colors"
+                  aria-label="Close modal"
                 >
-                  ✕
+                  <X className="w-[22px] h-[22px]" strokeWidth={2} />
                 </button>
               </div>
 
               {maintenanceSuccess ? (
                 <div className="p-6 text-center space-y-2">
                   <div className="w-12 h-12 rounded-full bg-emerald-500 text-white flex items-center justify-center mx-auto">
-                    <Check className="w-6 h-6" />
+                    <Check className="w-[22px] h-[22px]" strokeWidth={2} />
                   </div>
                   <h4 className="text-sm font-bold text-slate-900 dark:text-white">
                     Maintenance Ticket Logged

@@ -8,25 +8,16 @@ import { Button } from '../ui/Button';
 import { StatusPill } from '../ui/StatusPill';
 import {
   BookOpen,
-  Calendar,
   AlertTriangle,
-  CheckCircle2,
-  Clock,
-  MapPin,
-  Download,
+  ShieldCheck,
   GraduationCap,
   Sparkles,
   TrendingUp,
   FileCheck,
-  ChevronRight,
   Bot,
-  Sliders,
   CheckSquare,
   Square,
-  FileText,
-  Search,
-  ExternalLink,
-  ChevronDown
+  FileText
 } from 'lucide-react';
 import {
   LineChart,
@@ -210,7 +201,7 @@ export const AcademicsView: React.FC = () => {
             <Button
               size="sm"
               variant="primary"
-              leftIcon={<FileCheck className="w-3.5 h-3.5" />}
+              leftIcon={<FileCheck className="w-[22px] h-[22px]" strokeWidth={2} />}
               onClick={() => alert('Official Academic Transcript generated with institutional digital stamp.')}
             >
               Export Transcript
@@ -257,32 +248,44 @@ export const AcademicsView: React.FC = () => {
         <>
           {/* 2. Semester Overview Summary Band */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <Card surface="elevated" className="p-4 space-y-1">
-              <span className="text-[10px] uppercase font-mono font-bold text-slate-400">Enrolled Credits</span>
+            <Card surface="elevated" className="group p-4 space-y-1">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] uppercase font-mono font-bold text-slate-400">Enrolled Credits</span>
+                <BookOpen className="w-[22px] h-[22px] text-indigo-600 dark:text-indigo-400 transition-transform duration-200 group-hover:scale-110" strokeWidth={2} />
+              </div>
               <div className="text-2xl font-extrabold font-mono text-slate-900 dark:text-white">
                 {totalCredits} Credits
               </div>
               <span className="text-xs text-slate-500">5 Registered Core & Lab Courses</span>
             </Card>
 
-            <Card surface="elevated" className="p-4 space-y-1">
-              <span className="text-[10px] uppercase font-mono font-bold text-slate-400">Cumulative CGPA</span>
+            <Card surface="elevated" className="group p-4 space-y-1">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] uppercase font-mono font-bold text-slate-400">Cumulative CGPA</span>
+                <GraduationCap className="w-[22px] h-[22px] text-emerald-600 dark:text-emerald-400 transition-transform duration-200 group-hover:scale-110" strokeWidth={2} />
+              </div>
               <div className="text-2xl font-extrabold font-mono text-indigo-600 dark:text-indigo-400">
                 {currentUser.cgpa || 8.7} / 10
               </div>
               <span className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold">+0.14 vs Semester 5</span>
             </Card>
 
-            <Card surface="elevated" className="p-4 space-y-1">
-              <span className="text-[10px] uppercase font-mono font-bold text-slate-400">Aggregate Attendance</span>
+            <Card surface="elevated" className="group p-4 space-y-1">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] uppercase font-mono font-bold text-slate-400">Aggregate Attendance</span>
+                <ShieldCheck className="w-[22px] h-[22px] text-sky-600 dark:text-sky-400 transition-transform duration-200 group-hover:scale-110" strokeWidth={2} />
+              </div>
               <div className="text-2xl font-extrabold font-mono text-slate-900 dark:text-white">
                 {aggregateAttendance}%
               </div>
               <span className="text-xs text-slate-500">{attendedClasses} / {totalClasses} Sessions Attended</span>
             </Card>
 
-            <Card surface="elevated" className="p-4 space-y-1">
-              <span className="text-[10px] uppercase font-mono font-bold text-slate-400">Detention Watchlist</span>
+            <Card surface="elevated" className="group p-4 space-y-1">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] uppercase font-mono font-bold text-slate-400">Detention Watchlist</span>
+                <AlertTriangle className="w-[22px] h-[22px] text-amber-600 dark:text-amber-400 transition-transform duration-200 group-hover:scale-110" strokeWidth={2} />
+              </div>
               <div className="text-2xl font-extrabold font-mono text-amber-600 dark:text-amber-400">
                 1 Course
               </div>
@@ -297,7 +300,7 @@ export const AcademicsView: React.FC = () => {
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                    <TrendingUp className="w-4 h-4 text-indigo-500" />
+                    <TrendingUp className="w-[22px] h-[22px] text-indigo-600 dark:text-indigo-400" strokeWidth={2} />
                     <span>Academic Progression Curve (SGPA vs CGPA)</span>
                   </h3>
                   <p className="text-xs text-slate-400 mt-0.5">Continuous upward momentum across 6 semesters</p>
@@ -362,9 +365,9 @@ export const AcademicsView: React.FC = () => {
                   <span className="text-[11px] text-slate-400">Next class: Wednesday 10:00 AM</span>
                   <button
                     onClick={() => navigate('/campus-ai?prompt=How+many+classes+do+I+need+to+attend+in+CS604+to+cross+75%25%3F')}
-                    className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
+                    className="group text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
                   >
-                    <Bot className="w-3.5 h-3.5" />
+                    <Bot className="w-[22px] h-[22px] transition-transform duration-200 group-hover:scale-110" strokeWidth={2} />
                     <span>AI Advice</span>
                   </button>
                 </div>
@@ -606,12 +609,12 @@ export const AcademicsView: React.FC = () => {
                     <div
                       key={t.name}
                       onClick={() => toggleTopic(unit.id, idx)}
-                      className="flex items-center gap-2.5 text-xs text-slate-700 dark:text-slate-300 p-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer select-none"
+                      className="group flex items-center gap-2.5 text-xs text-slate-700 dark:text-slate-300 p-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer select-none"
                     >
                       {t.done ? (
-                        <CheckSquare className="w-4 h-4 text-emerald-600 shrink-0" />
+                        <CheckSquare className="w-[22px] h-[22px] text-emerald-600 dark:text-emerald-400 shrink-0 transition-transform duration-200 group-hover:scale-110" strokeWidth={2} />
                       ) : (
-                        <Square className="w-4 h-4 text-slate-400 shrink-0" />
+                        <Square className="w-[22px] h-[22px] text-slate-400 shrink-0 transition-transform duration-200 group-hover:scale-110" strokeWidth={2} />
                       )}
                       <span className={t.done ? 'line-through text-slate-400' : 'font-medium'}>
                         {t.name}
@@ -622,7 +625,7 @@ export const AcademicsView: React.FC = () => {
 
                 <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
                   <span className="flex items-center gap-1.5 text-indigo-600 dark:text-indigo-400">
-                    <FileText className="w-3.5 h-3.5" />
+                    <FileText className="w-[22px] h-[22px]" strokeWidth={2} />
                     <span>{unit.referenceNotes}</span>
                   </span>
                   <button
@@ -633,9 +636,9 @@ export const AcademicsView: React.FC = () => {
                         )}`
                       )
                     }
-                    className="text-xs font-semibold text-violet-600 dark:text-violet-400 hover:underline flex items-center gap-1"
+                    className="group text-xs font-semibold text-violet-600 dark:text-violet-400 hover:underline flex items-center gap-1"
                   >
-                    <Sparkles className="w-3.5 h-3.5" />
+                    <Sparkles className="w-[22px] h-[22px] transition-transform duration-200 group-hover:scale-110" strokeWidth={2} />
                     <span>Explain Unit with AI</span>
                   </button>
                 </div>

@@ -9,20 +9,15 @@ import { Button } from '../ui/Button';
 import {
   ShieldCheck,
   AlertTriangle,
-  Camera,
+  ScanFace,
   CheckCircle2,
-  Calendar,
-  Clock,
   Sparkles,
   ArrowRight,
-  Sliders,
+  SlidersHorizontal,
   FileText,
   Upload,
   Check,
-  X,
-  TrendingUp,
-  Download,
-  Filter
+  X
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -91,7 +86,7 @@ export const AttendanceOverviewView: React.FC = () => {
               variant="outline"
               size="sm"
               onClick={() => setIsDisputeOpen(true)}
-              leftIcon={<FileText className="w-3.5 h-3.5" />}
+              leftIcon={<FileText className="w-[22px] h-[22px]" strokeWidth={2} />}
             >
               File Leave / Dispute
             </Button>
@@ -99,7 +94,7 @@ export const AttendanceOverviewView: React.FC = () => {
               variant="primary"
               size="sm"
               onClick={() => navigate('/attendance/verify')}
-              leftIcon={<Camera className="w-3.5 h-3.5 text-white" />}
+              leftIcon={<ScanFace className="w-[22px] h-[22px] text-white" strokeWidth={2} />}
             >
               Launch SmartAttend
             </Button>
@@ -110,7 +105,7 @@ export const AttendanceOverviewView: React.FC = () => {
       {/* Top Banner KPI Grid */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* Overall Percentage Card */}
-        <Card surface="elevated" className="flex items-center justify-between p-5">
+        <Card surface="elevated" className="group flex items-center justify-between p-5">
           <div>
             <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">
               Aggregate Attendance
@@ -122,8 +117,11 @@ export const AttendanceOverviewView: React.FC = () => {
               {attendedClasses} attended out of {totalClasses} scheduled sessions
             </p>
           </div>
-          <div className="relative flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 border border-indigo-200 dark:border-indigo-800">
-            <ShieldCheck className="w-8 h-8" />
+          <div className="relative flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800">
+            <ShieldCheck
+              className="w-[22px] h-[22px] transition-transform duration-200 group-hover:scale-110"
+              strokeWidth={2}
+            />
           </div>
         </Card>
 
@@ -139,8 +137,11 @@ export const AttendanceOverviewView: React.FC = () => {
             <div className="mt-2 text-sm font-semibold text-slate-800 dark:text-slate-200">
               CS604: Software Engineering (71.9%)
             </div>
-            <p className="text-xs text-amber-600 dark:text-amber-400 mt-1">
-              ⚠️ Below 75% threshold. You must attend the next <strong>3 consecutive</strong> lectures to clear detention risk.
+            <p className="text-xs text-amber-600 dark:text-amber-400 mt-1 flex items-start gap-1.5">
+              <AlertTriangle className="w-[22px] h-[22px] shrink-0 text-amber-600 dark:text-amber-400" strokeWidth={2} />
+              <span>
+                Below 75% threshold. You must attend the next <strong>3 consecutive</strong> lectures to clear detention risk.
+              </span>
             </p>
           </div>
           <div className="text-[11px] text-slate-400 font-mono mt-3 pt-2 border-t border-slate-100 dark:border-slate-800">
@@ -149,10 +150,13 @@ export const AttendanceOverviewView: React.FC = () => {
         </Card>
 
         {/* Biometric Verification Status */}
-        <Card surface="ai" className="p-5 flex flex-col justify-between">
+        <Card surface="ai" className="group p-5 flex flex-col justify-between">
           <div>
             <div className="flex items-center gap-1.5 text-xs font-semibold text-violet-700 dark:text-violet-300">
-              <Sparkles className="w-3.5 h-3.5" />
+              <Sparkles
+                className="w-[22px] h-[22px] text-violet-600 dark:text-violet-400 transition-transform duration-200 group-hover:scale-110"
+                strokeWidth={2}
+              />
               <span>SmartAttend Biometric Engine</span>
             </div>
             <div className="mt-2 text-sm font-semibold text-slate-900 dark:text-white">
@@ -167,7 +171,7 @@ export const AttendanceOverviewView: React.FC = () => {
             variant="outline"
             onClick={() => navigate('/attendance/verify')}
             className="mt-3 w-full"
-            rightIcon={<ArrowRight className="w-3 h-3" />}
+            rightIcon={<ArrowRight className="w-[22px] h-[22px]" strokeWidth={2} />}
           >
             Check In Now
           </Button>
@@ -179,7 +183,7 @@ export const AttendanceOverviewView: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
           <div>
             <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <Sliders className="w-4 h-4 text-indigo-600" />
+              <SlidersHorizontal className="w-[22px] h-[22px] text-indigo-600 dark:text-indigo-400" strokeWidth={2} />
               <span>Interactive Attendance Recovery & "What-If" Simulator</span>
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -261,12 +265,12 @@ export const AttendanceOverviewView: React.FC = () => {
             <div className="pt-2">
               {isProjectedSafe ? (
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-xs font-bold border border-emerald-200 dark:border-emerald-800">
-                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <CheckCircle2 className="w-[22px] h-[22px]" strokeWidth={2} />
                   <span>Clears Regulatory Cutoff (≥75%)</span>
                 </div>
               ) : (
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 dark:bg-rose-950 text-rose-700 dark:text-rose-300 text-xs font-bold border border-rose-200 dark:border-rose-800">
-                  <AlertTriangle className="w-3.5 h-3.5" />
+                  <AlertTriangle className="w-[22px] h-[22px]" strokeWidth={2} />
                   <span>Risk of Detention Shortage (&lt;75%)</span>
                 </div>
               )}
@@ -401,11 +405,14 @@ export const AttendanceOverviewView: React.FC = () => {
             {filteredRecords.map((record) => (
               <div
                 key={record.id}
-                className="p-3.5 sm:px-4 sm:py-3 flex items-center justify-between gap-3 text-xs hover:bg-slate-50/50 dark:hover:bg-slate-800/40 transition-colors"
+                className="group p-3.5 sm:px-4 sm:py-3 flex items-center justify-between gap-3 text-xs hover:bg-slate-50/50 dark:hover:bg-slate-800/40 transition-colors"
               >
                 <div className="flex items-center gap-3">
-                  <div className="h-8 w-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 flex items-center justify-center shrink-0">
-                    <CheckCircle2 className="w-4 h-4" />
+                  <div className="h-9 w-9 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                    <CheckCircle2
+                      className="w-[22px] h-[22px] transition-transform duration-200 group-hover:scale-110"
+                      strokeWidth={2}
+                    />
                   </div>
                   <div>
                     <div className="font-semibold text-slate-900 dark:text-slate-100">
@@ -442,23 +449,23 @@ export const AttendanceOverviewView: React.FC = () => {
             >
               <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
                 <div className="flex items-center gap-2">
-                  <FileText className="w-4 h-4 text-indigo-600" />
+                  <FileText className="w-[22px] h-[22px] text-indigo-600 dark:text-indigo-400" strokeWidth={2} />
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                     Submit Attendance Dispute / Medical Leave
                   </h3>
                 </div>
                 <button
                   onClick={() => setIsDisputeOpen(false)}
-                  className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1"
+                  className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 transition-colors"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="w-[22px] h-[22px]" strokeWidth={2} />
                 </button>
               </div>
 
               {disputeSuccess ? (
                 <div className="p-6 text-center space-y-2">
                   <div className="w-12 h-12 rounded-full bg-emerald-500 text-white flex items-center justify-center mx-auto">
-                    <Check className="w-6 h-6" />
+                    <Check className="w-[22px] h-[22px]" strokeWidth={2} />
                   </div>
                   <h4 className="text-sm font-bold text-slate-900 dark:text-white">
                     Grievance Registered Successfully
@@ -517,7 +524,7 @@ export const AttendanceOverviewView: React.FC = () => {
                   </div>
 
                   <div className="p-3 rounded-xl border border-dashed border-slate-200 dark:border-slate-800 text-center text-xs text-slate-500">
-                    <Upload className="w-4 h-4 mx-auto mb-1 text-slate-400" />
+                    <Upload className="w-[22px] h-[22px] mx-auto mb-1 text-slate-400" strokeWidth={2} />
                     <span>Upload Supporting Certificate (PDF / PNG up to 10MB)</span>
                   </div>
 

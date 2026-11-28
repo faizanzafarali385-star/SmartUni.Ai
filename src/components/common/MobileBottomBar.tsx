@@ -35,7 +35,7 @@ export const MobileBottomBar: React.FC<MobileBottomBarProps> = ({ onOpenSidebar 
             end={item.to === '/'}
             className={({ isActive }) =>
               cn(
-                'flex flex-col items-center justify-center py-1 px-3 rounded-xl transition-all duration-150 min-w-[56px]',
+                'group flex flex-col items-center justify-center py-1 px-3 rounded-xl transition-all duration-200 min-w-[56px]',
                 isActive
                   ? item.isAi
                     ? 'text-violet-600 dark:text-violet-400 font-bold'
@@ -48,11 +48,18 @@ export const MobileBottomBar: React.FC<MobileBottomBarProps> = ({ onOpenSidebar 
               <>
                 <div
                   className={cn(
-                    'p-1 rounded-lg transition-transform',
-                    isActive && (item.isAi ? 'bg-violet-50 dark:bg-violet-950/50 scale-105' : 'bg-indigo-50 dark:bg-indigo-950/50 scale-105')
+                    'p-1 rounded-lg transition-all duration-200',
+                    isActive
+                      ? item.isAi
+                        ? 'bg-violet-50 dark:bg-violet-950/50 scale-105'
+                        : 'bg-indigo-50 dark:bg-indigo-950/50 scale-105'
+                      : 'group-hover:bg-slate-100/80 dark:group-hover:bg-slate-800/60'
                   )}
                 >
-                  <Icon className="w-5 h-5" />
+                  <Icon
+                    className="w-[22px] h-[22px] transition-transform duration-200 group-hover:scale-110"
+                    strokeWidth={2}
+                  />
                 </div>
                 <span className="text-[10px] mt-0.5 tracking-tight font-medium">
                   {item.label}
@@ -66,11 +73,14 @@ export const MobileBottomBar: React.FC<MobileBottomBarProps> = ({ onOpenSidebar 
       {/* Menu / Drawer Toggle */}
       <button
         onClick={onOpenSidebar}
-        className="flex flex-col items-center justify-center py-1 px-3 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 transition-colors min-w-[56px]"
+        className="group flex flex-col items-center justify-center py-1 px-3 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 transition-all duration-200 min-w-[56px]"
         aria-label="Open Full Navigation Menu"
       >
-        <div className="p-1">
-          <Menu className="w-5 h-5" />
+        <div className="p-1 rounded-lg transition-all duration-200 group-hover:bg-slate-100/80 dark:group-hover:bg-slate-800/60">
+          <Menu
+            className="w-[22px] h-[22px] transition-transform duration-200 group-hover:scale-110"
+            strokeWidth={2}
+          />
         </div>
         <span className="text-[10px] mt-0.5 tracking-tight font-medium">
           More

@@ -3,10 +3,12 @@ import { useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Utensils, Clock, Plus, Minus, ShoppingBag, QrCode,
-  CheckCircle2, CreditCard, ArrowRight, Sparkles,
-  X, Calendar, Wallet, History, Home, AlertCircle,
-  RefreshCw, ShieldCheck, ChefHat, Package,
-  Scan, RotateCcw, Loader2, Lock, BadgeCheck, Store, Check
+  CheckCircle2, XCircle, CreditCard, ArrowRight, Sparkles,
+  X, CalendarDays, Wallet, History, Home, AlertCircle,
+  RefreshCw, ShieldCheck, ChefHat, Package, Coffee, Sandwich,
+  Salad, Soup, Flame,
+  Scan, RotateCcw, Loader2, Lock, BadgeCheck, Store, Check,
+  type LucideIcon
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import {
@@ -265,17 +267,22 @@ const ALL_DISPLAY_CATEGORIES = [
 /** Key shared with SmartCanteenView.tsx (vendor portal) */
 const SHARED_MENU_KEY = 'canteen_shared_menu_v1';
 
-/** Best-effort emoji for vendor categories */
-const CATEGORY_EMOJI: Record<string, string> = {
-  'Breakfast': '🍳',
-  'Lunch & Meals': '🍛',
-  'Snacks & Bites': '🥪',
-  'Healthy Bowls': '🥗',
-  'Beverages': '☕',
-  'Snacks': '🥨',
-  'Fast Food': '🍔',
-  'Main Course': '🍲',
+/** Lucide icon mapping for food categories */
+const CATEGORY_ICON_MAP: Record<string, { icon: LucideIcon; color: string }> = {
+  'All':            { icon: Utensils, color: 'text-amber-500 dark:text-amber-400' },
+  'Breakfast':      { icon: Coffee,   color: 'text-amber-500 dark:text-amber-400' },
+  'Snacks & Bites': { icon: Sandwich, color: 'text-orange-500 dark:text-orange-400' },
+  'Snacks':         { icon: Sandwich, color: 'text-orange-500 dark:text-orange-400' },
+  'Fast Food':      { icon: Flame,    color: 'text-rose-500 dark:text-rose-400' },
+  'Lunch & Meals':  { icon: Soup,     color: 'text-indigo-500 dark:text-indigo-400' },
+  'Main Course':    { icon: Soup,     color: 'text-indigo-500 dark:text-indigo-400' },
+  'Healthy Bowls':  { icon: Salad,    color: 'text-emerald-500 dark:text-emerald-400' },
+  'Beverages':      { icon: Coffee,   color: 'text-sky-500 dark:text-sky-400' },
 };
+
+function getCategoryIcon(category: string): { icon: LucideIcon; color: string } {
+  return CATEGORY_ICON_MAP[category] ?? { icon: Utensils, color: 'text-amber-500 dark:text-amber-400' };
+}
 
 /** Convert a raw vendor/shared menu item into the local MenuItem shape */
 function toMenuItem(v: Record<string, unknown>): MenuItem {
@@ -284,7 +291,7 @@ function toMenuItem(v: Record<string, unknown>): MenuItem {
     name: String(v.name ?? 'Item'),
     category: String(v.category ?? 'Snacks & Bites'),
     price: Number(v.price ?? 0),
-    emoji: CATEGORY_EMOJI[String(v.category)] ?? '🍽️',
+    emoji: '',
     image: v.image as string | undefined,
     description: v.description as string | undefined,
     isVeg: v.isVeg !== false,
@@ -1084,10 +1091,10 @@ export const CanteenStudentModule: React.FC = () => {
       <AnimatePresence>
         {toast && (
           <motion.div initial={{ opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16 }}
-            className="fixed top-6 right-6 z-50 bg-slate-900 border border-amber-500/40 text-amber-300 px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 text-xs font-semibold backdrop-blur-xl max-w-xs">
-            <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
+            className="fixed top-6 right-6 z-50 bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-500/40 text-amber-700 dark:text-amber-300 px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 text-xs font-semibold backdrop-blur-xl max-w-xs">
+            <Sparkles className="w-4 h-4 text-amber-500 dark:text-amber-400 shrink-0" />
             <span>{toast}</span>
-            <button onClick={() => setToast(null)} className="text-slate-400 hover:text-white ml-1"><X className="w-3.5 h-3.5" /></button>
+            <button onClick={() => setToast(null)} className="text-slate-400 hover:text-slate-700 dark:hover:text-white ml-1"><X className="w-3.5 h-3.5" /></button>
           </motion.div>
         )}
       </AnimatePresence>
@@ -1095,25 +1102,28 @@ export const CanteenStudentModule: React.FC = () => {
       {/* ── Cancel Dialog ────────────────────────────────────────────────── */}
       <AnimatePresence>
         {cancelTarget && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 dark:bg-slate-950/80 backdrop-blur-md">
             <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }}
-              className="bg-slate-900 border border-slate-700 rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-4">
+              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-4">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl flex items-center justify-center bg-rose-500/20">
-                  <AlertCircle className="w-5 h-5 text-rose-400" />
+                <div className="w-10 h-10 rounded-2xl flex items-center justify-center bg-rose-50 dark:bg-rose-500/20">
+                  <AlertCircle className="w-5 h-5 text-rose-600 dark:text-rose-400" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-white">Cancel Order?</h3>
-                  <p className="text-xs text-slate-400">{cancelTarget.orderId}</p>
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white">Cancel Order?</h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">{cancelTarget.orderId}</p>
                 </div>
               </div>
-              <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-2xl p-4 text-xs text-emerald-200 space-y-1">
-                <p className="font-bold text-emerald-300">✓ Instant Refund Guaranteed</p>
-                <p>Cancelling will immediately refund <span className="font-bold text-white">₹{cancelTarget.totalAmount}</span> to your Canteen Wallet.</p>
-                <p className="text-emerald-400/70 text-[10px] mt-1">No vendor approval needed — refunds are processed instantly.</p>
+              <div className="bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 rounded-2xl p-4 text-xs text-emerald-800 dark:text-emerald-200 space-y-1">
+                <p className="font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
+                  <CheckCircle2 className="w-[22px] h-[22px] shrink-0" strokeWidth={2} />
+                  <span>Instant Refund Guaranteed</span>
+                </p>
+                <p>Cancelling will immediately refund <span className="font-bold text-slate-900 dark:text-white">₹{cancelTarget.totalAmount}</span> to your Canteen Wallet.</p>
+                <p className="text-emerald-600 dark:text-emerald-400/70 text-[10px] mt-1">No vendor approval needed — refunds are processed instantly.</p>
               </div>
               <div className="grid grid-cols-2 gap-3">
-                <button onClick={() => doCancel('keep')} className="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold">Keep Order</button>
+                <button onClick={() => doCancel('keep')} className="py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold">Keep Order</button>
                 <button onClick={() => doCancel('cancel')} className="py-2.5 rounded-xl text-white text-xs font-bold bg-rose-600 hover:bg-rose-500">
                   Cancel &amp; Get Refund
                 </button>
@@ -1128,23 +1138,23 @@ export const CanteenStudentModule: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <span className={`px-3 py-1 rounded-full text-[11px] font-bold border ${isOpen ? 'bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-emerald-500/30' : 'bg-rose-100 text-rose-700 border-rose-200 dark:bg-rose-500/20 dark:text-rose-300 dark:border-rose-500/30'}`}>
+              <span className={`px-3 py-1 rounded-full text-[11px] font-bold border ${isOpen ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30' : 'bg-rose-50 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-500/30'}`}>
                 {isOpen ? `● Open — ${currentMeal}` : '● Closed'}
               </span>
-              <span className="text-xs text-slate-600 dark:text-slate-400">{isSunday ? 'Sunday — Closed' : today}</span>
+              <span className="text-xs text-slate-500 dark:text-slate-400">{isSunday ? 'Sunday — Closed' : today}</span>
             </div>
             <h1 className="text-xl font-bold text-slate-900 dark:text-white">Canteen</h1>
-            <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">Order food, track status, manage your wallet</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Order food, track status, manage your wallet</p>
           </div>
           <div className="flex items-center gap-3">
-            <div className="bg-white/90 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-2 text-center shadow-xs dark:shadow-none">
+            <div className="bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-2 text-center shadow-xs dark:shadow-none">
               <p className="text-[10px] text-slate-500 dark:text-slate-400">Wallet</p>
               <p className="text-lg font-extrabold text-emerald-600 dark:text-emerald-400 font-mono">₹{balance}</p>
             </div>
             {cartCount > 0 && (
-              <button onClick={() => setView('cart')} className="relative bg-white dark:bg-slate-800/90 hover:bg-amber-50 dark:hover:bg-slate-700 border border-amber-300 dark:border-amber-500/30 hover:border-amber-400 dark:hover:border-amber-500/60 text-amber-600 dark:text-amber-300 p-2 rounded-xl transition-all group">
-                <ShoppingBag className="w-4 h-4" />
-                <span className="absolute -top-1.5 -right-1.5 bg-amber-500 text-white dark:text-slate-950 text-[10px] font-extrabold w-4 h-4 rounded-full flex items-center justify-center">{cartCount}</span>
+              <button onClick={() => setView('cart')} className="relative bg-white dark:bg-slate-800/90 hover:bg-slate-50 dark:hover:bg-slate-700 border border-amber-300 dark:border-amber-500/30 hover:border-amber-400 dark:hover:border-amber-500/60 text-amber-600 dark:text-amber-300 p-2 rounded-xl transition-all group">
+                <ShoppingBag className="w-[22px] h-[22px] transition-transform duration-200 group-hover:scale-110" strokeWidth={2} />
+                <span className="absolute -top-1.5 -right-1.5 bg-amber-500 text-slate-950 text-[10px] font-extrabold w-4 h-4 rounded-full flex items-center justify-center">{cartCount}</span>
                 <span className="absolute opacity-0 group-hover:opacity-100 right-full mr-2 top-1/2 -translate-y-1/2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-[10px] font-semibold px-2 py-1 rounded-lg whitespace-nowrap transition-opacity shadow-sm">₹{cartTotal}</span>
               </button>
             )}
@@ -1160,24 +1170,27 @@ export const CanteenStudentModule: React.FC = () => {
       {view === 'dashboard' && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {/* Status */}
-          <div className="bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 space-y-3 shadow-sm dark:shadow-none">
-            <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-2"><ChefHat className="w-4 h-4 text-amber-500 dark:text-amber-400" />Canteen Status</h3>
-            <div className={`p-4 rounded-2xl border ${isOpen ? 'bg-emerald-50 border-emerald-200 dark:bg-emerald-500/10 dark:border-emerald-500/20' : 'bg-rose-50 border-rose-200 dark:bg-rose-500/10 dark:border-rose-500/20'}`}>
-              <p className={`text-xl font-extrabold ${isOpen ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>{isOpen ? '✓ Open' : '✗ Closed'}</p>
-              {isOpen && <p className="text-xs text-slate-700 dark:text-slate-300 mt-1">Now serving: <span className="text-amber-600 dark:text-amber-300 font-bold">{currentMeal}</span></p>}
+          <div className="group bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 space-y-3 shadow-xs dark:shadow-none">
+            <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-2"><ChefHat className="w-[22px] h-[22px] text-amber-500 dark:text-amber-400 transition-transform duration-200 group-hover:scale-110" strokeWidth={2} />Canteen Status</h3>
+            <div className={`p-4 rounded-2xl border ${isOpen ? 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/20' : 'bg-rose-50 dark:bg-rose-500/10 border-rose-200 dark:border-rose-500/20'}`}>
+              <p className={`text-xl font-extrabold flex items-center gap-2 ${isOpen ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                {isOpen ? <CheckCircle2 className="w-[22px] h-[22px]" strokeWidth={2} /> : <XCircle className="w-[22px] h-[22px]" strokeWidth={2} />}
+                <span>{isOpen ? 'Open' : 'Closed'}</span>
+              </p>
+              {isOpen && <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">Now serving: <span className="text-amber-600 dark:text-amber-300 font-bold">{currentMeal}</span></p>}
               {isSunday && <p className="text-xs text-rose-600 dark:text-rose-300 mt-1">Closed on Sundays</p>}
             </div>
           </div>
 
           {/* Schedule */}
-          <div className="bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 space-y-3 shadow-sm dark:shadow-none">
-            <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-2"><Calendar className="w-4 h-4 text-blue-500 dark:text-blue-400" />Today's Schedule</h3>
+          <div className="group bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 space-y-3 shadow-xs dark:shadow-none">
+            <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-2"><CalendarDays className="w-[22px] h-[22px] text-sky-500 dark:text-sky-400 transition-transform duration-200 group-hover:scale-110" strokeWidth={2} />Today's Schedule</h3>
             <div className="space-y-2">
               {SCHEDULE.map(slot => {
                 const m = new Date().getHours() * 60 + new Date().getMinutes();
                 const active = !isSunday && m >= slot.start && m < slot.end;
                 return (
-                  <div key={slot.meal} className={`flex items-center justify-between p-2.5 rounded-xl border text-xs ${active ? 'bg-amber-50 border-amber-200 text-amber-800 dark:bg-amber-500/15 dark:border-amber-500/30 dark:text-amber-300' : 'bg-slate-50 border-slate-200 text-slate-700 dark:bg-slate-950/40 dark:border-slate-800 dark:text-slate-400'}`}>
+                  <div key={slot.meal} className={`flex items-center justify-between p-2.5 rounded-xl border text-xs ${active ? 'bg-amber-50 dark:bg-amber-500/15 border-amber-200 dark:border-amber-500/30 text-amber-700 dark:text-amber-300' : 'bg-slate-50 dark:bg-slate-950/40 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400'}`}>
                     <span className="font-semibold">{slot.meal}</span>
                     <span className="font-mono text-[11px]">{slot.time}</span>
                   </div>
@@ -1188,31 +1201,31 @@ export const CanteenStudentModule: React.FC = () => {
           </div>
 
           {/* Wallet */}
-          <div className="bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 space-y-3 shadow-sm dark:shadow-none">
-            <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-2"><Wallet className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />Canteen Wallet</h3>
-            <div className="bg-emerald-50 border border-emerald-200 dark:bg-emerald-500/10 dark:border-emerald-500/20 rounded-2xl p-4 text-center">
-              <p className="text-[10px] text-slate-600 dark:text-slate-400">Available Balance</p>
+          <div className="group bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 space-y-3 shadow-xs dark:shadow-none">
+            <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-2"><Wallet className="w-[22px] h-[22px] text-emerald-500 dark:text-emerald-400 transition-transform duration-200 group-hover:scale-110" strokeWidth={2} />Canteen Wallet</h3>
+            <div className="bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 rounded-2xl p-4 text-center">
+              <p className="text-[10px] text-slate-500 dark:text-slate-400">Available Balance</p>
               <p className="text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 font-mono">₹{balance}</p>
             </div>
             <div className="grid grid-cols-2 gap-2">
               {[100, 200].map(amt => (
-                <button key={amt} onClick={() => topUp(amt)} className="py-2 rounded-xl bg-slate-100 hover:bg-emerald-50 text-slate-800 hover:text-emerald-700 border border-slate-200 hover:border-emerald-300 dark:bg-slate-800 dark:hover:bg-emerald-600/20 dark:text-slate-200 dark:hover:text-emerald-300 text-xs font-bold dark:border-slate-700 dark:hover:border-emerald-500/30 transition-all">
+                <button key={amt} onClick={() => topUp(amt)} className="py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-600/20 text-slate-700 dark:text-slate-200 hover:text-emerald-700 dark:hover:text-emerald-300 text-xs font-bold border border-slate-200 dark:border-slate-700 hover:border-emerald-300 dark:hover:border-emerald-500/30 transition-all">
                   + ₹{amt}
                 </button>
               ))}
             </div>
-            <button onClick={() => setView('wallet')} className="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300 text-xs font-semibold transition-colors">View Transactions →</button>
+            <button onClick={() => setView('wallet')} className="w-full py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold transition-colors">View Transactions →</button>
           </div>
 
           {/* Current Orders */}
-          <div className="bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 space-y-3 md:col-span-2 shadow-sm dark:shadow-none">
+          <div className="group bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 space-y-3 md:col-span-2 shadow-xs dark:shadow-none">
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-2"><Package className="w-4 h-4 text-purple-500 dark:text-purple-400" />Current Orders</h3>
-              <button onClick={() => setView('my-orders')} className="text-xs text-amber-600 hover:text-amber-700 dark:text-amber-400 dark:hover:text-amber-300 font-semibold">View All →</button>
+              <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-2"><Package className="w-[22px] h-[22px] text-violet-500 dark:text-violet-400 transition-transform duration-200 group-hover:scale-110" strokeWidth={2} />Current Orders</h3>
+              <button onClick={() => setView('my-orders')} className="text-xs text-amber-600 dark:text-amber-400 hover:text-amber-500 dark:hover:text-amber-300 font-semibold">View All →</button>
             </div>
             {(!isOpen || activeOrders.length === 0) ? (
               <div className="py-8 text-center text-slate-500 text-xs">
-                <ShoppingBag className="w-8 h-8 mx-auto mb-2 text-slate-300 dark:text-slate-700" />
+                <ShoppingBag className="w-[22px] h-[22px] mx-auto mb-2 text-slate-400 dark:text-slate-500" strokeWidth={2} />
                 {!isOpen ? `Kitchen offline • Canteen closed (Next: ${nextService.meal})` : 'No active orders'}
               </div>
             ) : (
@@ -1231,16 +1244,18 @@ export const CanteenStudentModule: React.FC = () => {
           </div>
 
           {/* Quick add */}
-          <div className="bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 space-y-3 shadow-sm dark:shadow-none">
-            <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-2"><Utensils className="w-4 h-4 text-amber-500 dark:text-amber-400" />Quick Add</h3>
+          <div className="group bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 space-y-3 shadow-xs dark:shadow-none">
+            <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-2"><Utensils className="w-[22px] h-[22px] text-amber-500 dark:text-amber-400 transition-transform duration-200 group-hover:scale-110" strokeWidth={2} />Quick Add</h3>
             <div className="space-y-2">
-              {menuItems.filter(m => m.available !== false).slice(0, 4).map(item => (
+              {menuItems.filter(m => m.available !== false).slice(0, 4).map(item => {
+                const { icon: FallbackIcon, color } = getCategoryIcon(item.category);
+                return (
                 <div key={item.id} className="flex items-center justify-between text-xs py-1">
                   <div className="flex items-center gap-2">
                     {item.image ? (
                       <img src={item.image} alt={item.name} className="w-7 h-7 rounded-lg object-cover border border-slate-200 dark:border-slate-800" />
                     ) : (
-                      <span className="text-base">{item.emoji}</span>
+                      <FallbackIcon className={`w-[22px] h-[22px] ${color}`} strokeWidth={2} />
                     )}
                     <span className="text-slate-700 dark:text-slate-300 font-medium">{item.name}</span>
                   </div>
@@ -1248,18 +1263,18 @@ export const CanteenStudentModule: React.FC = () => {
                     <span className="text-amber-600 dark:text-amber-400 font-mono font-bold">₹{item.price}</span>
                     {cart[item.id] ? (
                       <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-lg border border-slate-200 dark:border-slate-700">
-                        <button onClick={() => decCart(item.id)} className="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-bold leading-none">−</button>
+                        <button onClick={() => decCart(item.id)} className="text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-bold leading-none">−</button>
                         <span className="text-slate-900 dark:text-white font-mono text-xs px-1">{cart[item.id]}</span>
-                        <button onClick={() => addToCart(item.id)} className="text-slate-600 dark:text-slate-400 hover:text-amber-600 dark:hover:text-amber-400 font-bold leading-none">+</button>
+                        <button onClick={() => addToCart(item.id)} className="text-slate-500 dark:text-slate-400 hover:text-amber-600 dark:hover:text-amber-400 font-bold leading-none">+</button>
                       </div>
                     ) : (
                       <button onClick={() => addToCart(item.id)} className="px-2 py-0.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-[10px] font-bold transition-colors">+Add</button>
                     )}
                   </div>
                 </div>
-              ))}
+              ); })}
             </div>
-            <button onClick={() => setView('menu')} className="w-full py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 dark:bg-amber-600/20 dark:hover:bg-amber-600/30 dark:text-amber-300 text-xs font-bold dark:border-amber-500/30 transition-colors">Browse Full Menu →</button>
+            <button onClick={() => setView('menu')} className="w-full py-2 rounded-xl bg-amber-600/20 hover:bg-amber-600/30 text-amber-300 text-xs font-bold border border-amber-500/30 transition-colors">Browse Full Menu →</button>
           </div>
         </div>
       )}
@@ -1268,16 +1283,16 @@ export const CanteenStudentModule: React.FC = () => {
       {view === 'menu' && (
         <div className="space-y-4">
           {!isOpen && (
-            <div className="p-3 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/25 rounded-2xl flex items-center justify-between text-xs text-amber-800 dark:text-amber-300">
+            <div className="p-3 bg-amber-500/10 border border-amber-500/25 rounded-2xl flex items-center justify-between text-xs text-amber-300">
               <div className="flex items-center gap-2">
-                <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
-                <span>Canteen is currently closed. Browsing menu only — kitchen ordering opens at <strong className="text-amber-950 dark:text-white">{nextService.meal} ({nextService.time})</strong>.</span>
+                <Clock className="w-4 h-4 text-amber-400 shrink-0" />
+                <span>Canteen is currently closed. Browsing menu only — kitchen ordering opens at <strong className="text-white">{nextService.meal} ({nextService.time})</strong>.</span>
               </div>
             </div>
           )}
 
           {/* Today vs Tomorrow Day Switcher */}
-          <div className="flex items-center justify-between flex-wrap gap-2 p-1.5 bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm dark:shadow-none">
+          <div className="flex items-center justify-between flex-wrap gap-2 p-1.5 bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs dark:shadow-none">
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
@@ -1287,11 +1302,11 @@ export const CanteenStudentModule: React.FC = () => {
                 }}
                 className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
                   menuDay === 'today'
-                    ? 'bg-amber-500 text-white dark:text-slate-950 shadow-md shadow-amber-500/20'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800'
+                    ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/20'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
                 }`}
               >
-                <Calendar className="w-3.5 h-3.5" />
+                <CalendarDays className="w-[22px] h-[22px]" strokeWidth={2} />
                 Today's Menu ({today})
               </button>
 
@@ -1307,10 +1322,10 @@ export const CanteenStudentModule: React.FC = () => {
                 }}
                 className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
                   menuDay === 'tomorrow'
-                    ? 'bg-amber-500 text-white dark:text-slate-950 shadow-md shadow-amber-500/20'
+                    ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/20'
                     : tomorrowUnlocked
-                    ? 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800'
-                    : 'text-slate-400 bg-slate-100 dark:text-slate-600 dark:bg-slate-950/50 cursor-not-allowed border border-slate-200 dark:border-slate-800/60'
+                    ? 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
+                    : 'text-slate-400 dark:text-slate-600 bg-slate-100 dark:bg-slate-950/50 cursor-not-allowed border border-slate-200 dark:border-slate-800/60'
                 }`}
                 title={tomorrowUnlocked ? `View ${tomorrowName}'s menu` : 'Unlocks at 6:00 PM'}
               >
@@ -1321,7 +1336,7 @@ export const CanteenStudentModule: React.FC = () => {
                 )}
                 Tomorrow's Menu ({tomorrowName})
                 {!tomorrowUnlocked && (
-                  <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400 font-normal">
+                  <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400 font-normal">
                     After 6 PM
                   </span>
                 )}
@@ -1337,19 +1352,28 @@ export const CanteenStudentModule: React.FC = () => {
 
           <div className="flex gap-2 overflow-x-auto pb-1">
             {/* Build dynamic category list from active menu source */}
-            {['All', ...Array.from(new Set(activeMenuSource.map(m => m.category)))].map(cat => (
-              <button key={cat} onClick={() => setActiveCat(cat)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap border transition-all ${activeCat === cat ? 'bg-amber-500 text-white dark:text-slate-950 border-amber-500 shadow-xs' : 'bg-white text-slate-600 border-slate-200 hover:text-slate-900 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-400 dark:border-slate-800 dark:hover:text-white'}`}>
-                {cat}
-              </button>
-            ))}
+            {['All', ...Array.from(new Set(activeMenuSource.map(m => m.category)))].map(cat => {
+              const { icon: CatIcon, color } = getCategoryIcon(cat);
+              const isSelected = activeCat === cat;
+              return (
+                <button key={cat} onClick={() => setActiveCat(cat)}
+                  className={`group flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap border transition-all ${isSelected ? 'bg-amber-500 text-slate-950 border-amber-500' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-800 hover:text-slate-900 dark:hover:text-white'}`}>
+                  <CatIcon
+                    className={`w-[22px] h-[22px] shrink-0 transition-transform duration-200 group-hover:scale-110 ${isSelected ? 'text-slate-950' : color}`}
+                    strokeWidth={2}
+                  />
+                  <span>{cat}</span>
+                </button>
+              );
+            })}
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {filteredMenu.map(item => {
               const qty = cart[item.id] || 0;
+              const { icon: FallbackIcon, color } = getCategoryIcon(item.category);
               return (
                 <motion.div key={item.id} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
-                  className="bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 hover:border-amber-400 dark:hover:border-amber-500/30 rounded-2xl overflow-hidden flex flex-col justify-between transition-all group shadow-sm hover:shadow-md dark:hover:shadow-amber-500/5">
+                  className="bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 hover:border-amber-400 dark:hover:border-amber-500/30 rounded-2xl overflow-hidden flex flex-col justify-between transition-all group shadow-sm hover:shadow-amber-500/5">
                   <div className="relative h-40 w-full overflow-hidden bg-slate-100 dark:bg-slate-950">
                     {item.image ? (
                       <img
@@ -1359,15 +1383,15 @@ export const CanteenStudentModule: React.FC = () => {
                         loading="lazy"
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-4xl bg-slate-100 dark:bg-slate-950/60">
-                        {item.emoji}
+                      <div className="w-full h-full flex items-center justify-center bg-slate-100 dark:bg-slate-950/60">
+                        <FallbackIcon className={`w-[22px] h-[22px] ${color}`} strokeWidth={2} />
                       </div>
                     )}
-                    <span className="absolute top-2.5 right-2.5 bg-white/90 dark:bg-slate-950/85 backdrop-blur-md text-[10px] font-bold px-2 py-0.5 rounded-full text-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700/60 shadow-xs">
+                    <span className="absolute top-2.5 right-2.5 bg-white/90 dark:bg-slate-950/85 backdrop-blur-md text-[10px] font-bold px-2 py-0.5 rounded-full text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700/60">
                       {item.category}
                     </span>
                     {item.isVeg !== undefined && (
-                      <span className="absolute top-2.5 left-2.5 bg-white/90 dark:bg-slate-950/85 backdrop-blur-md p-1 rounded-md border border-slate-200 dark:border-slate-700/60 shadow-xs">
+                      <span className="absolute top-2.5 left-2.5 bg-white/90 dark:bg-slate-950/85 backdrop-blur-md p-1 rounded-md border border-slate-200 dark:border-slate-700/60">
                         <span className={`block w-2.5 h-2.5 rounded-full ${item.isVeg ? 'bg-emerald-500' : 'bg-rose-500'}`} />
                       </span>
                     )}
@@ -1379,20 +1403,20 @@ export const CanteenStudentModule: React.FC = () => {
                         <p className="text-base font-extrabold text-amber-600 dark:text-amber-400 font-mono shrink-0">₹{item.price}</p>
                       </div>
                       {item.description && (
-                        <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-1 line-clamp-2 leading-relaxed">{item.description}</p>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 line-clamp-2 leading-relaxed">{item.description}</p>
                       )}
                     </div>
                     {qty > 0 ? (
                       <div>
-                        <div className="flex items-center justify-between bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5">
-                          <button onClick={() => decCart(item.id)} className="w-6 h-6 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-white border border-slate-200 dark:border-transparent flex items-center justify-center font-bold transition-colors"><Minus className="w-3 h-3" /></button>
+                        <div className="flex items-center justify-between bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5">
+                          <button onClick={() => decCart(item.id)} className="w-6 h-6 rounded-lg bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-white flex items-center justify-center font-bold transition-colors"><Minus className="w-3 h-3" /></button>
                           <span className="font-bold text-slate-900 dark:text-white font-mono text-sm">{qty}</span>
                           <button onClick={() => addToCart(item.id)} className="w-6 h-6 rounded-lg bg-amber-600 hover:bg-amber-500 text-white flex items-center justify-center transition-colors"><Plus className="w-3 h-3" /></button>
                         </div>
                         <p className="text-center text-[11px] text-amber-600 dark:text-amber-400 font-mono mt-1">Subtotal: ₹{item.price * qty}</p>
                       </div>
                     ) : (
-                      <button onClick={() => addToCart(item.id)} className="w-full py-2 rounded-xl bg-slate-100 hover:bg-amber-500 text-slate-800 hover:text-white dark:bg-slate-800/90 dark:hover:bg-amber-600 dark:text-slate-200 text-xs font-bold transition-all flex items-center justify-center gap-1.5 shadow-xs">
+                      <button onClick={() => addToCart(item.id)} className="w-full py-2 rounded-xl bg-slate-100 dark:bg-slate-800/90 hover:bg-amber-600 text-slate-700 dark:text-slate-200 hover:text-white text-xs font-bold transition-all flex items-center justify-center gap-1.5 shadow-sm">
                         <Plus className="w-3.5 h-3.5" /> Add to Cart
                       </button>
                     )}
@@ -1407,23 +1431,27 @@ export const CanteenStudentModule: React.FC = () => {
       {/* ─── CART ──────────────────────────────────────────────────────── */}
       {view === 'cart' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <div className="lg:col-span-2 bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 space-y-4 shadow-sm dark:shadow-none">
-            <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2"><ShoppingBag className="w-5 h-5 text-amber-500 dark:text-amber-400" />Your Cart<span className="text-xs font-mono text-slate-500 dark:text-slate-400 ml-auto">{cartCount} items</span></h2>
+          <div className="lg:col-span-2 bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 space-y-4 shadow-xs dark:shadow-none">
+            <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2"><ShoppingBag className="w-[22px] h-[22px] text-amber-500 dark:text-amber-400" strokeWidth={2} />Your Cart<span className="text-xs font-mono text-slate-500 dark:text-slate-400 ml-auto">{cartCount} items</span></h2>
             {cartEntries.length === 0 ? (
               <div className="py-16 text-center space-y-3">
-                <ShoppingBag className="w-12 h-12 text-slate-300 dark:text-slate-700 mx-auto" />
+                <ShoppingBag className="w-[22px] h-[22px] text-slate-400 dark:text-slate-500 mx-auto" strokeWidth={2} />
                 <p className="text-slate-500 dark:text-slate-400 text-sm">Cart is empty</p>
                 <button onClick={() => setView('menu')} className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold">Browse Menu</button>
               </div>
             ) : (
               <>
                 <div className="space-y-3">
-                  {cartEntries.map(({ item, qty }) => (
-                    <div key={item.id} className="flex items-center gap-3 p-3 bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-xl">
+                  {cartEntries.map(({ item, qty }) => {
+                    const { icon: FallbackIcon, color } = getCategoryIcon(item.category);
+                    return (
+                    <div key={item.id} className="group flex items-center gap-3 p-3 bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-xl">
                       {item.image ? (
                         <img src={item.image} alt={item.name} className="w-12 h-12 rounded-xl object-cover shrink-0 border border-slate-200 dark:border-slate-800" />
                       ) : (
-                        <div className="text-2xl shrink-0">{item.emoji}</div>
+                        <div className="w-12 h-12 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center shrink-0">
+                          <FallbackIcon className={`w-[22px] h-[22px] ${color}`} strokeWidth={2} />
+                        </div>
                       )}
                       <div className="flex-1 min-w-0">
                         <p className="font-bold text-slate-900 dark:text-white text-sm truncate">{item.name}</p>
@@ -1431,15 +1459,15 @@ export const CanteenStudentModule: React.FC = () => {
                       </div>
                       <div className="flex items-center gap-2">
                         <div className="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-2 py-1">
-                          <button onClick={() => decCart(item.id)} className="text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white font-bold text-sm leading-none">−</button>
+                          <button onClick={() => decCart(item.id)} className="text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-bold text-sm leading-none">−</button>
                           <span className="font-mono text-slate-900 dark:text-white text-xs px-1">{qty}</span>
-                          <button onClick={() => addToCart(item.id)} className="text-slate-500 hover:text-amber-600 dark:text-slate-400 dark:hover:text-amber-400 font-bold text-sm leading-none">+</button>
+                          <button onClick={() => addToCart(item.id)} className="text-slate-500 dark:text-slate-400 hover:text-amber-600 dark:hover:text-amber-400 font-bold text-sm leading-none">+</button>
                         </div>
                         <span className="text-amber-600 dark:text-amber-400 font-mono font-bold text-sm w-14 text-right">₹{item.price * qty}</span>
-                        <button onClick={() => removeItem(item.id)} className="text-slate-400 hover:text-rose-500 dark:text-slate-600 dark:hover:text-rose-400 transition-colors"><X className="w-4 h-4" /></button>
+                        <button onClick={() => removeItem(item.id)} className="text-slate-400 dark:text-slate-600 hover:text-rose-500 dark:hover:text-rose-400 transition-colors"><X className="w-[22px] h-[22px]" strokeWidth={2} /></button>
                       </div>
                     </div>
-                  ))}
+                  ); })}
                 </div>
                 <div className="border-t border-slate-200 dark:border-slate-800 pt-4 flex items-center justify-between">
                   <span className="text-sm font-bold text-slate-900 dark:text-white">Total</span>
@@ -1448,12 +1476,12 @@ export const CanteenStudentModule: React.FC = () => {
               </>
             )}
           </div>
-          <div className="bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 space-y-4 h-fit shadow-sm dark:shadow-none">
+          <div className="bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 space-y-4 h-fit shadow-xs dark:shadow-none">
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">Order Summary</h3>
             {cartEntries.map(({ item, qty }) => (
-              <div key={item.id} className="flex justify-between text-xs text-slate-600 dark:text-slate-400">
+              <div key={item.id} className="flex justify-between text-xs text-slate-500 dark:text-slate-400">
                 <span>{item.name} × {qty}</span>
-                <span className="font-mono text-slate-800 dark:text-slate-300">₹{item.price * qty}</span>
+                <span className="font-mono text-slate-700 dark:text-slate-300">₹{item.price * qty}</span>
               </div>
             ))}
             <div className="border-t border-slate-200 dark:border-slate-800 pt-3 flex justify-between items-center">
@@ -1461,11 +1489,11 @@ export const CanteenStudentModule: React.FC = () => {
               <span className="font-mono font-extrabold text-amber-600 dark:text-amber-400 text-base">₹{cartTotal}</span>
             </div>
             {cartEntries.length > 0 && (
-              <button onClick={startPayment} className="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-amber-600/20 transition-all">
-                Proceed to Payment <ArrowRight className="w-4 h-4" />
+              <button onClick={startPayment} className="group w-full py-3 rounded-2xl bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-amber-600/20 transition-all">
+                Proceed to Payment <ArrowRight className="w-[22px] h-[22px] transition-transform duration-200 group-hover:translate-x-0.5" strokeWidth={2} />
               </button>
             )}
-            <p className="text-[10px] text-slate-500 text-center">Wallet balance: <span className="text-emerald-600 dark:text-emerald-400 font-mono font-semibold">₹{balance}</span></p>
+            <p className="text-[10px] text-slate-500 text-center">Wallet balance: <span className="text-emerald-400 font-mono">₹{balance}</span></p>
           </div>
         </div>
       )}
@@ -1475,24 +1503,26 @@ export const CanteenStudentModule: React.FC = () => {
         <div className="max-w-md mx-auto space-y-4">
           {/* Select method */}
           {payStep === 'select' && (
-            <div className="bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 space-y-5 shadow-sm dark:shadow-none">
-              <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2"><CreditCard className="w-5 h-5 text-amber-500 dark:text-amber-400" />Payment</h2>
+            <div className="bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 space-y-5 shadow-xs dark:shadow-none">
+              <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2"><CreditCard className="w-[22px] h-[22px] text-amber-500 dark:text-amber-400" strokeWidth={2} />Payment</h2>
 
               {/* Order summary */}
               <div className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-2">
-                {cartEntries.map(({ item, qty }) => (
+                {cartEntries.map(({ item, qty }) => {
+                  const { icon: FallbackIcon, color } = getCategoryIcon(item.category);
+                  return (
                   <div key={item.id} className="flex justify-between items-center text-xs text-slate-700 dark:text-slate-300">
                     <span className="flex items-center gap-2">
                       {item.image ? (
                         <img src={item.image} alt={item.name} className="w-5 h-5 rounded-md object-cover border border-slate-200 dark:border-slate-800" />
                       ) : (
-                        <span>{item.emoji}</span>
+                        <FallbackIcon className={`w-[22px] h-[22px] ${color}`} strokeWidth={2} />
                       )}
                       <span>{item.name} × {qty}</span>
                     </span>
                     <span className="font-mono">₹{item.price * qty}</span>
                   </div>
-                ))}
+                ); })}
                 {storeCredit > 0 && (
                   <div className="flex justify-between text-xs text-emerald-600 dark:text-emerald-400 font-semibold">
                     <span>Store Credit Applied</span>
@@ -1507,10 +1537,10 @@ export const CanteenStudentModule: React.FC = () => {
 
               {/* Store Credit */}
               <div className="space-y-2">
-                <p className="text-xs font-semibold text-slate-600 dark:text-slate-400 flex items-center gap-1.5"><Wallet className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" />Apply Store Credit <span className="text-emerald-600/80 dark:text-emerald-400/70 text-[10px] font-normal">(Wallet: ₹{balance})</span></p>
+                <p className="text-xs font-semibold text-slate-600 dark:text-slate-400 flex items-center gap-1.5"><Wallet className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" />Apply Store Credit <span className="text-emerald-600 dark:text-emerald-400/70 text-[10px] font-normal">(Wallet: ₹{balance})</span></p>
                 <div className="flex gap-2">
                   <button onClick={() => setStoreCredit(0)}
-                    className={`flex-1 py-2 rounded-xl border text-xs font-bold transition-all ${storeCredit === 0 ? 'bg-slate-800 border-slate-700 text-white dark:bg-slate-700 dark:border-slate-500' : 'bg-slate-50 border-slate-200 text-slate-600 hover:text-slate-900 dark:bg-slate-950 dark:border-slate-800 dark:text-slate-500 dark:hover:text-white'}`}>
+                    className={`flex-1 py-2 rounded-xl border text-xs font-bold transition-all ${storeCredit === 0 ? 'bg-slate-800 dark:bg-slate-700 border-slate-700 dark:border-slate-500 text-white' : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white'}`}>
                     None
                   </button>
                   {[100, 200].map(amt => (
@@ -1518,8 +1548,8 @@ export const CanteenStudentModule: React.FC = () => {
                       disabled={balance < amt}
                       className={`flex-1 py-2 rounded-xl border text-xs font-bold transition-all ${
                         storeCredit === amt ? 'bg-emerald-600 border-emerald-500 text-white' :
-                        balance < amt ? 'bg-slate-100 border-slate-200 text-slate-400 dark:bg-slate-950 dark:border-slate-800 dark:text-slate-700 cursor-not-allowed' :
-                        'bg-slate-50 border-slate-200 text-slate-700 hover:text-emerald-700 hover:border-emerald-300 dark:bg-slate-950 dark:border-slate-800 dark:text-slate-400 dark:hover:text-emerald-300 dark:hover:border-emerald-500/40'
+                        balance < amt ? 'bg-slate-100 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-400 dark:text-slate-700 cursor-not-allowed' :
+                        'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-300 hover:border-emerald-400 dark:hover:border-emerald-500/40'
                       }`}>
                       −₹{amt}
                     </button>
@@ -1536,7 +1566,7 @@ export const CanteenStudentModule: React.FC = () => {
                 <div className="grid grid-cols-3 gap-2">
                   {['ASAP', '15 min', '30 min', '45 min', '1 hour'].map(slot => (
                     <button key={slot} onClick={() => setPickupTime(slot)}
-                      className={`py-2 rounded-xl border text-xs font-bold transition-all ${pickupTime === slot ? 'bg-blue-600 border-blue-500 text-white' : 'bg-slate-50 border-slate-200 text-slate-700 hover:text-slate-900 hover:border-slate-300 dark:bg-slate-950 dark:border-slate-800 dark:text-slate-400 dark:hover:text-white dark:hover:border-slate-600'}`}>
+                      className={`py-2 rounded-xl border text-xs font-bold transition-all ${pickupTime === slot ? 'bg-blue-600 border-blue-500 text-white' : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-600'}`}>
                       {slot}
                     </button>
                   ))}
@@ -1556,20 +1586,20 @@ export const CanteenStudentModule: React.FC = () => {
                     onClick={() => setPayMethod('Razorpay')}
                     className={`p-3.5 rounded-2xl border text-left transition-all flex items-center justify-between ${
                       payMethod === 'Razorpay'
-                        ? 'bg-amber-50 border-amber-400 text-slate-900 dark:bg-amber-500/15 dark:border-amber-500 dark:text-white shadow-md shadow-amber-500/5'
-                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-300 dark:bg-slate-950 dark:border-slate-800 dark:text-slate-300 dark:hover:border-slate-700'
+                        ? 'bg-amber-50 dark:bg-amber-500/15 border-amber-500 text-slate-900 dark:text-white shadow-md shadow-amber-500/5'
+                        : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700'
                     }`}
                   >
                     <div className="flex items-center gap-3">
                       <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                        payMethod === 'Razorpay' ? 'bg-amber-500 text-white dark:text-slate-950 font-bold' : 'bg-slate-200 dark:bg-slate-900 text-slate-500 dark:text-slate-400'
+                        payMethod === 'Razorpay' ? 'bg-amber-500 text-slate-950 font-bold' : 'bg-slate-200 dark:bg-slate-900 text-slate-500 dark:text-slate-400'
                       }`}>
                         <CreditCard className="w-5 h-5" />
                       </div>
                       <div>
                         <div className="flex items-center gap-2">
                           <span className="font-bold text-xs text-slate-900 dark:text-white">Razorpay Checkout</span>
-                          <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-500/20 dark:text-amber-300 border dark:border-amber-500/30">
+                          <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30">
                             Test Mode
                           </span>
                         </div>
@@ -1577,9 +1607,9 @@ export const CanteenStudentModule: React.FC = () => {
                       </div>
                     </div>
                     <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
-                      payMethod === 'Razorpay' ? 'border-amber-500 bg-amber-500 dark:border-amber-400 dark:bg-amber-400' : 'border-slate-300 dark:border-slate-600'
+                      payMethod === 'Razorpay' ? 'border-amber-500 dark:border-amber-400 bg-amber-500 dark:bg-amber-400' : 'border-slate-300 dark:border-slate-600'
                     }`}>
-                      {payMethod === 'Razorpay' && <div className="w-1.5 h-1.5 rounded-full bg-white dark:bg-slate-950" />}
+                      {payMethod === 'Razorpay' && <div className="w-1.5 h-1.5 rounded-full bg-slate-950" />}
                     </div>
                   </button>
 
@@ -1590,16 +1620,16 @@ export const CanteenStudentModule: React.FC = () => {
                       onClick={() => setPayMethod('Wallet')}
                       className={`p-3 rounded-2xl border text-left transition-all flex flex-col justify-between ${
                         payMethod === 'Wallet'
-                          ? 'bg-emerald-50 border-emerald-500 text-slate-900 dark:bg-emerald-500/15 dark:border-emerald-500 dark:text-white'
-                          : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-300 dark:bg-slate-950 dark:border-slate-800 dark:text-slate-300 dark:hover:border-slate-700'
+                          ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-500 text-slate-900 dark:text-white'
+                          : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700'
                       }`}
                     >
                       <div className="flex items-center justify-between">
                         <Wallet className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                         <div className={`w-3.5 h-3.5 rounded-full border-2 flex items-center justify-center ${
-                          payMethod === 'Wallet' ? 'border-emerald-500 bg-emerald-500 dark:border-emerald-400 dark:bg-emerald-400' : 'border-slate-300 dark:border-slate-600'
+                          payMethod === 'Wallet' ? 'border-emerald-500 dark:border-emerald-400 bg-emerald-500 dark:bg-emerald-400' : 'border-slate-300 dark:border-slate-600'
                         }`}>
-                          {payMethod === 'Wallet' && <div className="w-1 h-1 rounded-full bg-white dark:bg-slate-950" />}
+                          {payMethod === 'Wallet' && <div className="w-1 h-1 rounded-full bg-slate-950" />}
                         </div>
                       </div>
                       <div className="mt-2">
@@ -1614,16 +1644,16 @@ export const CanteenStudentModule: React.FC = () => {
                       onClick={() => setPayMethod('UPI')}
                       className={`p-3 rounded-2xl border text-left transition-all flex flex-col justify-between ${
                         payMethod === 'UPI'
-                          ? 'bg-indigo-50 border-indigo-500 text-slate-900 dark:bg-indigo-500/15 dark:border-indigo-500 dark:text-white'
-                          : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-300 dark:bg-slate-950 dark:border-slate-800 dark:text-slate-300 dark:hover:border-slate-700'
+                          ? 'bg-indigo-50 dark:bg-indigo-500/15 border-indigo-500 text-slate-900 dark:text-white'
+                          : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700'
                       }`}
                     >
                       <div className="flex items-center justify-between">
                         <QrCode className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
                         <div className={`w-3.5 h-3.5 rounded-full border-2 flex items-center justify-center ${
-                          payMethod === 'UPI' ? 'border-indigo-500 bg-indigo-500 dark:border-indigo-400 dark:bg-indigo-400' : 'border-slate-300 dark:border-slate-600'
+                          payMethod === 'UPI' ? 'border-indigo-500 dark:border-indigo-400 bg-indigo-500 dark:bg-indigo-400' : 'border-slate-300 dark:border-slate-600'
                         }`}>
-                          {payMethod === 'UPI' && <div className="w-1 h-1 rounded-full bg-white dark:bg-slate-950" />}
+                          {payMethod === 'UPI' && <div className="w-1 h-1 rounded-full bg-slate-950" />}
                         </div>
                       </div>
                       <div className="mt-2">
@@ -1635,7 +1665,7 @@ export const CanteenStudentModule: React.FC = () => {
                 </div>
 
                 {payMethod === 'Wallet' && (balance - storeCredit) < effectiveTotal && (
-                  <div className="p-3 bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 rounded-xl text-xs text-rose-700 dark:text-rose-300 flex items-center gap-2">
+                  <div className="p-3 bg-rose-500/10 border border-rose-500/20 rounded-xl text-xs text-rose-300 flex items-center gap-2">
                     <AlertCircle className="w-4 h-4 shrink-0" />
                     <span>Insufficient wallet balance. Need ₹{effectiveTotal - (balance - storeCredit)} more.</span>
                   </div>
@@ -1647,7 +1677,7 @@ export const CanteenStudentModule: React.FC = () => {
                 type="button"
                 onClick={payNow}
                 disabled={!pickupTime || isProcessingRazorpay || (payMethod === 'Wallet' && (balance - storeCredit) < effectiveTotal)}
-                className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-600 via-amber-500 to-amber-600 hover:from-amber-500 hover:to-amber-400 disabled:from-slate-200 disabled:to-slate-200 disabled:text-slate-400 dark:disabled:from-slate-800 dark:disabled:to-slate-800 dark:disabled:text-slate-500 disabled:cursor-not-allowed text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg shadow-amber-600/25 transition-all"
+                className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-600 via-amber-500 to-amber-600 hover:from-amber-500 hover:to-amber-400 disabled:from-slate-800 disabled:to-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg shadow-amber-600/25 transition-all"
               >
                 {isProcessingRazorpay ? (
                   <>
@@ -1656,7 +1686,7 @@ export const CanteenStudentModule: React.FC = () => {
                   </>
                 ) : (
                   <>
-                    <ShieldCheck className="w-5 h-5 text-amber-100 dark:text-amber-200" />
+                    <ShieldCheck className="w-5 h-5 text-amber-200" />
                     <span>Pay Now — ₹{effectiveTotal}</span>
                   </>
                 )}
@@ -1664,7 +1694,7 @@ export const CanteenStudentModule: React.FC = () => {
 
               <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1">
                 <span className="flex items-center gap-1">
-                  <Lock className="w-3 h-3 text-emerald-600 dark:text-emerald-400" /> 256-bit SSL Verified
+                  <Lock className="w-3 h-3 text-emerald-400" /> 256-bit SSL Verified
                 </span>
                 <span>Powered by Razorpay</span>
               </div>
@@ -1672,7 +1702,7 @@ export const CanteenStudentModule: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setView('cart')}
-                className="w-full py-1.5 text-xs text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition-colors"
+                className="w-full py-1.5 text-xs text-slate-400 hover:text-white transition-colors"
               >
                 ← Back to Cart
               </button>
@@ -1684,42 +1714,42 @@ export const CanteenStudentModule: React.FC = () => {
             <motion.div
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              className="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 text-center space-y-5"
+              className="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 text-center space-y-5 shadow-sm dark:shadow-none"
             >
-              <div className="w-16 h-16 rounded-3xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center mx-auto text-amber-400">
+              <div className="w-16 h-16 rounded-3xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 flex items-center justify-center mx-auto text-amber-600 dark:text-amber-400">
                 <Loader2 className="w-8 h-8 animate-spin" />
               </div>
 
               <div>
-                <h2 className="text-lg font-bold text-white">Payment Processing…</h2>
-                <p className="text-xs text-slate-400 mt-1">
+                <h2 className="text-lg font-bold text-slate-900 dark:text-white">Payment Processing…</h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                   {payMethod === 'Razorpay'
                     ? 'Waiting for payment confirmation from Razorpay Gateway…'
                     : 'Verifying payment with campus canteen backend…'}
                 </p>
               </div>
 
-              <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 text-xs space-y-2 max-w-sm mx-auto text-left">
-                <div className="flex justify-between text-slate-400">
+              <div className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 text-xs space-y-2 max-w-sm mx-auto text-left">
+                <div className="flex justify-between text-slate-500 dark:text-slate-400">
                   <span>Payable Amount:</span>
-                  <span className="font-mono font-bold text-amber-400 text-sm">₹{effectiveTotal}</span>
+                  <span className="font-mono font-bold text-amber-600 dark:text-amber-400 text-sm">₹{effectiveTotal}</span>
                 </div>
                 {currentRazorpayOrderId && (
-                  <div className="flex justify-between text-slate-400">
+                  <div className="flex justify-between text-slate-500 dark:text-slate-400">
                     <span>Razorpay Order:</span>
-                    <span className="font-mono text-slate-300 text-[11px]">{currentRazorpayOrderId}</span>
+                    <span className="font-mono text-slate-700 dark:text-slate-300 text-[11px]">{currentRazorpayOrderId}</span>
                   </div>
                 )}
-                <div className="flex justify-between text-slate-400">
+                <div className="flex justify-between text-slate-500 dark:text-slate-400">
                   <span>Status:</span>
-                  <span className="text-sky-400 font-mono flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-sky-400 animate-ping" />
+                  <span className="text-sky-600 dark:text-sky-400 font-mono flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-sky-500 dark:bg-sky-400 animate-ping" />
                     Pending Verification
                   </span>
                 </div>
-                <div className="flex justify-between text-slate-400">
+                <div className="flex justify-between text-slate-500 dark:text-slate-400">
                   <span>Pickup Slot:</span>
-                  <span className="text-blue-300 font-semibold">{pickupTime}</span>
+                  <span className="text-blue-600 dark:text-blue-300 font-semibold">{pickupTime}</span>
                 </div>
               </div>
 
@@ -1734,7 +1764,7 @@ export const CanteenStudentModule: React.FC = () => {
                   setIsProcessingRazorpay(false);
                   setShowTestModal(false);
                 }}
-                className="text-xs text-slate-400 hover:text-rose-400 transition-colors"
+                className="text-xs text-slate-500 dark:text-slate-400 hover:text-rose-500 dark:hover:text-rose-400 transition-colors"
               >
                 Cancel &amp; Return to Payment Methods
               </button>
@@ -1746,31 +1776,31 @@ export const CanteenStudentModule: React.FC = () => {
             <motion.div
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              className="bg-slate-900/90 border border-rose-500/30 rounded-3xl p-6 text-center space-y-5"
+              className="bg-white dark:bg-slate-900/90 border border-rose-200 dark:border-rose-500/30 rounded-3xl p-6 text-center space-y-5 shadow-sm dark:shadow-none"
             >
-              <div className="w-16 h-16 rounded-3xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-center mx-auto text-rose-400">
+              <div className="w-16 h-16 rounded-3xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 flex items-center justify-center mx-auto text-rose-600 dark:text-rose-400">
                 <AlertCircle className="w-8 h-8" />
               </div>
 
               <div>
-                <h2 className="text-xl font-extrabold text-white">Payment Failed</h2>
-                <p className="text-xs text-rose-300 mt-1.5 max-w-xs mx-auto leading-relaxed">
+                <h2 className="text-xl font-extrabold text-slate-900 dark:text-white">Payment Failed</h2>
+                <p className="text-xs text-rose-600 dark:text-rose-300 mt-1.5 max-w-xs mx-auto leading-relaxed">
                   {paymentError || 'Your transaction was cancelled or could not be verified by the server. Your account was not charged.'}
                 </p>
               </div>
 
-              <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 text-xs text-slate-400 space-y-2 text-left">
+              <div className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 text-xs text-slate-500 dark:text-slate-400 space-y-2 text-left">
                 <div className="flex justify-between">
                   <span>Payable Amount:</span>
-                  <span className="font-mono font-bold text-white">₹{effectiveTotal}</span>
+                  <span className="font-mono font-bold text-slate-900 dark:text-white">₹{effectiveTotal}</span>
                 </div>
                 <div className="flex justify-between">
                   <span>Method Selected:</span>
-                  <span className="text-slate-200">{payMethod === 'Razorpay' ? 'Razorpay Standard Checkout' : payMethod}</span>
+                  <span className="text-slate-700 dark:text-slate-200">{payMethod === 'Razorpay' ? 'Razorpay Standard Checkout' : payMethod}</span>
                 </div>
                 <div className="flex justify-between">
                   <span>Order State:</span>
-                  <span className="text-rose-400 font-bold">Unpaid / Payment Incomplete</span>
+                  <span className="text-rose-600 dark:text-rose-400 font-bold">Unpaid / Payment Incomplete</span>
                 </div>
               </div>
 
@@ -1793,7 +1823,7 @@ export const CanteenStudentModule: React.FC = () => {
                     setPaymentError(null);
                     setPayStep('select');
                   }}
-                  className="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition-colors"
+                  className="w-full py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors"
                 >
                   Choose Another Payment Method
                 </button>
@@ -1801,7 +1831,7 @@ export const CanteenStudentModule: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setView('cart')}
-                  className="w-full py-1 text-xs text-slate-500 hover:text-slate-300 transition-colors"
+                  className="w-full py-1 text-xs text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition-colors"
                 >
                   ← Return to Cart
                 </button>
@@ -1814,20 +1844,20 @@ export const CanteenStudentModule: React.FC = () => {
             <motion.div
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              className="bg-slate-900/80 border border-emerald-500/30 rounded-3xl p-6 space-y-5 text-center"
+              className="bg-white dark:bg-slate-900/80 border border-emerald-200 dark:border-emerald-500/30 rounded-3xl p-6 space-y-5 text-center shadow-sm dark:shadow-none"
             >
               <motion.div
                 initial={{ scale: 0 }}
                 animate={{ scale: 1 }}
                 transition={{ delay: 0.2, type: 'spring' }}
-                className="w-16 h-16 rounded-3xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center mx-auto"
+                className="w-16 h-16 rounded-3xl bg-emerald-50 dark:bg-emerald-500/20 border border-emerald-200 dark:border-emerald-500/40 flex items-center justify-center mx-auto"
               >
-                <CheckCircle2 className="w-9 h-9 text-emerald-400" />
+                <CheckCircle2 className="w-9 h-9 text-emerald-600 dark:text-emerald-400" />
               </motion.div>
 
               <div>
-                <h2 className="text-xl font-extrabold text-white">Payment Successful!</h2>
-                <p className="text-sm text-emerald-400 mt-1">Verified &amp; Confirmed by SmartUni Server</p>
+                <h2 className="text-xl font-extrabold text-slate-900 dark:text-white">Payment Successful!</h2>
+                <p className="text-sm text-emerald-600 dark:text-emerald-400 mt-1">Verified &amp; Confirmed by SmartUni Server</p>
               </div>
 
               {/* Preparing status banner */}
@@ -1835,38 +1865,38 @@ export const CanteenStudentModule: React.FC = () => {
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.3 }}
-                className="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-3 flex items-center gap-3 text-left"
+                className="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-2xl p-3 flex items-center gap-3 text-left"
               >
-                <div className="w-8 h-8 rounded-xl bg-amber-500/20 flex items-center justify-center shrink-0">
-                  <ChefHat className="w-4 h-4 text-amber-400" />
+                <div className="w-8 h-8 rounded-xl bg-amber-100 dark:bg-amber-500/20 flex items-center justify-center shrink-0">
+                  <ChefHat className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-amber-300">Preparing your order…</p>
-                  <p className="text-[10px] text-amber-400/70">
+                  <p className="text-xs font-bold text-amber-800 dark:text-amber-300">Preparing your order…</p>
+                  <p className="text-[10px] text-amber-700/80 dark:text-amber-400/70">
                     Kitchen Order Ticket generated. Collect your token at Counter #{lastOrder.orderId ? lastOrder.orderId.slice(-1) : '1'}.
                   </p>
                 </div>
               </motion.div>
 
               {/* Complete Transaction & Order Summary */}
-              <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 text-left space-y-2 text-xs">
-                <div className="flex justify-between text-slate-300">
+              <div className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 text-left space-y-2 text-xs">
+                <div className="flex justify-between text-slate-700 dark:text-slate-300">
                   <span className="text-slate-500">Order ID</span>
-                  <span className="font-mono font-bold text-white">{lastOrder.orderId}</span>
+                  <span className="font-mono font-bold text-slate-900 dark:text-white">{lastOrder.orderId}</span>
                 </div>
-                <div className="flex justify-between text-slate-300">
+                <div className="flex justify-between text-slate-700 dark:text-slate-300">
                   <span className="text-slate-500">Transaction ID</span>
-                  <span className="font-mono font-bold text-amber-400">{lastOrder.paymentId}</span>
+                  <span className="font-mono font-bold text-amber-600 dark:text-amber-400">{lastOrder.paymentId}</span>
                 </div>
                 {lastOrder.razorpayOrderId && (
-                  <div className="flex justify-between text-slate-300">
+                  <div className="flex justify-between text-slate-700 dark:text-slate-300">
                     <span className="text-slate-500">Razorpay Order</span>
-                    <span className="font-mono text-slate-400 text-[11px]">{lastOrder.razorpayOrderId}</span>
+                    <span className="font-mono text-slate-500 dark:text-slate-400 text-[11px]">{lastOrder.razorpayOrderId}</span>
                   </div>
                 )}
-                <div className="flex justify-between text-slate-300">
+                <div className="flex justify-between text-slate-700 dark:text-slate-300">
                   <span className="text-slate-500">Amount Paid</span>
-                  <span className="font-mono font-bold text-emerald-400 text-sm">₹{lastOrder.totalAmount}</span>
+                  <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400 text-sm">₹{lastOrder.totalAmount}</span>
                 </div>
                 <div className="flex justify-between text-slate-300">
                   <span className="text-slate-500">Payment Gateway</span>
@@ -1939,53 +1969,53 @@ export const CanteenStudentModule: React.FC = () => {
           {/* ─── Interactive Razorpay Test Sandbox Modal ─── */}
           <AnimatePresence>
             {showTestModal && (
-              <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+              <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 dark:bg-slate-950/80 backdrop-blur-md">
                 <motion.div
                   initial={{ scale: 0.95, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
                   exit={{ scale: 0.95, opacity: 0 }}
-                  className="bg-slate-900 border border-slate-700 rounded-3xl p-5 max-w-sm w-full shadow-2xl space-y-4 text-slate-100"
+                  className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-3xl p-5 max-w-sm w-full shadow-2xl space-y-4 text-slate-900 dark:text-slate-100"
                 >
                   {/* Modal Header */}
-                  <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+                  <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
                     <div className="flex items-center gap-2">
-                      <div className="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold text-xs">
+                      <div className="w-7 h-7 rounded-lg bg-amber-100 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center font-bold text-xs">
                         ₹
                       </div>
                       <div>
-                        <h3 className="text-sm font-bold text-white flex items-center gap-1.5">
+                        <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                           Razorpay Standard Checkout
                         </h3>
-                        <span className="text-[10px] text-amber-400 font-mono">Test Sandbox Mode</span>
+                        <span className="text-[10px] text-amber-600 dark:text-amber-400 font-mono">Test Sandbox Mode</span>
                       </div>
                     </div>
                     <button
                       type="button"
                       onClick={() => setShowTestModal(false)}
-                      className="text-slate-400 hover:text-white"
+                      className="text-slate-400 hover:text-slate-700 dark:hover:text-white"
                     >
                       <X className="w-4 h-4" />
                     </button>
                   </div>
 
                   {/* Amount Pill */}
-                  <div className="bg-slate-950 p-3.5 rounded-2xl border border-slate-800 flex justify-between items-center">
+                  <div className="bg-slate-50 dark:bg-slate-950 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 flex justify-between items-center">
                     <div>
-                      <p className="text-[10px] text-slate-400 uppercase font-mono">SmartUni Canteen Pre-Order</p>
-                      <p className="text-xs text-slate-300 mt-0.5">{pickupTime} slot</p>
+                      <p className="text-[10px] text-slate-500 dark:text-slate-400 uppercase font-mono">SmartUni Canteen Pre-Order</p>
+                      <p className="text-xs text-slate-700 dark:text-slate-300 mt-0.5">{pickupTime} slot</p>
                     </div>
-                    <span className="text-xl font-extrabold text-amber-400 font-mono">₹{effectiveTotal}</span>
+                    <span className="text-xl font-extrabold text-amber-600 dark:text-amber-400 font-mono">₹{effectiveTotal}</span>
                   </div>
 
                   {/* Payment Method Tabs */}
-                  <div className="flex gap-1.5 p-1 bg-slate-950 rounded-xl border border-slate-800 text-xs">
+                  <div className="flex gap-1.5 p-1 bg-slate-100 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 text-xs">
                     {(['upi', 'card', 'netbanking'] as const).map(tab => (
                       <button
                         key={tab}
                         type="button"
                         onClick={() => setTestPaymentTab(tab)}
                         className={`flex-1 py-1.5 rounded-lg font-bold capitalize transition-all ${
-                          testPaymentTab === tab ? 'bg-amber-500 text-slate-950 shadow-sm' : 'text-slate-400 hover:text-white'
+                          testPaymentTab === tab ? 'bg-amber-500 text-slate-950 shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                         }`}
                       >
                         {tab === 'upi' ? 'UPI' : tab === 'card' ? 'Cards' : 'Net Banking'}
@@ -1996,7 +2026,7 @@ export const CanteenStudentModule: React.FC = () => {
                   {/* Tab 1: UPI */}
                   {testPaymentTab === 'upi' && (
                     <div className="space-y-2">
-                      <p className="text-[11px] text-slate-400">Select simulated test UPI handle:</p>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">Select simulated test UPI handle:</p>
                       <div className="grid grid-cols-2 gap-2 text-xs">
                         {[
                           { name: 'Google Pay', handle: 'faizan@okhdfcbank' },
@@ -2006,10 +2036,10 @@ export const CanteenStudentModule: React.FC = () => {
                         ].map(app => (
                           <div
                             key={app.name}
-                            className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-amber-500/40 cursor-pointer"
+                            className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 hover:border-amber-400 dark:hover:border-amber-500/40 cursor-pointer"
                           >
-                            <p className="font-bold text-white text-[11px]">{app.name}</p>
-                            <p className="text-[10px] text-slate-400 font-mono truncate">{app.handle}</p>
+                            <p className="font-bold text-slate-900 dark:text-white text-[11px]">{app.name}</p>
+                            <p className="text-[10px] text-slate-500 dark:text-slate-400 font-mono truncate">{app.handle}</p>
                           </div>
                         ))}
                       </div>
@@ -2018,15 +2048,15 @@ export const CanteenStudentModule: React.FC = () => {
 
                   {/* Tab 2: Test Cards */}
                   {testPaymentTab === 'card' && (
-                    <div className="space-y-2.5 bg-slate-950 p-3 rounded-2xl border border-slate-800 text-xs font-mono">
-                      <div className="flex justify-between items-center text-slate-400 text-[10px]">
+                    <div className="space-y-2.5 bg-slate-50 dark:bg-slate-950 p-3 rounded-2xl border border-slate-200 dark:border-slate-800 text-xs font-mono">
+                      <div className="flex justify-between items-center text-slate-500 dark:text-slate-400 text-[10px]">
                         <span>Test Card Number</span>
-                        <span className="text-emerald-400 font-bold">Visa / Mastercard</span>
+                        <span className="text-emerald-600 dark:text-emerald-400 font-bold">Visa / Mastercard</span>
                       </div>
-                      <div className="text-white font-bold tracking-widest text-sm">
+                      <div className="text-slate-900 dark:text-white font-bold tracking-widest text-sm">
                         4000 •••• •••• 4242
                       </div>
-                      <div className="flex justify-between text-[11px] text-slate-400 pt-1 border-t border-slate-800">
+                      <div className="flex justify-between text-[11px] text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-200 dark:border-slate-800">
                         <span>Exp: 12/28</span>
                         <span>CVV: 123</span>
                         <span>OTP: Auto-verified</span>
@@ -2038,7 +2068,7 @@ export const CanteenStudentModule: React.FC = () => {
                   {testPaymentTab === 'netbanking' && (
                     <div className="grid grid-cols-2 gap-2 text-xs">
                       {['HDFC Bank', 'ICICI Bank', 'State Bank of India', 'Axis Bank'].map(bank => (
-                        <div key={bank} className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-medium">
+                        <div key={bank} className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-medium">
                           {bank}
                         </div>
                       ))}
@@ -2091,12 +2121,12 @@ export const CanteenStudentModule: React.FC = () => {
       {view === 'my-orders' && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2"><Package className="w-5 h-5 text-purple-600 dark:text-purple-400" />Current Orders</h2>
+            <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2"><Package className="w-[22px] h-[22px] text-violet-500 dark:text-violet-400" strokeWidth={2} />Current Orders</h2>
             <div className="flex items-center gap-2">
               {activeOrders.length > 0 && (
                 <button
                   onClick={archiveAllActive}
-                  className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300 dark:hover:text-white text-[11px] font-semibold border border-slate-200 dark:border-slate-700 transition-colors"
+                  className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white text-[11px] font-semibold border border-slate-200 dark:border-slate-700 transition-colors"
                   title="Move all current active orders to the History tab"
                 >
                   Move All to History
@@ -2110,19 +2140,19 @@ export const CanteenStudentModule: React.FC = () => {
             <div className="bg-rose-50 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-500/30 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-start sm:items-center gap-3">
                 <div className="w-9 h-9 rounded-xl bg-rose-100 dark:bg-rose-500/20 border border-rose-200 dark:border-rose-500/30 flex items-center justify-center shrink-0">
-                  <Utensils className="w-4 h-4 text-rose-600 dark:text-rose-400" />
+                  <Utensils className="w-[22px] h-[22px] text-rose-600 dark:text-rose-400" strokeWidth={2} />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 border-rose-200 dark:bg-rose-500/20 dark:text-rose-300 border dark:border-rose-500/30">
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-500/30">
                       Canteen Closed
                     </span>
-                    <span className="text-xs text-slate-600 dark:text-slate-400">{today}</span>
+                    <span className="text-xs text-slate-500 dark:text-slate-400">{today}</span>
                   </div>
                   <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 mt-0.5">
                     Kitchen is offline — no active preparation in progress
                   </p>
-                  <p className="text-[11px] text-slate-600 dark:text-slate-400">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
                     {isSunday
                       ? 'Campus dining halls are closed on Sundays.'
                       : `Next meal service begins with ${nextService.meal} at ${nextService.time}.`}
@@ -2132,7 +2162,7 @@ export const CanteenStudentModule: React.FC = () => {
               {activeOrders.length > 0 && (
                 <button
                   onClick={archiveAllActive}
-                  className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300 dark:hover:text-white text-xs font-semibold transition-colors border border-slate-200 dark:border-slate-700 shrink-0 whitespace-nowrap self-start sm:self-center"
+                  className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white text-xs font-semibold transition-colors border border-slate-200 dark:border-slate-700 shrink-0 whitespace-nowrap self-start sm:self-center"
                 >
                   Move All to History →
                 </button>
@@ -2142,13 +2172,13 @@ export const CanteenStudentModule: React.FC = () => {
 
           {/* When canteen is closed, always show the closed empty state — no active order cards */}
           {!isOpen ? (
-              <div className="bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-3xl py-12 px-6 text-center space-y-4 shadow-sm dark:shadow-none">
-                <div className="w-16 h-16 rounded-3xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 flex items-center justify-center mx-auto text-rose-500 dark:text-rose-400">
+              <div className="bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-3xl py-12 px-6 text-center space-y-4 shadow-xs dark:shadow-none">
+                <div className="w-16 h-16 rounded-3xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 flex items-center justify-center mx-auto text-rose-600 dark:text-rose-400">
                   <Store className="w-8 h-8" />
                 </div>
                 <div className="space-y-1">
                   <h3 className="text-lg font-bold text-slate-900 dark:text-white">Canteen is Currently Closed</h3>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 max-w-md mx-auto">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
                     {isSunday
                       ? 'All campus canteen stalls are closed on Sundays.'
                       : `The kitchen is offline. No live orders are in preparation right now. Next service begins with ${nextService.meal} at ${nextService.time}.`}
@@ -2163,7 +2193,7 @@ export const CanteenStudentModule: React.FC = () => {
                   <div className="grid grid-cols-2 gap-2 text-xs">
                     {SCHEDULE.map(s => (
                       <div key={s.meal} className="p-2.5 rounded-xl bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/60">
-                        <span className="font-semibold text-slate-800 dark:text-slate-300">{s.meal}</span>
+                        <span className="font-semibold text-slate-700 dark:text-slate-300">{s.meal}</span>
                         <p className="text-[10px] text-slate-500 dark:text-slate-400 font-mono mt-0.5">{s.time}</p>
                       </div>
                     ))}
@@ -2171,8 +2201,8 @@ export const CanteenStudentModule: React.FC = () => {
                 </div>
 
                 <div className="flex items-center justify-center gap-3 pt-2">
-                  <button onClick={() => setView('history')} className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 text-xs font-bold transition-colors border border-slate-200 dark:border-slate-700 flex items-center gap-1.5">
-                    <History className="w-4 h-4 text-slate-500 dark:text-slate-400" /> View Order History
+                  <button onClick={() => setView('history')} className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-colors border border-slate-200 dark:border-slate-700 flex items-center gap-1.5">
+                    <History className="w-[22px] h-[22px] text-slate-500 dark:text-slate-400" strokeWidth={2} /> View Order History
                   </button>
                   <button onClick={() => setView('menu')} className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition-colors">
                     Browse Menu
@@ -2180,7 +2210,7 @@ export const CanteenStudentModule: React.FC = () => {
                 </div>
               </div>
           ) : activeOrders.length === 0 ? (
-              <div className="bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-3xl py-16 text-center space-y-3 shadow-sm dark:shadow-none">
+              <div className="bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-3xl py-16 text-center space-y-3 shadow-xs dark:shadow-none">
                 <Package className="w-12 h-12 text-slate-300 dark:text-slate-700 mx-auto" />
                 <p className="text-slate-500 dark:text-slate-400">No active orders</p>
                 <button onClick={() => setView('menu')} className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold">Browse Menu</button>
@@ -2188,7 +2218,7 @@ export const CanteenStudentModule: React.FC = () => {
           ) : (
             <div className="space-y-4">
               {activeOrders.map(order => (
-                <div key={order.id} className="bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 space-y-4 shadow-sm dark:shadow-none">
+                <div key={order.id} className="bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 space-y-4 shadow-xs dark:shadow-none">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <p className="font-extrabold text-slate-900 dark:text-white text-sm">{order.orderId}</p>
@@ -2207,7 +2237,7 @@ export const CanteenStudentModule: React.FC = () => {
                   {order.orderStatus === 'Preparing' && (
                     <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }}
                       className="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-3 flex items-center gap-2">
-                      <ChefHat className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                      <ChefHat className="w-[22px] h-[22px] text-amber-600 dark:text-amber-400 shrink-0" strokeWidth={2} />
                       <div>
                         <p className="text-xs font-bold text-amber-800 dark:text-amber-300">Preparing your order</p>
                         <p className="text-[10px] text-amber-700/80 dark:text-amber-400/70">Your food is being freshly prepared. We'll let you know when it's ready!</p>
@@ -2217,7 +2247,7 @@ export const CanteenStudentModule: React.FC = () => {
 
                   {/* Progress */}
                   <div className="space-y-1.5">
-                    <div className="h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+                    <div className="h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
                       <motion.div
                         className={`h-full rounded-full ${order.orderStatus === 'Ready' ? 'bg-emerald-500' : 'bg-indigo-500'}`}
                         initial={{ width: 0 }}
@@ -2225,7 +2255,7 @@ export const CanteenStudentModule: React.FC = () => {
                         transition={{ duration: 0.8, ease: 'easeOut' }}
                       />
                     </div>
-                    <div className="flex justify-between text-[10px] font-mono text-slate-500">
+                    <div className="flex justify-between text-[10px] font-mono text-slate-400 dark:text-slate-500">
                       {['Confirmed', 'Preparing', 'Ready', 'Collected'].map(s => (
                         <span key={s} className={order.orderStatus === s ? (s === 'Ready' ? 'text-emerald-600 dark:text-emerald-400' : s === 'Preparing' ? 'text-amber-600 dark:text-amber-400' : s === 'Collected' ? 'text-purple-600 dark:text-purple-400' : 'text-indigo-600 dark:text-indigo-400') : ''}>{s}</span>
                       ))}
@@ -2250,19 +2280,19 @@ export const CanteenStudentModule: React.FC = () => {
                   <div className="flex gap-2">
                     {order.orderStatus !== 'Collected' && order.orderStatus !== 'Cancelled' && (
                       <button onClick={() => advanceStatus(order.id)}
-                        className="flex-1 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border-indigo-200 dark:bg-indigo-600/20 dark:hover:bg-indigo-600/30 dark:text-indigo-300 text-xs font-bold border dark:border-indigo-500/30 flex items-center justify-center gap-1.5">
+                        className="flex-1 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-600/20 hover:bg-indigo-100 dark:hover:bg-indigo-600/30 text-indigo-700 dark:text-indigo-300 text-xs font-bold border border-indigo-200 dark:border-indigo-500/30 flex items-center justify-center gap-1.5">
                         <RefreshCw className="w-3.5 h-3.5" />Advance Status ({order.orderStatus === 'Ready' ? 'Mark Collected' : 'Demo'})
                       </button>
                     )}
                     {order.orderStatus !== 'Collected' && order.orderStatus !== 'Cancelled' && (
                       <button onClick={() => markCollected(order.id)}
-                        className="py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-600/15 dark:hover:bg-emerald-600/25 dark:text-emerald-300 text-xs font-bold border dark:border-emerald-500/30 whitespace-nowrap">
+                        className="py-2 px-3 rounded-xl bg-emerald-50 dark:bg-emerald-600/15 hover:bg-emerald-100 dark:hover:bg-emerald-600/25 text-emerald-700 dark:text-emerald-300 text-xs font-bold border border-emerald-200 dark:border-emerald-500/30 whitespace-nowrap">
                         Mark Collected
                       </button>
                     )}
                     {order.orderStatus !== 'Cancelled' && (
                       <button onClick={() => requestCancel(order)}
-                        className="py-2 px-4 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border-rose-200 dark:bg-rose-600/10 dark:hover:bg-rose-600/20 dark:text-rose-400 text-xs font-bold border dark:border-rose-500/20 whitespace-nowrap">
+                        className="py-2 px-4 rounded-xl bg-rose-50 dark:bg-rose-600/10 hover:bg-rose-100 dark:hover:bg-rose-600/20 text-rose-600 dark:text-rose-400 text-xs font-bold border border-rose-200 dark:border-rose-500/20 whitespace-nowrap">
                         Cancel &amp; Refund
                       </button>
                     )}
@@ -2277,10 +2307,10 @@ export const CanteenStudentModule: React.FC = () => {
       {/* ─── WALLET ─────────────────────────────────────────────────────── */}
       {view === 'wallet' && (
         <div className="space-y-4">
-          <div className="bg-gradient-to-br from-emerald-50 to-white dark:from-emerald-950/50 dark:to-slate-900 border border-emerald-200 dark:border-emerald-500/20 rounded-3xl p-6 text-center space-y-3 shadow-sm dark:shadow-none">
+          <div className="bg-gradient-to-br from-emerald-50 to-white dark:from-emerald-950/50 dark:to-slate-900 border border-emerald-200 dark:border-emerald-500/20 rounded-3xl p-6 text-center space-y-3 shadow-xs dark:shadow-none">
             <div className="w-14 h-14 rounded-2xl bg-emerald-100 dark:bg-emerald-500/20 flex items-center justify-center mx-auto"><Wallet className="w-7 h-7 text-emerald-600 dark:text-emerald-400" /></div>
             <div>
-              <p className="text-xs text-slate-600 dark:text-slate-400">Canteen Wallet Balance</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Canteen Wallet Balance</p>
               <p className="text-4xl font-extrabold text-emerald-600 dark:text-emerald-400 font-mono">₹{balance}</p>
             </div>
             <div className="flex gap-2 justify-center flex-wrap">
@@ -2289,8 +2319,8 @@ export const CanteenStudentModule: React.FC = () => {
               ))}
             </div>
           </div>
-          <div className="bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 space-y-4 shadow-sm dark:shadow-none">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2"><History className="w-4 h-4 text-slate-500 dark:text-slate-400" />Transaction History</h3>
+          <div className="bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 space-y-4 shadow-xs dark:shadow-none">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2"><History className="w-[22px] h-[22px] text-slate-500 dark:text-slate-400" strokeWidth={2} />Transaction History</h3>
             {txHistory.length === 0 ? (
               <div className="py-8 text-center text-slate-500 text-xs">No transactions yet. Top up your wallet to get started!</div>
             ) : (
@@ -2298,7 +2328,7 @@ export const CanteenStudentModule: React.FC = () => {
                 {txHistory.map(tx => (
                   <div key={tx.id} className="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-xl text-xs">
                     <div className="flex items-center gap-3">
-                      <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${tx.type === 'credit' ? 'bg-emerald-100 dark:bg-emerald-500/20' : 'bg-rose-100 dark:bg-rose-500/20'}`}>
+                      <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${tx.type === 'credit' ? 'bg-emerald-50 dark:bg-emerald-500/20' : 'bg-rose-50 dark:bg-rose-500/20'}`}>
                         <span className={`font-bold text-sm ${tx.type === 'credit' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>{tx.type === 'credit' ? '+' : '−'}</span>
                       </div>
                       <div>
@@ -2325,14 +2355,14 @@ export const CanteenStudentModule: React.FC = () => {
             <span className="text-xs text-slate-500 dark:text-slate-400 font-mono">{orders.length} total orders</span>
           </div>
           {orders.length === 0 ? (
-            <div className="bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-3xl py-16 text-center space-y-3 shadow-sm dark:shadow-none">
+            <div className="bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-3xl py-16 text-center space-y-3 shadow-xs dark:shadow-none">
               <History className="w-12 h-12 text-slate-300 dark:text-slate-700 mx-auto" />
               <p className="text-slate-500 dark:text-slate-400">No order history yet</p>
             </div>
           ) : (
             <div className="space-y-3">
               {orders.map(order => (
-                <div key={order.id} className="bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3 shadow-sm dark:shadow-none">
+                <div key={order.id} className="bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3 shadow-xs dark:shadow-none">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <p className="font-bold text-slate-900 dark:text-white text-sm">{order.orderId}</p>
@@ -2343,28 +2373,28 @@ export const CanteenStudentModule: React.FC = () => {
                     </div>
                     <div className="flex flex-wrap gap-1.5 justify-end">
                       <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${statusClass(order.orderStatus)}`}>{order.orderStatus}</span>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">{order.paymentStatus}</span>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold border border-emerald-500/30 bg-emerald-500/10 text-emerald-400">{order.paymentStatus}</span>
                       {order.refundStatus === 'Processed' && (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold border border-blue-200 dark:border-blue-500/30 bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-300">Refunded</span>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold border border-blue-500/30 bg-blue-500/10 text-blue-300">Refunded</span>
                       )}
                     </div>
                   </div>
                   <div className="space-y-1">
                     {order.items.map(item => (
-                      <div key={item.itemId} className="flex justify-between text-xs text-slate-600 dark:text-slate-400">
+                      <div key={item.itemId} className="flex justify-between text-xs text-slate-400">
                         <span>{item.name} × {item.quantity}</span>
                         <span className="font-mono">₹{item.price * item.quantity}</span>
                       </div>
                     ))}
                   </div>
-                  <div className="border-t border-slate-200 dark:border-slate-800 pt-3 grid grid-cols-2 gap-2 text-xs">
-                    <div className="flex justify-between"><span className="text-slate-500">Total</span><span className="font-mono font-bold text-amber-600 dark:text-amber-400">₹{order.totalAmount}</span></div>
-                    <div className="flex justify-between"><span className="text-slate-500">Method</span><span className="font-bold text-slate-700 dark:text-slate-300">{order.paymentMethod}</span></div>
+                  <div className="border-t border-slate-800 pt-3 grid grid-cols-2 gap-2 text-xs">
+                    <div className="flex justify-between"><span className="text-slate-500">Total</span><span className="font-mono font-bold text-amber-400">₹{order.totalAmount}</span></div>
+                    <div className="flex justify-between"><span className="text-slate-500">Method</span><span className="font-bold text-slate-300">{order.paymentMethod}</span></div>
                     {order.orderStatus === 'Cancelled' && order.refundStatus === 'Processed' && (
-                      <div className="col-span-2 pt-1 border-t border-slate-200 dark:border-slate-800">
+                      <div className="col-span-2 pt-1 border-t border-slate-800">
                         <div className="flex justify-between">
                           <span className="text-slate-500">Refund Status</span>
-                          <span className="font-bold text-emerald-600 dark:text-emerald-400">+₹{order.walletAdjustment} Refunded</span>
+                          <span className="font-bold text-emerald-400">+₹{order.walletAdjustment} Refunded</span>
                         </div>
                         <p className="text-[10px] text-slate-500 mt-1">Refund processed instantly to Canteen Wallet.</p>
                       </div>

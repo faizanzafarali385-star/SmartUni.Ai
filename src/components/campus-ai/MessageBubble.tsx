@@ -10,7 +10,7 @@
  */
 import React, { memo, useCallback, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Volume2, Copy, Check, User, Zap, CheckCircle2 } from 'lucide-react';
+import { Volume2, Copy, Check, User, Zap, CheckCircle2, Bot } from 'lucide-react';
 import { MotionButton } from './MotionButton';
 import { messageBubble, popIn } from './motion';
 
@@ -59,7 +59,7 @@ export const MessageBubble = memo(function MessageBubble({
       {/* Assistant avatar */}
       {isAssistant && (
         <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-500 to-cyan-400 border border-indigo-400/40 flex items-center justify-center shrink-0 text-white font-bold text-xs shadow-md">
-          🤖
+          <Bot className="w-5 h-5 text-white" strokeWidth={2} />
         </div>
       )}
 
