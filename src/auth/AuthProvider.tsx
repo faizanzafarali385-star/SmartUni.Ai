@@ -13,19 +13,135 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isLoading: boolean;
   devLoginEnabled: boolean;
-  login: (identifier: string, password: string, expectedRole?: UserRole) => Promise<void>;
+  login: (identifier: string, password: string, expectedRole?: UserRole, rememberMe?: boolean) => Promise<void>;
   loginWithGoogle: (googleData: {
     email: string;
     name?: string;
     picture?: string;
     role?: UserRole;
     credential?: string;
+    rememberMe?: boolean;
   }) => Promise<UserProfile>;
   devLogin: (role: UserRole) => Promise<void>;
   logout: () => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+const AUTH_KEYS = ['smartuni_token', 'smartuni_role', 'smartuni_user', 'smartuni_auth_provider'] as const;
+const SAVED_GOOGLE_ACCOUNTS_KEY = 'smartuni_saved_google_accounts';
+
+function readStoredAuth(): {
+  token: string | null;
+  role: UserRole;
+  user: UserProfile | null;
+  provider: string | null;
+  persistent: boolean;
+} {
+  let token: string | null = null;
+  let role: UserRole = 'student';
+  let user: UserProfile | null = null;
+  let provider: string | null = null;
+  let persistent = true;
+
+  try {
+    const lsToken = localStorage.getItem('smartuni_token');
+    const ssToken = sessionStorage.getItem('smartuni_token');
+    persistent = Boolean(lsToken || !ssToken);
+    const store = lsToken ? localStorage : sessionStorage;
+
+    token = store.getItem('smartuni_token');
+    const rawRole = store.getItem('smartuni_role');
+    if (rawRole === 'faculty' || rawRole === 'admin' || rawRole === 'canteen' || rawRole === 'student') {
+      role = rawRole;
+    }
+    const rawUser = store.getItem('smartuni_user');
+    if (rawUser) {
+      user = JSON.parse(rawUser) as UserProfile;
+    }
+    provider = store.getItem('smartuni_auth_provider');
+  } catch {
+    // ignore storage access errors
+  }
+
+  return { token, role, user, provider, persistent };
+}
+
+function saveStoredAuth(
+  token: string,
+  userProfile: UserProfile,
+  options: { rememberMe?: boolean; provider?: 'google' | null } = {}
+) {
+  const rememberMe = options.rememberMe ?? true;
+  const target = rememberMe ? localStorage : sessionStorage;
+  const other = rememberMe ? sessionStorage : localStorage;
+
+  try {
+    for (const k of AUTH_KEYS) {
+      other.removeItem(k);
+    }
+    target.setItem('smartuni_token', token);
+    target.setItem('smartuni_role', userProfile.role);
+    target.setItem('smartuni_user', JSON.stringify(userProfile));
+    if (options.provider) {
+      target.setItem('smartuni_auth_provider', options.provider);
+    } else {
+      target.removeItem('smartuni_auth_provider');
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function clearStoredAuth() {
+  try {
+    for (const k of AUTH_KEYS) {
+      localStorage.removeItem(k);
+      sessionStorage.removeItem(k);
+    }
+  } catch {
+    // ignore
+  }
+}
+
+function saveGoogleAccountForFuture(userProfile: UserProfile) {
+  if (!userProfile?.email) return;
+  try {
+    const raw = localStorage.getItem(SAVED_GOOGLE_ACCOUNTS_KEY);
+    const existing: Array<{
+      id: string;
+      name: string;
+      email: string;
+      avatar: string;
+      defaultRole: UserRole;
+      badge: string;
+    }> = raw ? JSON.parse(raw) : [];
+
+    const normalizedEmail = userProfile.email.toLowerCase().trim();
+    const roleLabelMap: Record<UserRole, string> = {
+      student: 'Student Account',
+      faculty: 'Faculty Member',
+      admin: 'Campus Admin',
+      canteen: 'Canteen Staff',
+    };
+
+    const nextEntry = {
+      id: `g-saved-${normalizedEmail}`,
+      name: userProfile.name,
+      email: normalizedEmail,
+      avatar: userProfile.avatar,
+      defaultRole: userProfile.role,
+      badge: roleLabelMap[userProfile.role] || 'Google Account',
+    };
+
+    const filtered = Array.isArray(existing)
+      ? existing.filter((acc) => acc?.email?.toLowerCase().trim() !== normalizedEmail)
+      : [];
+    localStorage.setItem(SAVED_GOOGLE_ACCOUNTS_KEY, JSON.stringify([nextEntry, ...filtered].slice(0, 8)));
+  } catch {
+    // ignore storage errors
+  }
+}
 
 export function getMockUserByRole(role: UserRole): UserProfile {
   switch (role) {
@@ -42,39 +158,31 @@ export function getMockUserByRole(role: UserRole): UserProfile {
 }
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<UserProfile | null>(null);
-  const [token, setToken] = useState<string | null>(() => {
-    try {
-      return localStorage.getItem('smartuni_token');
-    } catch {
-      return null;
+  const initialAuth = readStoredAuth();
+  const [user, setUser] = useState<UserProfile | null>(() => {
+    if (initialAuth.token) {
+      return initialAuth.user || getMockUserByRole(initialAuth.role);
     }
+    return null;
   });
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [token, setToken] = useState<string | null>(() => initialAuth.token);
+  const [isLoading, setIsLoading] = useState<boolean>(() => !initialAuth.token);
   const [devLoginEnabled, setDevLoginEnabled] = useState<boolean>(true);
 
-  // Bootstrap user from stored token or mock user on startup
+  // Bootstrap/revalidate stored session on startup
   useEffect(() => {
     let isMounted = true;
     const bootstrapAuth = async () => {
-      let storedToken: string | null = null;
-      let storedRole: UserRole = 'student';
-      let storedUser: UserProfile | null = null;
-      try {
-        storedToken = localStorage.getItem('smartuni_token');
-        const role = localStorage.getItem('smartuni_role');
-        if (role === 'faculty' || role === 'admin' || role === 'canteen' || role === 'student') {
-          storedRole = role as UserRole;
-        }
-        const u = localStorage.getItem('smartuni_user');
-        if (u) {
-          storedUser = JSON.parse(u) as UserProfile;
-        }
-      } catch {
-        // ignore
-      }
+      const {
+        token: storedToken,
+        role: storedRole,
+        user: storedUser,
+        provider: storedProvider,
+        persistent,
+      } = readStoredAuth();
 
       if (storedToken) {
+        const isGoogleSession = storedProvider === 'google' || storedToken.includes('google');
         try {
           const headers: Record<string, string> = {
             Authorization: `Bearer ${storedToken}`,
@@ -86,25 +194,47 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           const res = await fetch('/api/v1/auth/me', { headers });
           if (res.ok) {
             const userData: UserProfile = await res.json();
-            const finalUser = storedUser && storedUser.role === userData.role && storedToken.includes('google')
-              ? storedUser
-              : userData;
+            const shouldPreserveStoredUser = Boolean(
+              storedUser &&
+                (isGoogleSession ||
+                  (storedUser.email && storedUser.email.toLowerCase() === userData.email?.toLowerCase()))
+            );
+            const finalUser = shouldPreserveStoredUser && storedUser ? storedUser : userData;
+
+            // If Google user wasn't in backend store yet (e.g. after server restart), re-sync silently
+            if (isGoogleSession && storedUser?.email && userData.email?.toLowerCase() !== storedUser.email.toLowerCase()) {
+              fetch('/api/v1/auth/google', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  email: storedUser.email,
+                  name: storedUser.name,
+                  picture: storedUser.avatar,
+                  role: storedUser.role,
+                }),
+              }).catch(() => {});
+            }
+
+            saveStoredAuth(storedToken, finalUser, {
+              rememberMe: persistent,
+              provider: isGoogleSession ? 'google' : null,
+            });
             if (isMounted) {
               setUser(finalUser);
               setToken(storedToken);
-              localStorage.setItem('smartuni_role', finalUser.role);
               window.dispatchEvent(new CustomEvent('smartuni:rolechange', { detail: finalUser.role }));
               window.dispatchEvent(new CustomEvent('smartuni:userupdate', { detail: finalUser }));
             }
           } else {
             const fallbackUser = storedUser || getMockUserByRole(storedRole);
-            const fallbackToken = `smartuni-jwt-${storedRole}-${Date.now()}`;
-            localStorage.setItem('smartuni_token', fallbackToken);
-            localStorage.setItem('smartuni_role', storedRole);
+            saveStoredAuth(storedToken, fallbackUser, {
+              rememberMe: persistent,
+              provider: isGoogleSession ? 'google' : null,
+            });
             if (isMounted) {
               setUser(fallbackUser);
-              setToken(fallbackToken);
-              window.dispatchEvent(new CustomEvent('smartuni:rolechange', { detail: storedRole }));
+              setToken(storedToken);
+              window.dispatchEvent(new CustomEvent('smartuni:rolechange', { detail: fallbackUser.role }));
               window.dispatchEvent(new CustomEvent('smartuni:userupdate', { detail: fallbackUser }));
             }
           }
@@ -112,8 +242,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           // Server offline fallback for demo/dev mode
           if (isMounted && storedToken) {
             const fallbackUser = storedUser || getMockUserByRole(storedRole);
+            saveStoredAuth(storedToken, fallbackUser, {
+              rememberMe: persistent,
+              provider: isGoogleSession ? 'google' : null,
+            });
             setUser(fallbackUser);
-            window.dispatchEvent(new CustomEvent('smartuni:rolechange', { detail: storedRole }));
+            setToken(storedToken);
+            window.dispatchEvent(new CustomEvent('smartuni:rolechange', { detail: fallbackUser.role }));
             window.dispatchEvent(new CustomEvent('smartuni:userupdate', { detail: fallbackUser }));
           }
         }
@@ -139,7 +274,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, []);
 
-  const login = useCallback(async (identifier: string, password: string, expectedRole?: UserRole) => {
+  const login = useCallback(async (identifier: string, password: string, expectedRole?: UserRole, rememberMe = true) => {
     setIsLoading(true);
     try {
       const res = await fetch('/api/v1/auth/login', {
@@ -157,10 +292,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const accessToken = data.accessToken || data.access_token || `smartuni-jwt-${data.user?.role || expectedRole || 'student'}-${Date.now()}`;
       const userProfile: UserProfile = data.user || getMockUserByRole(expectedRole || 'student');
 
-      localStorage.setItem('smartuni_token', accessToken);
-      localStorage.setItem('smartuni_role', userProfile.role);
-      localStorage.setItem('smartuni_user', JSON.stringify(userProfile));
-      localStorage.removeItem('smartuni_auth_provider');
+      saveStoredAuth(accessToken, userProfile, { rememberMe, provider: null });
       setToken(accessToken);
       setUser(userProfile);
       window.dispatchEvent(new CustomEvent('smartuni:rolechange', { detail: userProfile.role }));
@@ -171,11 +303,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const role = expectedRole || 'student';
         const mockUser = getMockUserByRole(role);
         const mockToken = `smartuni-jwt-${role}-${Date.now()}`;
-        localStorage.setItem('smartuni_token', mockToken);
-        localStorage.setItem('smartuni_role', mockUser.role);
+        saveStoredAuth(mockToken, mockUser, { rememberMe, provider: null });
         setToken(mockToken);
         setUser(mockUser);
         window.dispatchEvent(new CustomEvent('smartuni:rolechange', { detail: mockUser.role }));
+        window.dispatchEvent(new CustomEvent('smartuni:userupdate', { detail: mockUser }));
         return;
       }
       throw err;
@@ -190,8 +322,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     picture?: string;
     role?: UserRole;
     credential?: string;
+    rememberMe?: boolean;
   }) => {
     setIsLoading(true);
+    const rememberMe = googleData.rememberMe ?? true;
     try {
       const res = await fetch('/api/v1/auth/google', {
         method: 'POST',
@@ -208,10 +342,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const accessToken = data.accessToken || data.access_token || `smartuni-google-${data.user?.role || googleData.role || 'student'}-${Date.now()}`;
       const userProfile: UserProfile = data.user;
 
-      localStorage.setItem('smartuni_token', accessToken);
-      localStorage.setItem('smartuni_role', userProfile.role);
-      localStorage.setItem('smartuni_user', JSON.stringify(userProfile));
-      localStorage.setItem('smartuni_auth_provider', 'google');
+      saveStoredAuth(accessToken, userProfile, { rememberMe, provider: 'google' });
+      saveGoogleAccountForFuture(userProfile);
 
       setToken(accessToken);
       setUser(userProfile);
@@ -245,10 +377,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       };
 
       const fallbackToken = `smartuni-google-jwt-${targetRole}-${Date.now()}`;
-      localStorage.setItem('smartuni_token', fallbackToken);
-      localStorage.setItem('smartuni_role', userProfile.role);
-      localStorage.setItem('smartuni_user', JSON.stringify(userProfile));
-      localStorage.setItem('smartuni_auth_provider', 'google');
+      saveStoredAuth(fallbackToken, userProfile, { rememberMe, provider: 'google' });
+      saveGoogleAccountForFuture(userProfile);
 
       setToken(fallbackToken);
       setUser(userProfile);
@@ -274,10 +404,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const accessToken = data.accessToken || data.access_token || `smartuni-jwt-${role}-${Date.now()}`;
         const userProfile: UserProfile = data.user || getMockUserByRole(role);
 
-        localStorage.setItem('smartuni_token', accessToken);
-        localStorage.setItem('smartuni_role', userProfile.role);
-        localStorage.setItem('smartuni_user', JSON.stringify(userProfile));
-        localStorage.removeItem('smartuni_auth_provider');
+        saveStoredAuth(accessToken, userProfile, { rememberMe: true, provider: null });
         setToken(accessToken);
         setUser(userProfile);
         window.dispatchEvent(new CustomEvent('smartuni:rolechange', { detail: userProfile.role }));
@@ -293,10 +420,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // Mock fallback
     const mockUser = getMockUserByRole(role);
     const mockToken = `smartuni-jwt-${role}-${Date.now()}`;
-    localStorage.setItem('smartuni_token', mockToken);
-    localStorage.setItem('smartuni_role', mockUser.role);
-    localStorage.setItem('smartuni_user', JSON.stringify(mockUser));
-    localStorage.removeItem('smartuni_auth_provider');
+    saveStoredAuth(mockToken, mockUser, { rememberMe: true, provider: null });
     setToken(mockToken);
     setUser(mockUser);
     window.dispatchEvent(new CustomEvent('smartuni:rolechange', { detail: mockUser.role }));
@@ -305,11 +429,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const logout = useCallback(() => {
+    clearStoredAuth();
     try {
-      localStorage.removeItem('smartuni_token');
-      localStorage.removeItem('smartuni_role');
-      localStorage.removeItem('smartuni_user');
-      localStorage.removeItem('smartuni_auth_provider');
       fetch('/api/v1/auth/logout', { method: 'POST' }).catch(() => {});
     } catch {
       // ignore

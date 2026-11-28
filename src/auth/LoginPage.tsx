@@ -177,7 +177,7 @@ export const LoginPage: React.FC = () => {
 
     setIsSubmitting(true);
     try {
-      await login(identifier, password, selectedRole);
+      await login(identifier, password, selectedRole, rememberMe);
       // Trigger cinematic success sequence
       setSuccessRole(selectedRole);
       setIsSuccessActive(true);
@@ -215,7 +215,7 @@ export const LoginPage: React.FC = () => {
     setInfoMsg(null);
     setIsSubmitting(true);
     try {
-      const signedInUser = await loginWithGoogle(googleAccount);
+      const signedInUser = await loginWithGoogle({ ...googleAccount, rememberMe });
       setIsGoogleModalOpen(false);
       setSelectedRole(signedInUser.role);
       setSuccessRole(signedInUser.role);

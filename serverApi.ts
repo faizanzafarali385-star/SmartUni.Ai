@@ -1,5 +1,7 @@
 import { Router, Request, Response } from 'express';
 import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
 import {
   UserProfile,
   UserRole,
@@ -148,7 +150,41 @@ let interventionsList: any[] = [
   },
 ];
 
-const registeredUsers: Map<string, UserProfile> = new Map();
+const USERS_STORE_DIR = path.join(process.cwd(), '.data');
+const USERS_STORE_FILE = path.join(USERS_STORE_DIR, 'registered-users.json');
+
+const loadRegisteredUsers = (): Map<string, UserProfile> => {
+  const map = new Map<string, UserProfile>();
+  try {
+    if (fs.existsSync(USERS_STORE_FILE)) {
+      const raw = fs.readFileSync(USERS_STORE_FILE, 'utf8');
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        for (const entry of parsed) {
+          if (entry?.email) {
+            map.set(String(entry.email).toLowerCase().trim(), entry as UserProfile);
+          }
+        }
+      }
+    }
+  } catch (err) {
+    console.warn('Failed to load persisted auth users:', err);
+  }
+  return map;
+};
+
+const saveRegisteredUsers = (users: Map<string, UserProfile>) => {
+  try {
+    if (!fs.existsSync(USERS_STORE_DIR)) {
+      fs.mkdirSync(USERS_STORE_DIR, { recursive: true });
+    }
+    fs.writeFileSync(USERS_STORE_FILE, JSON.stringify(Array.from(users.values()), null, 2), 'utf8');
+  } catch (err) {
+    console.warn('Failed to save persisted auth users:', err);
+  }
+};
+
+const registeredUsers: Map<string, UserProfile> = loadRegisteredUsers();
 
 const getUserByRole = (role: string): UserProfile => {
   if (role === 'faculty') return MOCK_FACULTY;
@@ -228,8 +264,11 @@ apiV1Router.post('/auth/google', (req: Request, res: Response) => {
     };
 
     registeredUsers.set(normalizedEmail, user);
+    saveRegisteredUsers(registeredUsers);
   } else if (role && user.role !== role) {
     user.role = targetRole;
+    registeredUsers.set(normalizedEmail, user);
+    saveRegisteredUsers(registeredUsers);
   }
 
   const token = `smartuni-google-jwt-${user.role}-${Date.now()}`;

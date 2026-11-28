@@ -24,6 +24,31 @@ interface GoogleAccountPreset {
   avatar: string;
   defaultRole: UserRole;
   badge: string;
+  isSaved?: boolean;
+}
+
+const SAVED_GOOGLE_ACCOUNTS_KEY = 'smartuni_saved_google_accounts';
+
+function loadSavedGoogleAccounts(): GoogleAccountPreset[] {
+  try {
+    const raw = localStorage.getItem(SAVED_GOOGLE_ACCOUNTS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((acc) => acc && acc.email && acc.name)
+      .map((acc) => ({
+        id: acc.id || `g-saved-${acc.email}`,
+        name: acc.name,
+        email: acc.email,
+        avatar: acc.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(acc.name)}`,
+        defaultRole: acc.defaultRole || 'student',
+        badge: acc.badge || 'Saved Account',
+        isSaved: true,
+      }));
+  } catch {
+    return [];
+  }
 }
 
 const DEFAULT_GOOGLE_ACCOUNTS: GoogleAccountPreset[] = [
@@ -83,7 +108,11 @@ export const GoogleAuthModal: React.FC<GoogleAuthModalProps> = ({
   isSubmitting = false,
 }) => {
   const [activeRole, setActiveRole] = useState<UserRole>(selectedRole);
-  const [selectedAccId, setSelectedAccId] = useState<string>('g-acc-1');
+  const [savedAccounts, setSavedAccounts] = useState<GoogleAccountPreset[]>(() => loadSavedGoogleAccounts());
+  const [selectedAccId, setSelectedAccId] = useState<string>(() => {
+    const saved = loadSavedGoogleAccounts();
+    return saved[0]?.id || 'g-acc-1';
+  });
   const [isCustomAccount, setIsCustomAccount] = useState<boolean>(false);
   const [customName, setCustomName] = useState<string>('');
   const [customEmail, setCustomEmail] = useState<string>('');
@@ -92,13 +121,47 @@ export const GoogleAuthModal: React.FC<GoogleAuthModalProps> = ({
   const googleBtnContainerRef = useRef<HTMLDivElement>(null);
   const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
 
-  // Sync role with parent selection when opened
+  const allAccounts: GoogleAccountPreset[] = React.useMemo(() => {
+    const seen = new Set<string>();
+    const combined: GoogleAccountPreset[] = [];
+    for (const acc of [...savedAccounts, ...DEFAULT_GOOGLE_ACCOUNTS]) {
+      const key = acc.email.toLowerCase().trim();
+      if (!seen.has(key)) {
+        seen.add(key);
+        combined.push(acc);
+      }
+    }
+    return combined;
+  }, [savedAccounts]);
+
+  // Sync role and saved accounts when opened
   useEffect(() => {
     if (isOpen) {
+      const latestSaved = loadSavedGoogleAccounts();
+      setSavedAccounts(latestSaved);
+      if (latestSaved.length > 0) {
+        setSelectedAccId(latestSaved[0].id);
+        setIsCustomAccount(false);
+      }
       setActiveRole(selectedRole);
       setError(null);
     }
   }, [isOpen, selectedRole]);
+
+  const handleRemoveSavedAccount = (e: React.MouseEvent, email: string) => {
+    e.stopPropagation();
+    const normalized = email.toLowerCase().trim();
+    const updated = savedAccounts.filter((acc) => acc.email.toLowerCase().trim() !== normalized);
+    setSavedAccounts(updated);
+    try {
+      localStorage.setItem(SAVED_GOOGLE_ACCOUNTS_KEY, JSON.stringify(updated));
+    } catch {
+      // ignore
+    }
+    if (selectedAccId === `g-saved-${normalized}`) {
+      setSelectedAccId(updated[0]?.id || 'g-acc-1');
+    }
+  };
 
   // Initialize official Google Identity Services button if Client ID exists
   useEffect(() => {
@@ -165,7 +228,7 @@ export const GoogleAuthModal: React.FC<GoogleAuthModalProps> = ({
         picture: `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(customName.trim())}`,
       });
     } else {
-      const chosen = DEFAULT_GOOGLE_ACCOUNTS.find((a) => a.id === selectedAccId);
+      const chosen = allAccounts.find((a) => a.id === selectedAccId);
       if (chosen) {
         await onSelectAccount({
           name: chosen.name,
@@ -273,7 +336,7 @@ export const GoogleAuthModal: React.FC<GoogleAuthModalProps> = ({
               </div>
 
               <div className="space-y-2">
-                {DEFAULT_GOOGLE_ACCOUNTS.map((acc) => {
+                {allAccounts.map((acc) => {
                   const isSelected = !isCustomAccount && selectedAccId === acc.id;
                   return (
                     <button
@@ -298,18 +361,40 @@ export const GoogleAuthModal: React.FC<GoogleAuthModalProps> = ({
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
                           <p className="text-xs font-bold text-white truncate">{acc.name}</p>
-                          <span className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-slate-800 text-slate-300">
-                            {acc.badge}
+                          <span className={`px-1.5 py-0.5 rounded text-[9px] font-mono ${
+                            acc.isSaved
+                              ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                              : 'bg-slate-800 text-slate-300'
+                          }`}>
+                            {acc.isSaved ? `Saved • ${acc.badge}` : acc.badge}
                           </span>
                         </div>
                         <p className="text-[11px] text-slate-400 truncate font-mono mt-0.5">{acc.email}</p>
                       </div>
-                      <div
-                        className={`w-5 h-5 rounded-full flex items-center justify-center border transition-all ${
-                          isSelected ? 'bg-indigo-600 border-indigo-500 text-white' : 'border-slate-700 bg-slate-900'
-                        }`}
-                      >
-                        {isSelected && <Check className="w-3 h-3" />}
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {acc.isSaved && (
+                          <span
+                            role="button"
+                            tabIndex={0}
+                            onClick={(e) => handleRemoveSavedAccount(e, acc.email)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                handleRemoveSavedAccount(e as unknown as React.MouseEvent, acc.email);
+                              }
+                            }}
+                            title="Remove saved account"
+                            className="p-1 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-slate-800/80 transition-colors"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </span>
+                        )}
+                        <div
+                          className={`w-5 h-5 rounded-full flex items-center justify-center border transition-all ${
+                            isSelected ? 'bg-indigo-600 border-indigo-500 text-white' : 'border-slate-700 bg-slate-900'
+                          }`}
+                        >
+                          {isSelected && <Check className="w-3 h-3" />}
+                        </div>
                       </div>
                     </button>
                   );

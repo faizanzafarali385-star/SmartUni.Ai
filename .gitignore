@@ -16,5 +16,8 @@ coverage/
 # Sanitized student records (private - not for public repo)
 src/data/processed/sanitizedStudentRecords.json
 
+# Local runtime auth user store
+.data/
+
 # Keep public knowledge manifest (non-sensitive)
 !src/data/processed/publicKnowledgeManifest.json

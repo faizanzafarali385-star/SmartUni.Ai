@@ -84,7 +84,7 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [currentRole, setCurrentRoleState] = useState<UserRole>(() => {
     try {
-      const stored = localStorage.getItem('smartuni_role');
+      const stored = localStorage.getItem('smartuni_role') || sessionStorage.getItem('smartuni_role');
       if (stored === 'faculty' || stored === 'admin' || stored === 'canteen' || stored === 'student') {
         return stored as UserRole;
       }
@@ -97,9 +97,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const setCurrentRole = (role: UserRole) => {
     setCurrentRoleState(role);
     try {
-      localStorage.setItem('smartuni_role', role);
-      if (!localStorage.getItem('smartuni_token')) {
-        localStorage.setItem('smartuni_token', `smartuni-jwt-${role}-${Date.now()}`);
+      const useSession = !localStorage.getItem('smartuni_token') && Boolean(sessionStorage.getItem('smartuni_token'));
+      const store = useSession ? sessionStorage : localStorage;
+      store.setItem('smartuni_role', role);
+      if (!store.getItem('smartuni_token')) {
+        store.setItem('smartuni_token', `smartuni-jwt-${role}-${Date.now()}`);
       }
     } catch {
       // ignore
@@ -167,7 +169,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Authenticated user profile override (e.g. from Google Sign-In)
   const [authUserOverride, setAuthUserOverride] = useState<UserProfile | null>(() => {
     try {
-      const stored = localStorage.getItem('smartuni_user');
+      const stored = localStorage.getItem('smartuni_user') || sessionStorage.getItem('smartuni_user');
       return stored ? (JSON.parse(stored) as UserProfile) : null;
     } catch {
       return null;
