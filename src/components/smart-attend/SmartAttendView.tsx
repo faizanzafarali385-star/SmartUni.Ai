@@ -69,7 +69,14 @@ export const SmartAttendView: React.FC = () => {
   const [cameraActive, setCameraActive] = useState(false);
   const [useVirtualSimulator, setUseVirtualSimulator] = useState(false);
   const [livenessPrompt, setLivenessPrompt] = useState<string>('Smile naturally at the camera');
-  const [countdownSeconds, setCountdownSeconds] = useState(522); // 8m 42s
+  const getSecondsUntil4PM = () => {
+    const now = new Date();
+    const target = new Date(now);
+    target.setHours(16, 0, 0, 0); // 4:00 PM local time
+    return Math.max(0, Math.floor((target.getTime() - now.getTime()) / 1000));
+  };
+
+  const [countdownSeconds, setCountdownSeconds] = useState(getSecondsUntil4PM);
   const [manualReviewRequested, setManualReviewRequested] = useState(false);
   const [copiedHash, setCopiedHash] = useState(false);
   const [showReceiptModal, setShowReceiptModal] = useState(false);
@@ -180,17 +187,21 @@ export const SmartAttendView: React.FC = () => {
     },
   };
 
-  // Countdown timer for window close
+  // Countdown timer for 4:00 PM window close
   useEffect(() => {
     const timer = setInterval(() => {
-      setCountdownSeconds((prev) => (prev > 0 ? prev - 1 : 0));
+      setCountdownSeconds(getSecondsUntil4PM());
     }, 1000);
     return () => clearInterval(timer);
   }, []);
 
   const formatCountdown = (secs: number) => {
-    const m = Math.floor(secs / 60);
+    const h = Math.floor(secs / 3600);
+    const m = Math.floor((secs % 3600) / 60);
     const s = secs % 60;
+    if (h > 0) {
+      return `${h.toString().padStart(2, '0')}h ${m.toString().padStart(2, '0')}m ${s.toString().padStart(2, '0')}s`;
+    }
     return `${m.toString().padStart(2, '0')}m ${s.toString().padStart(2, '0')}s`;
   };
 
@@ -1050,7 +1061,7 @@ export const SmartAttendView: React.FC = () => {
               </span>
               <span className="text-xs text-slate-500">•</span>
               <span className="text-xs text-slate-600 dark:text-slate-400">
-                Slot: 10:00 AM – 11:30 AM
+                Window: Open until 4:00 PM
               </span>
             </div>
             <p className="text-xs text-slate-500">
@@ -1061,10 +1072,10 @@ export const SmartAttendView: React.FC = () => {
           <div className="flex items-center gap-3">
             <div className="text-right">
               <span className="text-[11px] uppercase tracking-wider text-slate-400 font-mono block">
-                Window Closes In
+                {countdownSeconds > 0 ? 'Window Closes In' : 'Window Status'}
               </span>
-              <span className="text-sm font-mono font-bold text-amber-500">
-                {formatCountdown(countdownSeconds)}
+              <span className={`text-sm font-mono font-bold ${countdownSeconds > 0 ? 'text-amber-500' : 'text-rose-500'}`}>
+                {countdownSeconds > 0 ? formatCountdown(countdownSeconds) : 'Closed (4:00 PM)'}
               </span>
             </div>
           </div>

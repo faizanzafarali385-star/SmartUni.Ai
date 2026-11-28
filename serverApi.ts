@@ -1102,6 +1102,235 @@ apiV1Router.post('/canteen/razorpay/verify-payment', async (req: Request, res: R
   }
 });
 
+// 3b. Fee & Finance Razorpay Order Creation
+apiV1Router.post('/fees/razorpay/create-order', async (req: Request, res: Response) => {
+  try {
+    const {
+      invoiceId = 'inv-1',
+      invoiceNumber = 'INV-2026-SEM6-045',
+      amount,
+      studentId = 'STU-8842',
+      studentName = 'Faizan Ali',
+    } = req.body || {};
+
+    const payableAmount = Number(amount);
+    if (!Number.isFinite(payableAmount) || payableAmount <= 0) {
+      return res.status(400).json({ success: false, error: 'Payment amount must be greater than ₹0' });
+    }
+
+    const amountInPaise = Math.round(payableAmount * 100);
+    const keyId = process.env.RAZORPAY_KEY_ID || 'rzp_test_51PLACEHOLDER';
+    const keySecret = process.env.RAZORPAY_KEY_SECRET || 'rzp_test_secret_placeholder';
+    const receipt = `fee_${invoiceNumber}_${Date.now().toString(36)}`;
+
+    let razorpayOrder: any = null;
+
+    if (keyId && keySecret && !keyId.includes('PLACEHOLDER') && keyId.startsWith('rzp_')) {
+      try {
+        const basicAuth = Buffer.from(`${keyId}:${keySecret}`).toString('base64');
+        const rzpResponse = await fetch('https://api.razorpay.com/v1/orders', {
+          method: 'POST',
+          headers: {
+            Authorization: `Basic ${basicAuth}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            amount: amountInPaise,
+            currency: 'INR',
+            receipt,
+            notes: {
+              type: 'UNIVERSITY_FEE',
+              invoiceId,
+              invoiceNumber,
+              studentId,
+              studentName,
+            },
+          }),
+        });
+
+        if (rzpResponse.ok) {
+          razorpayOrder = await rzpResponse.json();
+          console.log(`[Razorpay Fee Order] Created: ${razorpayOrder.id} for ₹${payableAmount}`);
+        } else {
+          const errText = await rzpResponse.text();
+          console.warn('[Razorpay Fee Order Warning] Using local test simulator:', errText);
+        }
+      } catch (networkErr: any) {
+        console.warn('[Razorpay Fee API Network] Using local test simulator:', networkErr.message);
+      }
+    }
+
+    if (!razorpayOrder) {
+      razorpayOrder = {
+        id: `order_${Date.now().toString(36)}${Math.random().toString(36).substring(2, 8)}`,
+        entity: 'order',
+        amount: amountInPaise,
+        amount_paid: 0,
+        amount_due: amountInPaise,
+        currency: 'INR',
+        receipt,
+        status: 'created',
+        attempts: 0,
+        notes: { type: 'UNIVERSITY_FEE', invoiceId, invoiceNumber, studentId, studentName },
+        created_at: Math.floor(Date.now() / 1000),
+      };
+    }
+
+    const pendingTx: PaymentTransaction = {
+      id: `TXN-FEE-${Date.now().toString().slice(-6)}`,
+      razorpayOrderId: razorpayOrder.id,
+      orderId: invoiceNumber,
+      studentId,
+      studentName,
+      studentRoll: '0827CS221045',
+      studentDept: 'Computer Science & Engineering',
+      amount: payableAmount,
+      currency: 'INR',
+      paymentMethod: 'Razorpay Fee Gateway (Pending)',
+      status: 'PENDING',
+      dateTime: 'Just now',
+      timestamp: Date.now(),
+    };
+    paymentTransactionsList = [pendingTx, ...paymentTransactionsList];
+
+    res.json({
+      success: true,
+      order: razorpayOrder,
+      keyId,
+      amount: payableAmount,
+      currency: 'INR',
+      transactionId: pendingTx.id,
+    });
+  } catch (err: any) {
+    console.error('[Razorpay Fee Order Error]:', err);
+    res.status(500).json({ success: false, error: err.message || 'Failed to initialize Razorpay fee checkout' });
+  }
+});
+
+// 3c. Fee & Finance Razorpay Payment Verification (HMAC SHA256)
+apiV1Router.post('/fees/razorpay/verify-payment', async (req: Request, res: Response) => {
+  try {
+    const {
+      razorpay_order_id,
+      razorpay_payment_id,
+      razorpay_signature,
+      feeDetails = {},
+    } = req.body || {};
+
+    if (!razorpay_order_id || !razorpay_payment_id) {
+      return res.status(400).json({
+        success: false,
+        verified: false,
+        error: 'Missing Razorpay order ID or payment ID',
+      });
+    }
+
+    const alreadyProcessed = paymentTransactionsList.find(
+      tx => tx.razorpayPaymentId === razorpay_payment_id && tx.status === 'SUCCESS'
+    );
+    if (alreadyProcessed) {
+      return res.json({
+        success: true,
+        verified: true,
+        duplicate: true,
+        transaction: alreadyProcessed,
+      });
+    }
+
+    const keySecret = process.env.RAZORPAY_KEY_SECRET || 'rzp_test_secret_placeholder';
+    const payload = `${razorpay_order_id}|${razorpay_payment_id}`;
+    const expectedSignature = crypto
+      .createHmac('sha256', keySecret)
+      .update(payload)
+      .digest('hex');
+
+    let isSignatureValid = false;
+    if (razorpay_signature) {
+      if (razorpay_signature === expectedSignature) {
+        isSignatureValid = true;
+      } else if (
+        (keySecret === 'rzp_test_secret_placeholder' || !process.env.RAZORPAY_KEY_SECRET) &&
+        (razorpay_signature.startsWith('test_sig_') || razorpay_signature === 'test_mode_success')
+      ) {
+        isSignatureValid = true;
+      }
+    } else {
+      return res.status(400).json({
+        success: false,
+        verified: false,
+        error: 'Missing Razorpay cryptographic signature',
+      });
+    }
+
+    const paidAmt = Number(feeDetails.amount) || 0;
+    const invoiceNumber = feeDetails.invoiceNumber || 'INV-2026-SEM6-045';
+
+    if (!isSignatureValid) {
+      const failedTx: PaymentTransaction = {
+        id: `TXN-FEE-${Date.now().toString().slice(-6)}`,
+        razorpayOrderId: razorpay_order_id,
+        razorpayPaymentId: razorpay_payment_id,
+        orderId: invoiceNumber,
+        studentId: feeDetails.studentId || 'STU-8842',
+        studentName: feeDetails.studentName || 'Faizan Ali',
+        studentRoll: '0827CS221045',
+        studentDept: 'Computer Science & Engineering',
+        amount: paidAmt,
+        currency: 'INR',
+        paymentMethod: feeDetails.methodDetails || 'Razorpay Fee Gateway',
+        status: 'FAILED',
+        failureReason: 'HMAC SHA256 Signature Verification Mismatch',
+        dateTime: 'Just now',
+        timestamp: Date.now(),
+      };
+      paymentTransactionsList = [failedTx, ...paymentTransactionsList];
+
+      return res.status(400).json({
+        success: false,
+        verified: false,
+        error: 'Invalid payment signature. Signature verification failed on server.',
+      });
+    }
+
+    const existingPendingIdx = paymentTransactionsList.findIndex(
+      tx => tx.razorpayOrderId === razorpay_order_id && tx.status === 'PENDING'
+    );
+
+    const successTx: PaymentTransaction = {
+      id: existingPendingIdx >= 0 ? paymentTransactionsList[existingPendingIdx].id : `TXN-FEE-${Date.now().toString().slice(-6)}`,
+      razorpayOrderId: razorpay_order_id,
+      razorpayPaymentId: razorpay_payment_id,
+      razorpaySignature: razorpay_signature,
+      orderId: invoiceNumber,
+      studentId: feeDetails.studentId || 'STU-8842',
+      studentName: feeDetails.studentName || 'Faizan Ali',
+      studentRoll: '0827CS221045',
+      studentDept: 'Computer Science & Engineering',
+      amount: paidAmt,
+      currency: 'INR',
+      paymentMethod: feeDetails.methodDetails || 'Razorpay Fee Gateway (UPI / Card / NetBanking)',
+      status: 'SUCCESS',
+      dateTime: 'Just now',
+      timestamp: Date.now(),
+    };
+
+    if (existingPendingIdx >= 0) {
+      paymentTransactionsList[existingPendingIdx] = successTx;
+    } else {
+      paymentTransactionsList = [successTx, ...paymentTransactionsList];
+    }
+
+    res.json({
+      success: true,
+      verified: true,
+      transaction: successTx,
+    });
+  } catch (err: any) {
+    console.error('[Razorpay Fee Verification Error]:', err);
+    res.status(500).json({ success: false, verified: false, error: err.message || 'Fee payment verification failed' });
+  }
+});
+
 // 4. Razorpay Webhook Endpoint
 apiV1Router.post('/canteen/razorpay/webhook', async (req: Request, res: Response) => {
   try {

@@ -151,3 +151,63 @@ export async function verifyPaymentOnServer(payload: VerifyPaymentPayload): Prom
 
   return data;
 }
+
+export interface VerifyFeePaymentPayload {
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature: string;
+  feeDetails: {
+    invoiceId: string;
+    invoiceNumber: string;
+    amount: number;
+    methodDetails?: string;
+    studentId?: string;
+    studentName?: string;
+  };
+}
+
+/**
+ * Create a Razorpay Order for university fee payment through the backend API.
+ */
+export async function createFeeRazorpayOrder(params: {
+  invoiceId: string;
+  invoiceNumber: string;
+  amount: number;
+  studentId?: string;
+  studentName?: string;
+}): Promise<CreateOrderResponse> {
+  const res = await fetch('/api/v1/fees/razorpay/create-order', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+
+  if (!res.ok) {
+    const errorBody = await res.json().catch(() => ({}));
+    throw new Error(errorBody.error || `Failed to create Razorpay fee order (${res.status})`);
+  }
+
+  return await res.json();
+}
+
+/**
+ * Verify fee payment signature with the server using HMAC SHA256.
+ */
+export async function verifyFeePaymentOnServer(payload: VerifyFeePaymentPayload): Promise<VerifyPaymentResponse> {
+  const res = await fetch('/api/v1/fees/razorpay/verify-payment', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+
+  const data = await res.json().catch(() => ({ success: false, verified: false, error: 'Network response error' }));
+  if (!res.ok || !data.verified) {
+    return {
+      success: false,
+      verified: false,
+      error: data.error || 'Server rejected fee payment verification',
+    };
+  }
+
+  return data;
+}

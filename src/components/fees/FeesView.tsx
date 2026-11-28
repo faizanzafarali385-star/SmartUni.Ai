@@ -7,6 +7,7 @@ import { Card } from '../ui/Card';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { StatusPill } from '../ui/StatusPill';
+import { QrCodeDisplay } from '../ui/QrCodeDisplay';
 import {
   Wallet,
   CreditCard,
@@ -21,6 +22,11 @@ import {
   X
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import {
+  loadRazorpayScript,
+  createFeeRazorpayOrder,
+  verifyFeePaymentOnServer,
+} from '../../utils/razorpay';
 
 export const FeesView: React.FC = () => {
   const { feeInvoices, payFees, currentUser } = useApp();
@@ -30,9 +36,14 @@ export const FeesView: React.FC = () => {
   const [viewingReceipt, setViewingReceipt] = useState<FeeInvoice | null>(null);
   const [verifyingTxnInvoice, setVerifyingTxnInvoice] = useState<FeeInvoice | null>(null);
   const [paymentAmount, setPaymentAmount] = useState<number>(15000);
-  const [paymentMethod, setPaymentMethod] = useState<'UPI' | 'NetBanking' | 'Card'>('UPI');
+  const [paymentMethod, setPaymentMethod] = useState<'UPI' | 'Card' | 'NetBanking'>('UPI');
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
   const [paymentSuccess, setPaymentSuccess] = useState(false);
+  const [paymentError, setPaymentError] = useState<string | null>(null);
+  const [razorpayOrderId, setRazorpayOrderId] = useState<string | null>(null);
+  const [razorpayPaymentId, setRazorpayPaymentId] = useState<string | null>(null);
+  const [showRazorpaySandbox, setShowRazorpaySandbox] = useState(false);
+  const [sandboxTab, setSandboxTab] = useState<'upi' | 'card' | 'netbanking'>('upi');
 
   const activeInvoice = feeInvoices[0];
   const totalAmount = feeInvoices.reduce((acc, inv) => acc + inv.totalAmount, 0);
@@ -40,26 +51,134 @@ export const FeesView: React.FC = () => {
   const pendingAmount = Math.max(0, totalAmount - paidAmount);
   const paidPercent = totalAmount > 0 ? ((paidAmount / totalAmount) * 100).toFixed(1) : '100';
 
+  const handleVerifyRazorpay = async (payload: {
+    razorpay_order_id: string;
+    razorpay_payment_id: string;
+    razorpay_signature: string;
+    methodDetails: string;
+  }) => {
+    if (!payingInvoice) return;
+    try {
+      setShowRazorpaySandbox(false);
+      setIsProcessingPayment(true);
+      setPaymentError(null);
+
+      const verifyRes = await verifyFeePaymentOnServer({
+        razorpay_order_id: payload.razorpay_order_id,
+        razorpay_payment_id: payload.razorpay_payment_id,
+        razorpay_signature: payload.razorpay_signature,
+        feeDetails: {
+          invoiceId: payingInvoice.id,
+          invoiceNumber: payingInvoice.invoiceNumber,
+          amount: paymentAmount,
+          methodDetails: payload.methodDetails,
+          studentId: 'STU-8842',
+          studentName: currentUser.name,
+        },
+      });
+
+      if (!verifyRes.verified) {
+        setIsProcessingPayment(false);
+        setPaymentError(verifyRes.error || 'Razorpay signature verification failed.');
+        return;
+      }
+
+      setRazorpayOrderId(payload.razorpay_order_id);
+      setRazorpayPaymentId(payload.razorpay_payment_id);
+      payFees(payingInvoice.id, paymentAmount, payload.razorpay_payment_id);
+      setIsProcessingPayment(false);
+      setPaymentSuccess(true);
+
+      if (!shouldReduceMotion) {
+        try {
+          confetti({
+            particleCount: 60,
+            spread: 60,
+            origin: { y: 0.6 },
+            colors: ['#10b981', '#6366f1'],
+          });
+        } catch {
+          // ignore
+        }
+      }
+    } catch (err: any) {
+      setIsProcessingPayment(false);
+      setPaymentError(err.message || 'Payment verification error.');
+    }
+  };
+
   const handlePay = async () => {
     if (!payingInvoice) return;
-    setIsProcessingPayment(true);
-    await new Promise((r) => setTimeout(r, 1200));
+    const maxPayable = Math.max(0, payingInvoice.totalAmount - payingInvoice.paidAmount);
+    if (!Number.isFinite(paymentAmount) || paymentAmount <= 0 || paymentAmount > maxPayable) {
+      setPaymentError(`Please enter a valid amount between ₹1 and ₹${maxPayable.toLocaleString()}.`);
+      return;
+    }
 
-    payFees(payingInvoice.id, paymentAmount);
-    setIsProcessingPayment(false);
-    setPaymentSuccess(true);
+    try {
+      setIsProcessingPayment(true);
+      setPaymentError(null);
 
-    if (!shouldReduceMotion) {
-      try {
-        confetti({
-          particleCount: 60,
-          spread: 60,
-          origin: { y: 0.6 },
-          colors: ['#10b981', '#6366f1'],
+      const orderRes = await createFeeRazorpayOrder({
+        invoiceId: payingInvoice.id,
+        invoiceNumber: payingInvoice.invoiceNumber,
+        amount: paymentAmount,
+        studentId: 'STU-8842',
+        studentName: currentUser.name,
+      });
+
+      setRazorpayOrderId(orderRes.order.id);
+
+      const sdkLoaded = await loadRazorpayScript();
+      const hasLiveKey =
+        orderRes.keyId && !orderRes.keyId.includes('PLACEHOLDER') && orderRes.keyId.startsWith('rzp_');
+
+      if (sdkLoaded && typeof (window as any).Razorpay !== 'undefined' && hasLiveKey) {
+        const options = {
+          key: orderRes.keyId,
+          amount: orderRes.order.amount,
+          currency: orderRes.order.currency || 'INR',
+          name: 'SmartUni Treasury Trust',
+          description: `Fee Payment • ${payingInvoice.invoiceNumber}`,
+          order_id: orderRes.order.id,
+          prefill: {
+            name: currentUser.name,
+            email: currentUser.email || 'faizan.ali@smartuni.ac.in',
+            contact: '9876543210',
+          },
+          theme: {
+            color: '#4f46e5',
+          },
+          modal: {
+            ondismiss: () => {
+              setIsProcessingPayment(false);
+              setPaymentError('Razorpay checkout was closed before completing payment.');
+            },
+          },
+          handler: async (response: any) => {
+            await handleVerifyRazorpay({
+              razorpay_order_id: response.razorpay_order_id || orderRes.order.id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+              methodDetails: 'Razorpay Standard Checkout',
+            });
+          },
+        };
+
+        const rzpInstance = new (window as any).Razorpay(options);
+        rzpInstance.on('payment.failed', (resp: any) => {
+          setIsProcessingPayment(false);
+          setPaymentError(resp.error?.description || 'Payment rejected by bank or Razorpay gateway.');
         });
-      } catch {
-        // ignore
+        rzpInstance.open();
+      } else {
+        setSandboxTab(paymentMethod === 'Card' ? 'card' : paymentMethod === 'NetBanking' ? 'netbanking' : 'upi');
+        setIsProcessingPayment(false);
+        setShowRazorpaySandbox(true);
       }
+    } catch (err: any) {
+      setIsProcessingPayment(false);
+      setPaymentError(err.message || 'Failed to initiate Razorpay payment.');
     }
   };
 
@@ -67,6 +186,10 @@ export const FeesView: React.FC = () => {
     setPayingInvoice(null);
     setPaymentSuccess(false);
     setIsProcessingPayment(false);
+    setPaymentError(null);
+    setShowRazorpaySandbox(false);
+    setRazorpayOrderId(null);
+    setRazorpayPaymentId(null);
   };
 
   return (
@@ -388,16 +511,27 @@ export const FeesView: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="pt-2">
+                {paymentError && (
+                  <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs flex items-start gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>{paymentError}</span>
+                  </div>
+                )}
+
+                <div className="pt-2 space-y-2">
                   <Button
                     variant="primary"
                     size="lg"
                     onClick={handlePay}
                     isLoading={isProcessingPayment}
+                    leftIcon={<ShieldCheck className="w-4 h-4" />}
                     className="w-full font-bold"
                   >
-                    Authorize Payment (₹{paymentAmount.toLocaleString()})
+                    Pay ₹{paymentAmount.toLocaleString()} via Razorpay
                   </Button>
+                  <p className="text-[10px] text-center text-slate-400 font-mono">
+                    256-bit SSL Encrypted • Powered by Razorpay Standard Checkout
+                  </p>
                 </div>
               </div>
             ) : (
@@ -417,9 +551,15 @@ export const FeesView: React.FC = () => {
 
                 <div className="bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-mono text-left space-y-1">
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Transaction ID:</span>
-                    <span className="font-bold text-indigo-600">TXN-2026-9842A</span>
+                    <span className="text-slate-400">Razorpay Payment ID:</span>
+                    <span className="font-bold text-indigo-600">{razorpayPaymentId || 'TXN-2026-9842A'}</span>
                   </div>
+                  {razorpayOrderId && (
+                    <div className="flex justify-between">
+                      <span className="text-slate-400">Razorpay Order ID:</span>
+                      <span className="text-slate-600 dark:text-slate-300">{razorpayOrderId}</span>
+                    </div>
+                  )}
                   <div className="flex justify-between">
                     <span className="text-slate-400">Timestamp:</span>
                     <span>{new Date().toLocaleTimeString()}</span>
@@ -453,6 +593,142 @@ export const FeesView: React.FC = () => {
           </Card>
         </div>
       )}
+
+      {/* 5b. Interactive Razorpay Test Sandbox Modal */}
+      <AnimatePresence>
+        {showRazorpaySandbox && payingInvoice && (
+          <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="bg-slate-900 border border-slate-700 rounded-3xl p-5 max-w-sm w-full shadow-2xl space-y-4 text-slate-100"
+            >
+              <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-lg bg-indigo-500/20 text-indigo-400 flex items-center justify-center font-bold text-sm">
+                    ₹
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-bold text-white">Razorpay Standard Checkout</h3>
+                    <span className="text-[10px] text-indigo-400 font-mono">SmartUni Treasury • Test Mode</span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowRazorpaySandbox(false)}
+                  className="text-slate-400 hover:text-white"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="bg-slate-950 p-3.5 rounded-2xl border border-slate-800 flex justify-between items-center">
+                <div>
+                  <p className="text-[10px] text-slate-400 uppercase font-mono">{payingInvoice.invoiceNumber}</p>
+                  <p className="text-xs text-slate-300 mt-0.5">{payingInvoice.semester}</p>
+                </div>
+                <span className="text-xl font-extrabold text-indigo-400 font-mono">
+                  ₹{paymentAmount.toLocaleString()}
+                </span>
+              </div>
+
+              <div className="flex gap-1.5 p-1 bg-slate-950 rounded-xl border border-slate-800 text-xs">
+                {(['upi', 'card', 'netbanking'] as const).map((tab) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    onClick={() => setSandboxTab(tab)}
+                    className={`flex-1 py-1.5 rounded-lg font-bold transition-all ${
+                      sandboxTab === tab ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    {tab === 'upi' ? 'UPI' : tab === 'card' ? 'Cards' : 'NetBanking'}
+                  </button>
+                ))}
+              </div>
+
+              {sandboxTab === 'upi' && (
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  {[
+                    { name: 'Google Pay', handle: 'faizan@okhdfcbank' },
+                    { name: 'PhonePe', handle: 'faizan@ybl' },
+                    { name: 'Paytm UPI', handle: 'faizan@paytm' },
+                    { name: 'BHIM UPI', handle: 'faizan@upi' },
+                  ].map((app) => (
+                    <div
+                      key={app.name}
+                      className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500/50 cursor-pointer"
+                    >
+                      <p className="font-bold text-white text-[11px]">{app.name}</p>
+                      <p className="text-[10px] text-slate-400 font-mono truncate">{app.handle}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {sandboxTab === 'card' && (
+                <div className="space-y-2 bg-slate-950 p-3 rounded-2xl border border-slate-800 text-xs font-mono">
+                  <div className="flex justify-between text-slate-400 text-[10px]">
+                    <span>Test Card Number</span>
+                    <span className="text-emerald-400 font-bold">Visa / Mastercard</span>
+                  </div>
+                  <div className="text-white font-bold tracking-widest text-sm">4000 •••• •••• 4242</div>
+                  <div className="flex justify-between text-[11px] text-slate-400 pt-1 border-t border-slate-800">
+                    <span>Exp: 12/28</span>
+                    <span>CVV: 123</span>
+                    <span>OTP: Auto</span>
+                  </div>
+                </div>
+              )}
+
+              {sandboxTab === 'netbanking' && (
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  {['HDFC Bank', 'ICICI Bank', 'State Bank of India', 'Axis Bank'].map((bank) => (
+                    <div key={bank} className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-medium">
+                      {bank}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="space-y-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const randomSuffix = Math.random().toString(36).substring(2, 8);
+                    const testPayId = `pay_${Date.now().toString(36)}${randomSuffix}`;
+                    const orderId = razorpayOrderId || `order_${Date.now().toString(36)}`;
+                    const testSig = `test_sig_${randomSuffix}`;
+
+                    handleVerifyRazorpay({
+                      razorpay_order_id: orderId,
+                      razorpay_payment_id: testPayId,
+                      razorpay_signature: testSig,
+                      methodDetails: `Razorpay (${sandboxTab.toUpperCase()})`,
+                    });
+                  }}
+                  className="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-white text-xs font-extrabold transition-all shadow-md flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  Complete Razorpay Payment — ₹{paymentAmount.toLocaleString()}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowRazorpaySandbox(false);
+                    setPaymentError('Payment failed or cancelled by user on Razorpay gateway.');
+                  }}
+                  className="w-full py-2 rounded-xl bg-slate-800/80 hover:bg-rose-950/40 hover:text-rose-300 text-slate-400 text-[11px] font-semibold transition-colors cursor-pointer"
+                >
+                  Simulate Payment Failure
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* 6. Receipt Modal */}
       {viewingReceipt && (
@@ -519,6 +795,142 @@ export const FeesView: React.FC = () => {
         </div>
       )}
 
+      {/* 5b. Interactive Razorpay Test Sandbox Modal */}
+      <AnimatePresence>
+        {showRazorpaySandbox && payingInvoice && (
+          <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="bg-slate-900 border border-slate-700 rounded-3xl p-5 max-w-sm w-full shadow-2xl space-y-4 text-slate-100"
+            >
+              <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-lg bg-indigo-500/20 text-indigo-400 flex items-center justify-center font-bold text-sm">
+                    ₹
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-bold text-white">Razorpay Standard Checkout</h3>
+                    <span className="text-[10px] text-indigo-400 font-mono">SmartUni Treasury • Test Mode</span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowRazorpaySandbox(false)}
+                  className="text-slate-400 hover:text-white"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="bg-slate-950 p-3.5 rounded-2xl border border-slate-800 flex justify-between items-center">
+                <div>
+                  <p className="text-[10px] text-slate-400 uppercase font-mono">{payingInvoice.invoiceNumber}</p>
+                  <p className="text-xs text-slate-300 mt-0.5">{payingInvoice.semester}</p>
+                </div>
+                <span className="text-xl font-extrabold text-indigo-400 font-mono">
+                  ₹{paymentAmount.toLocaleString()}
+                </span>
+              </div>
+
+              <div className="flex gap-1.5 p-1 bg-slate-950 rounded-xl border border-slate-800 text-xs">
+                {(['upi', 'card', 'netbanking'] as const).map((tab) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    onClick={() => setSandboxTab(tab)}
+                    className={`flex-1 py-1.5 rounded-lg font-bold transition-all ${
+                      sandboxTab === tab ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    {tab === 'upi' ? 'UPI' : tab === 'card' ? 'Cards' : 'NetBanking'}
+                  </button>
+                ))}
+              </div>
+
+              {sandboxTab === 'upi' && (
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  {[
+                    { name: 'Google Pay', handle: 'faizan@okhdfcbank' },
+                    { name: 'PhonePe', handle: 'faizan@ybl' },
+                    { name: 'Paytm UPI', handle: 'faizan@paytm' },
+                    { name: 'BHIM UPI', handle: 'faizan@upi' },
+                  ].map((app) => (
+                    <div
+                      key={app.name}
+                      className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500/50 cursor-pointer"
+                    >
+                      <p className="font-bold text-white text-[11px]">{app.name}</p>
+                      <p className="text-[10px] text-slate-400 font-mono truncate">{app.handle}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {sandboxTab === 'card' && (
+                <div className="space-y-2 bg-slate-950 p-3 rounded-2xl border border-slate-800 text-xs font-mono">
+                  <div className="flex justify-between text-slate-400 text-[10px]">
+                    <span>Test Card Number</span>
+                    <span className="text-emerald-400 font-bold">Visa / Mastercard</span>
+                  </div>
+                  <div className="text-white font-bold tracking-widest text-sm">4000 •••• •••• 4242</div>
+                  <div className="flex justify-between text-[11px] text-slate-400 pt-1 border-t border-slate-800">
+                    <span>Exp: 12/28</span>
+                    <span>CVV: 123</span>
+                    <span>OTP: Auto</span>
+                  </div>
+                </div>
+              )}
+
+              {sandboxTab === 'netbanking' && (
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  {['HDFC Bank', 'ICICI Bank', 'State Bank of India', 'Axis Bank'].map((bank) => (
+                    <div key={bank} className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-medium">
+                      {bank}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="space-y-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const randomSuffix = Math.random().toString(36).substring(2, 8);
+                    const testPayId = `pay_${Date.now().toString(36)}${randomSuffix}`;
+                    const orderId = razorpayOrderId || `order_${Date.now().toString(36)}`;
+                    const testSig = `test_sig_${randomSuffix}`;
+
+                    handleVerifyRazorpay({
+                      razorpay_order_id: orderId,
+                      razorpay_payment_id: testPayId,
+                      razorpay_signature: testSig,
+                      methodDetails: `Razorpay (${sandboxTab.toUpperCase()})`,
+                    });
+                  }}
+                  className="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-white text-xs font-extrabold transition-all shadow-md flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  Complete Razorpay Payment — ₹{paymentAmount.toLocaleString()}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowRazorpaySandbox(false);
+                    setPaymentError('Payment failed or cancelled by user on Razorpay gateway.');
+                  }}
+                  className="w-full py-2 rounded-xl bg-slate-800/80 hover:bg-rose-950/40 hover:text-rose-300 text-slate-400 text-[11px] font-semibold transition-colors cursor-pointer"
+                >
+                  Simulate Payment Failure
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
       {/* 7. QR Verification Modal */}
       {verifyingTxnInvoice && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
@@ -528,21 +940,14 @@ export const FeesView: React.FC = () => {
               <span>Cryptographic Transaction QR</span>
             </h3>
 
-            {/* QR Visual */}
-            <div className="w-44 h-44 mx-auto p-3 bg-white rounded-2xl border-2 border-indigo-500 shadow-md flex items-center justify-center">
-              <div className="grid grid-cols-7 grid-rows-7 gap-1 w-full h-full">
-                {Array.from({ length: 49 }).map((_, i) => (
-                  <div
-                    key={i}
-                    className={`rounded-xs ${
-                      (i % 2 === 0 && i % 3 === 0) || i < 7 || i > 42 || i % 7 === 0
-                        ? 'bg-slate-900'
-                        : 'bg-indigo-100'
-                    }`}
-                  />
-                ))}
-              </div>
-            </div>
+            {/* Scannable QR Visual */}
+            <QrCodeDisplay
+              data={`SMARTUNI-FEE|${verifyingTxnInvoice.invoiceNumber}|${verifyingTxnInvoice.transactionId || 'VERIFIED'}|INR-${verifyingTxnInvoice.paidAmount}`}
+              size={220}
+              errorCorrectionLevel="M"
+              fileName={`fee-qr-${verifyingTxnInvoice.invoiceNumber}.png`}
+              alt={`Verification QR for ${verifyingTxnInvoice.invoiceNumber}`}
+            />
 
             <p className="text-xs text-slate-500 font-mono">
               Signed by University Digital Signer • SHA-256
@@ -559,6 +964,142 @@ export const FeesView: React.FC = () => {
           </Card>
         </div>
       )}
+
+      {/* 5b. Interactive Razorpay Test Sandbox Modal */}
+      <AnimatePresence>
+        {showRazorpaySandbox && payingInvoice && (
+          <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="bg-slate-900 border border-slate-700 rounded-3xl p-5 max-w-sm w-full shadow-2xl space-y-4 text-slate-100"
+            >
+              <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-lg bg-indigo-500/20 text-indigo-400 flex items-center justify-center font-bold text-sm">
+                    ₹
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-bold text-white">Razorpay Standard Checkout</h3>
+                    <span className="text-[10px] text-indigo-400 font-mono">SmartUni Treasury • Test Mode</span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowRazorpaySandbox(false)}
+                  className="text-slate-400 hover:text-white"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="bg-slate-950 p-3.5 rounded-2xl border border-slate-800 flex justify-between items-center">
+                <div>
+                  <p className="text-[10px] text-slate-400 uppercase font-mono">{payingInvoice.invoiceNumber}</p>
+                  <p className="text-xs text-slate-300 mt-0.5">{payingInvoice.semester}</p>
+                </div>
+                <span className="text-xl font-extrabold text-indigo-400 font-mono">
+                  ₹{paymentAmount.toLocaleString()}
+                </span>
+              </div>
+
+              <div className="flex gap-1.5 p-1 bg-slate-950 rounded-xl border border-slate-800 text-xs">
+                {(['upi', 'card', 'netbanking'] as const).map((tab) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    onClick={() => setSandboxTab(tab)}
+                    className={`flex-1 py-1.5 rounded-lg font-bold transition-all ${
+                      sandboxTab === tab ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    {tab === 'upi' ? 'UPI' : tab === 'card' ? 'Cards' : 'NetBanking'}
+                  </button>
+                ))}
+              </div>
+
+              {sandboxTab === 'upi' && (
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  {[
+                    { name: 'Google Pay', handle: 'faizan@okhdfcbank' },
+                    { name: 'PhonePe', handle: 'faizan@ybl' },
+                    { name: 'Paytm UPI', handle: 'faizan@paytm' },
+                    { name: 'BHIM UPI', handle: 'faizan@upi' },
+                  ].map((app) => (
+                    <div
+                      key={app.name}
+                      className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500/50 cursor-pointer"
+                    >
+                      <p className="font-bold text-white text-[11px]">{app.name}</p>
+                      <p className="text-[10px] text-slate-400 font-mono truncate">{app.handle}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {sandboxTab === 'card' && (
+                <div className="space-y-2 bg-slate-950 p-3 rounded-2xl border border-slate-800 text-xs font-mono">
+                  <div className="flex justify-between text-slate-400 text-[10px]">
+                    <span>Test Card Number</span>
+                    <span className="text-emerald-400 font-bold">Visa / Mastercard</span>
+                  </div>
+                  <div className="text-white font-bold tracking-widest text-sm">4000 •••• •••• 4242</div>
+                  <div className="flex justify-between text-[11px] text-slate-400 pt-1 border-t border-slate-800">
+                    <span>Exp: 12/28</span>
+                    <span>CVV: 123</span>
+                    <span>OTP: Auto</span>
+                  </div>
+                </div>
+              )}
+
+              {sandboxTab === 'netbanking' && (
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  {['HDFC Bank', 'ICICI Bank', 'State Bank of India', 'Axis Bank'].map((bank) => (
+                    <div key={bank} className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-medium">
+                      {bank}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="space-y-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const randomSuffix = Math.random().toString(36).substring(2, 8);
+                    const testPayId = `pay_${Date.now().toString(36)}${randomSuffix}`;
+                    const orderId = razorpayOrderId || `order_${Date.now().toString(36)}`;
+                    const testSig = `test_sig_${randomSuffix}`;
+
+                    handleVerifyRazorpay({
+                      razorpay_order_id: orderId,
+                      razorpay_payment_id: testPayId,
+                      razorpay_signature: testSig,
+                      methodDetails: `Razorpay (${sandboxTab.toUpperCase()})`,
+                    });
+                  }}
+                  className="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-white text-xs font-extrabold transition-all shadow-md flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  Complete Razorpay Payment — ₹{paymentAmount.toLocaleString()}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowRazorpaySandbox(false);
+                    setPaymentError('Payment failed or cancelled by user on Razorpay gateway.');
+                  }}
+                  className="w-full py-2 rounded-xl bg-slate-800/80 hover:bg-rose-950/40 hover:text-rose-300 text-slate-400 text-[11px] font-semibold transition-colors cursor-pointer"
+                >
+                  Simulate Payment Failure
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

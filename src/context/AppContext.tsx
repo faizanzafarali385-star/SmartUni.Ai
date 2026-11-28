@@ -60,7 +60,7 @@ interface AppContextType {
   approveCertificate: (certificateId: string) => void;
   createHelpdeskTicket: (ticket: Omit<HelpdeskTicket, 'id' | 'ticketNumber' | 'createdAt' | 'status' | 'escalationCount'>) => HelpdeskTicket;
   resolveHelpdeskTicket: (ticketId: string, notes: string) => void;
-  payFees: (invoiceId: string, amount: number) => void;
+  payFees: (invoiceId: string, amount: number, transactionId?: string) => void;
   markNotificationRead: (id: string) => void;
   
   // Faculty attendance session state
@@ -457,8 +457,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   // Action: Pay Fees
-  const payFees = (invoiceId: string, amount: number) => {
-    const txn = `TXN-UPI-${Math.floor(10000000 + Math.random() * 90000000)}`;
+  const payFees = (invoiceId: string, amount: number, transactionId?: string) => {
+    const txn = transactionId || `TXN-UPI-${Math.floor(10000000 + Math.random() * 90000000)}`;
     setFeeInvoices(prev =>
       prev.map(inv => {
         if (inv.id === invoiceId) {

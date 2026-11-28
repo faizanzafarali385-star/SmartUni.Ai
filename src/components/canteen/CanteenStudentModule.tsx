@@ -17,6 +17,7 @@ import {
   createRazorpayOrder,
   verifyPaymentOnServer,
 } from '../../utils/razorpay';
+import { QrCodeDisplay } from '../ui/QrCodeDisplay';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -1076,14 +1077,6 @@ export const CanteenStudentModule: React.FC = () => {
   };
 
 
-  const QRGrid = () => (
-    <div className="grid grid-cols-7 gap-0.5 w-full h-full p-1 bg-slate-950 rounded-xl">
-      {Array.from({ length: 49 }).map((_, i) => (
-        <div key={i} className={`rounded-sm ${[0,6,42,48,16,24,32].includes(i) ? 'bg-amber-400' : i % 5 === 0 ? 'bg-white' : 'bg-slate-900'}`} />
-      ))}
-    </div>
-  );
-
   return (
     <div className="space-y-4">
 
@@ -1923,22 +1916,13 @@ export const CanteenStudentModule: React.FC = () => {
               </div>
 
               {/* Order QR Code Token */}
-              <div className="w-36 h-36 bg-white p-2.5 rounded-2xl mx-auto shadow-xl border border-slate-200">
-                <div className="grid grid-cols-7 gap-0.5 w-full h-full p-1 bg-slate-950 rounded-xl">
-                  {Array.from({ length: 49 }).map((_, i) => (
-                    <div
-                      key={i}
-                      className={`rounded-sm ${
-                        [0, 6, 42, 48, 16, 24, 32].includes(i)
-                          ? 'bg-amber-400'
-                          : i % 5 === 0
-                          ? 'bg-white'
-                          : 'bg-slate-900'
-                      }`}
-                    />
-                  ))}
-                </div>
-              </div>
+              <QrCodeDisplay
+                data={`SMARTUNI-ORDER-${lastOrder.orderId}-${lastOrder.id}`}
+                size={220}
+                errorCorrectionLevel="M"
+                fileName={`canteen-token-${lastOrder.orderId}.png`}
+                alt={`Pickup QR for order ${lastOrder.orderId}`}
+              />
               <p className="text-[10px] text-slate-500">Show this QR / Token at the canteen counter</p>
 
               <div className="grid grid-cols-2 gap-3">
