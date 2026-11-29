@@ -347,6 +347,26 @@ apiV1Router.get('/auth/me', (req: Request, res: Response) => {
   res.json(getUserByRole(role));
 });
 
+apiV1Router.patch('/auth/me', (req: Request, res: Response) => {
+  const { avatar } = req.body || {};
+  if (!avatar || typeof avatar !== 'string') {
+    return res.status(400).json({ detail: 'Valid avatar URL or data URI is required' });
+  }
+
+  const emailHeader = String(req.headers['x-user-email'] || '').toLowerCase().trim();
+  if (emailHeader && registeredUsers.has(emailHeader)) {
+    const existing = registeredUsers.get(emailHeader)!;
+    const updated = { ...existing, avatar };
+    registeredUsers.set(emailHeader, updated);
+    saveRegisteredUsers(registeredUsers);
+    return res.json(updated);
+  }
+
+  const roleHeader = String(req.headers['x-role'] || 'student').toLowerCase();
+  const baseUser = getUserByRole(roleHeader);
+  return res.json({ ...baseUser, avatar });
+});
+
 // ── Academics & Students ────────────────────────────────────────────────────
 apiV1Router.get('/courses/me', (req: Request, res: Response) => {
   res.json(MOCK_COURSES);

@@ -18,16 +18,26 @@ import {
   VolumeX,
   Sparkles,
   Sliders,
-  CheckCircle2
+  CheckCircle2,
+  Camera
 } from 'lucide-react';
+import { ProfilePictureModal } from './ProfilePictureModal';
 
 export const ProfileView: React.FC = () => {
   const navigate = useNavigate();
   const { currentUser, currentRole, theme, toggleTheme } = useApp();
-  const { logout } = useAuth();
+  const { updateAvatar, logout } = useAuth();
   
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [hapticEnabled, setHapticEnabled] = useState(true);
+  const [isAvatarModalOpen, setIsAvatarModalOpen] = useState(false);
+  const [avatarSaved, setAvatarSaved] = useState(false);
+
+  const handleSaveAvatar = async (newAvatar: string) => {
+    await updateAvatar(newAvatar);
+    setAvatarSaved(true);
+    setTimeout(() => setAvatarSaved(false), 3000);
+  };
 
   const handleSignOut = () => {
     logout();
@@ -45,11 +55,22 @@ export const ProfileView: React.FC = () => {
       {/* Identity Card */}
       <Card surface="elevated" className="p-6">
         <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5">
-          <img
-            src={currentUser.avatar}
-            alt={currentUser.name}
-            className="w-20 h-20 rounded-2xl border-2 border-indigo-500 shadow-md object-cover"
-          />
+          <div className="relative group shrink-0">
+            <img
+              src={currentUser.avatar}
+              alt={currentUser.name}
+              className="w-20 h-20 rounded-2xl border-2 border-indigo-500 shadow-md object-cover"
+            />
+            <button
+              type="button"
+              onClick={() => setIsAvatarModalOpen(true)}
+              className="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white border-2 border-white dark:border-slate-900 flex items-center justify-center shadow-md transition-transform hover:scale-105 cursor-pointer"
+              title="Change profile picture"
+              aria-label="Change profile picture"
+            >
+              <Camera className="w-3.5 h-3.5" />
+            </button>
+          </div>
           <div className="flex-1 text-center sm:text-left space-y-1">
             <div className="flex flex-col sm:flex-row sm:items-center gap-2">
               <h2 className="text-xl font-bold text-slate-900 dark:text-white">
@@ -113,6 +134,38 @@ export const ProfileView: React.FC = () => {
         </h3>
 
         <div className="divide-y divide-slate-100 dark:divide-slate-800">
+          {/* Profile Picture */}
+          <div className="py-3 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3 min-w-0">
+              <img
+                src={currentUser.avatar}
+                alt={currentUser.name}
+                className="w-9 h-9 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+              />
+              <div className="min-w-0">
+                <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-2">
+                  Profile Picture
+                  {avatarSaved && (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+                      <CheckCircle2 className="w-3 h-3" /> Updated
+                    </span>
+                  )}
+                </span>
+                <span className="text-xs text-slate-400 block truncate">
+                  Upload a custom photo, pick a preset avatar, or paste an image URL
+                </span>
+              </div>
+            </div>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setIsAvatarModalOpen(true)}
+              leftIcon={<Camera className="w-3.5 h-3.5" />}
+            >
+              Change Photo
+            </Button>
+          </div>
+
           {/* Theme switch */}
           <div className="py-3 flex items-center justify-between">
             <div>
@@ -190,6 +243,15 @@ export const ProfileView: React.FC = () => {
           </Button>
         </div>
       </Card>
+
+      <ProfilePictureModal
+        open={isAvatarModalOpen}
+        onOpenChange={setIsAvatarModalOpen}
+        currentAvatar={currentUser.avatar}
+        userName={currentUser.name}
+        role={currentRole}
+        onSave={handleSaveAvatar}
+      />
     </div>
   );
 };

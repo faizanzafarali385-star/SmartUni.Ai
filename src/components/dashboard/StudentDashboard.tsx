@@ -148,11 +148,11 @@ export const StudentDashboard: React.FC = () => {
       {/* 1. WELCOME + INTELLIGENT STATUS LINE (Full Width, Compact) */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-slate-200/80 dark:border-slate-800/80">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
               {greeting}, {currentUser.name.split(' ')[0]}
             </h1>
-            <span className="text-xs px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 font-mono font-semibold border border-indigo-200 dark:border-indigo-800">
+            <span className="text-xs px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 font-mono font-semibold border border-indigo-200 dark:border-indigo-800 whitespace-nowrap">
               Semester 6 • B.Tech CSE
             </span>
           </div>
@@ -175,25 +175,25 @@ export const StudentDashboard: React.FC = () => {
           className="lg:col-span-7 p-5 sm:p-6 bg-gradient-to-br from-violet-500/5 via-indigo-500/5 to-transparent dark:from-violet-950/30 dark:via-indigo-950/20 border-violet-200/80 dark:border-violet-900/40 flex flex-col justify-between"
         >
           <div>
-            <div className="flex items-center justify-between gap-3 mb-4">
-              <div className="flex items-center gap-2.5 group">
-                <div className="w-14 h-14 rounded-xl bg-violet-600 shadow-sm shadow-violet-500/30 overflow-hidden shrink-0 flex items-center justify-center">
+            <div className="flex flex-wrap items-start sm:items-center justify-between gap-2.5 mb-4">
+              <div className="flex items-center gap-2.5 group min-w-0">
+                <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-violet-600 shadow-sm shadow-violet-500/30 overflow-hidden shrink-0 flex items-center justify-center">
                   <img
                     src="/images/campus-ai-robot.jpg"
                     alt="CampusAI Companion"
                     className="w-full h-full object-contain transition-transform duration-200 group-hover:scale-105"
                   />
                 </div>
-                <div>
-                  <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                <div className="min-w-0">
+                  <h2 className="text-sm font-bold text-slate-900 dark:text-white flex flex-wrap items-center gap-1.5">
                     <span>CampusAI Companion</span>
-                    <Badge variant="ai">3D Voice AI</Badge>
+                    <Badge variant="ai" className="whitespace-nowrap shrink-0">3D Voice AI</Badge>
                   </h2>
                   <p className="text-[11px] text-slate-500">Autonomous Digital Campus Co-Pilot</p>
                 </div>
               </div>
 
-              <StatusPill status="ai" label="Aura Nominal" pulse />
+              <StatusPill status="ai" label="Aura Nominal" pulse className="whitespace-nowrap shrink-0" />
             </div>
 
             {/* 3D Avatar Stage Viewport (Desktop/Tablet) */}
@@ -292,7 +292,7 @@ export const StudentDashboard: React.FC = () => {
             </div>
 
             <div className="text-xs font-mono text-slate-500 mt-1">
-              {currentClass.code} • Room {currentClass.room}
+              {currentClass.code} • {currentClass.room}
             </div>
             <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white mt-0.5">
               {currentClass.name}
@@ -312,7 +312,7 @@ export const StudentDashboard: React.FC = () => {
               </div>
             </div>
 
-            <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+            <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
               <span className="text-[11px] text-slate-400 font-mono">Geofence armed: 50m</span>
               <Button
                 size="sm"

@@ -17,7 +17,7 @@ export const StudentLayout: React.FC<{ children: React.ReactNode }> = ({ childre
       {/* Header Bar */}
       <Header onToggleSidebar={() => setSidebarOpen(!sidebarOpen)} />
 
-      <div className="flex pt-16 pb-16 md:pb-0">
+      <div className="flex pt-16 pb-20 md:pb-0">
         {/* Navigation Sidebar */}
         <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 

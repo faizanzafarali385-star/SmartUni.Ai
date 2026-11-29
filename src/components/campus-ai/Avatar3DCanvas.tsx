@@ -62,6 +62,7 @@ interface Avatar3DProps {
   wearSunglasses?: boolean;
   wearHeadphones?: boolean;
   onMovementChange?: (movement: RobotMovement) => void;
+  showStatusBadge?: boolean;
 }
 
 export const Avatar3DCanvas: React.FC<Avatar3DProps> = ({
@@ -71,6 +72,7 @@ export const Avatar3DCanvas: React.FC<Avatar3DProps> = ({
   wearSunglasses = false,
   wearHeadphones = true,
   onMovementChange,
+  showStatusBadge = true,
 }) => {
   const mountRef = useRef<HTMLDivElement>(null);
   const stateRef = useRef(state);
@@ -2894,6 +2896,7 @@ export const Avatar3DCanvas: React.FC<Avatar3DProps> = ({
       <div ref={mountRef} className="w-full h-full cursor-grab active:cursor-grabbing" title="Drag to inspect 3D Robot from any angle" />
 
       {/* State & Movement Overlay Badge */}
+      {showStatusBadge && (
       <div className="absolute bottom-3 left-1/2 -translate-x-1/2 px-3.5 py-1.5 rounded-full text-xs font-semibold backdrop-blur-md border border-slate-200/50 dark:border-slate-800/80 bg-white/85 dark:bg-slate-900/85 tracking-wide flex items-center gap-2 shadow-lg z-10 whitespace-nowrap">
         <span
           className={`w-2.5 h-2.5 rounded-full animate-pulse ${
@@ -2980,6 +2983,7 @@ export const Avatar3DCanvas: React.FC<Avatar3DProps> = ({
             : '🤖 CampusAI 3D Companion'}
         </span>
       </div>
+      )}
     </div>
   );
 };

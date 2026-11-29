@@ -92,7 +92,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar, contextualActio
 
             <div
               onClick={() => navigate('/')}
-              className="cursor-pointer flex items-center justify-start group select-none transition-transform hover:opacity-95 active:scale-[0.99] py-0.5"
+              className="cursor-pointer flex items-center justify-start group select-none transition-transform hover:opacity-95 active:scale-[0.99] py-0.5 min-w-0"
               role="button"
               tabIndex={0}
               onKeyDown={(e) => e.key === 'Enter' && navigate('/')}
@@ -101,7 +101,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar, contextualActio
               <SmartUniLogo
                 variant="full"
                 showTagline={true}
-                className="h-8 xs:h-8.5 sm:h-9.5 md:h-10.5 lg:h-11 w-auto max-w-[190px] xs:max-w-[220px] sm:max-w-[260px] md:max-w-[300px] transition-transform duration-200 group-hover:scale-[1.02]"
+                className="h-7 sm:h-9.5 md:h-10.5 lg:h-11 w-auto max-w-[125px] xs:max-w-[155px] sm:max-w-[260px] md:max-w-[300px] transition-transform duration-200 group-hover:scale-[1.02]"
               />
             </div>
           </div>
@@ -128,11 +128,11 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar, contextualActio
           </div>
 
           {/* Right: Actions, Demo Controls, Theme Toggle, Notifications & Profile */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             {/* Mobile Search Icon Button */}
             <button
               onClick={() => setIsCommandPaletteOpen(true)}
-              className="group md:hidden p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 transition-colors"
+              className="group md:hidden p-1.5 sm:p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 transition-colors"
               aria-label="Open search"
             >
               <Search
@@ -155,7 +155,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar, contextualActio
                   setIsDemoControlsOpen(!isDemoControlsOpen);
                   setIsNotifDropdownOpen(false);
                 }}
-                className={`group px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-medium border flex items-center gap-1.5 sm:gap-2 transition-all ${isDemoControlsOpen
+                className={`group px-2 sm:px-3 py-1.5 rounded-xl text-xs font-medium border flex items-center gap-1 sm:gap-2 transition-all ${isDemoControlsOpen
                     ? 'bg-indigo-50 dark:bg-indigo-950/40 border-indigo-300 dark:border-indigo-700 text-indigo-600 dark:text-indigo-300 shadow-sm'
                     : 'bg-slate-100/80 dark:bg-slate-900/80 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800'
                   }`}
@@ -164,7 +164,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar, contextualActio
                 aria-label="Demo controls"
               >
                 <SlidersHorizontal
-                  className="w-[18px] h-[18px] text-indigo-600 dark:text-indigo-400 transition-transform duration-200 group-hover:scale-110"
+                  className="w-4 h-4 sm:w-[18px] sm:h-[18px] text-indigo-600 dark:text-indigo-400 transition-transform duration-200 group-hover:scale-110"
                   strokeWidth={2}
                 />
                 <span className="hidden sm:inline font-semibold">Demo Controls</span>
@@ -172,7 +172,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar, contextualActio
                   {currentRole}
                 </span>
                 <ChevronDown
-                  className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${isDemoControlsOpen ? 'rotate-180' : ''}`}
+                  className={`hidden sm:block w-4 h-4 text-slate-400 transition-transform duration-200 ${isDemoControlsOpen ? 'rotate-180' : ''}`}
                   strokeWidth={2}
                 />
               </button>

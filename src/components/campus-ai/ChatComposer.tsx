@@ -73,7 +73,7 @@ export const ChatComposer = memo(function ChatComposer({
             role="status"
             aria-live="assertive"
           >
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2">
               <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping shrink-0" />
               <span className="font-medium">Listening… speak clearly</span>
             </div>
@@ -88,7 +88,7 @@ export const ChatComposer = memo(function ChatComposer({
         )}
       </AnimatePresence>
 
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1.5 sm:gap-2">
         {/* Mic button with pulse rings */}
         <div className="relative shrink-0">
           {isListening && !shouldReduceMotion && (
@@ -131,8 +131,8 @@ export const ChatComposer = memo(function ChatComposer({
             value={inputText}
             onChange={e => onInputChange(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Ask anything (attendance, exams, fees, ML concepts…)"
-            className={`w-full bg-slate-50 dark:bg-slate-950 border focus:border-indigo-500 rounded-xl pl-4 pr-9 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none transition-all ${
+            placeholder="Ask CampusAI anything..."
+            className={`w-full bg-slate-50 dark:bg-slate-950 border focus:border-indigo-500 rounded-xl pl-3 sm:pl-4 pr-8 sm:pr-9 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none transition-all ${
               hasText
                 ? 'border-indigo-400/70 dark:border-indigo-500/60 shadow-sm shadow-indigo-500/10'
                 : 'border-slate-200 dark:border-slate-800'

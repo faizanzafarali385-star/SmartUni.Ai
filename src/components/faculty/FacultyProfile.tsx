@@ -2,11 +2,13 @@ import React, { useState } from 'react';
 import { useAuth } from '../../auth/useAuth';
 import {
   UserCircle2, Mail, Phone, MapPin, Award, BookOpen,
-  Shield, Key, Clock, Radio, CheckCircle2, QrCode, Hash
+  Shield, Key, Clock, Radio, CheckCircle2, QrCode, Hash, Camera
 } from 'lucide-react';
+import { ProfilePictureModal } from '../profile/ProfilePictureModal';
 
 export const FacultyProfile: React.FC = () => {
-  const { user } = useAuth();
+  const { user, updateAvatar } = useAuth();
+  const [isAvatarModalOpen, setIsAvatarModalOpen] = useState(false);
   const [officeHours, setOfficeHours] = useState('Mon, Wed 03:00 PM - 05:00 PM');
   const [cabin, setCabin] = useState('Faculty Block B - Room 402');
   const [phone, setPhone] = useState('+91 98451 22910');
@@ -26,12 +28,26 @@ export const FacultyProfile: React.FC = () => {
 
         <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 relative z-10">
           <div className="relative">
-            <div className="w-24 h-24 rounded-2xl bg-indigo-600/30 border border-indigo-500/40 flex items-center justify-center text-3xl font-bold text-indigo-300">
-              {user?.name?.slice(0, 2).toUpperCase() || 'FC'}
-            </div>
-            <div className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-emerald-500 border-2 border-slate-900 flex items-center justify-center" title="Active On Campus">
-              <CheckCircle2 className="w-3.5 h-3.5 text-white" />
-            </div>
+            {user?.avatar ? (
+              <img
+                src={user.avatar}
+                alt={user.name}
+                className="w-24 h-24 rounded-2xl object-cover border border-indigo-500/40"
+              />
+            ) : (
+              <div className="w-24 h-24 rounded-2xl bg-indigo-600/30 border border-indigo-500/40 flex items-center justify-center text-3xl font-bold text-indigo-300">
+                {user?.name?.slice(0, 2).toUpperCase() || 'FC'}
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={() => setIsAvatarModalOpen(true)}
+              className="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white border-2 border-slate-900 flex items-center justify-center shadow-md transition-transform hover:scale-105 cursor-pointer"
+              title="Change profile picture"
+              aria-label="Change profile picture"
+            >
+              <Camera className="w-3.5 h-3.5" />
+            </button>
           </div>
 
           <div className="flex-1 text-center sm:text-left space-y-1">
@@ -151,6 +167,15 @@ export const FacultyProfile: React.FC = () => {
           </form>
         </div>
       </div>
+
+      <ProfilePictureModal
+        open={isAvatarModalOpen}
+        onOpenChange={setIsAvatarModalOpen}
+        currentAvatar={user?.avatar || ''}
+        userName={user?.name || 'Faculty'}
+        role="faculty"
+        onSave={updateAvatar}
+      />
     </div>
   );
 };

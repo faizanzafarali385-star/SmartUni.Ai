@@ -21,3 +21,5 @@ src/data/processed/sanitizedStudentRecords.json
 
 # Keep public knowledge manifest (non-sensitive)
 !src/data/processed/publicKnowledgeManifest.json
+
+.vercel

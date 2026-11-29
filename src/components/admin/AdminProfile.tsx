@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useAuth } from '../../auth/useAuth';
-import { QrCode, Shield, Key, ShieldCheck, Clock, Hash, LogOut, Smartphone } from 'lucide-react';
+import { QrCode, Shield, Key, ShieldCheck, Clock, Hash, LogOut, Smartphone, Camera } from 'lucide-react';
+import { ProfilePictureModal } from '../profile/ProfilePictureModal';
 
 const AUDIT_TRAIL = [
   { action: 'STUDENT_LOCK',    entity: 'Student',     id: '0827ME221088', by: 'Dr. Sunita Verma', time: '2026-10-02 21:14:33', ip: '10.0.1.52',  detail: 'Hall ticket locked — attendance below threshold.' },
@@ -11,7 +12,8 @@ const AUDIT_TRAIL = [
 ];
 
 export const AdminProfile: React.FC = () => {
-  const { user, logout } = useAuth();
+  const { user, updateAvatar, logout } = useAuth();
+  const [isAvatarModalOpen, setIsAvatarModalOpen] = useState(false);
   const qrHash = '0x7F4B2A9E3D1C8F56'; // mock cryptographic QR hash
 
   return (
@@ -25,8 +27,19 @@ export const AdminProfile: React.FC = () => {
         {/* Identity card */}
         <div className="lg:col-span-2 bg-gradient-to-br from-amber-950/60 to-slate-900 border border-amber-700/30 rounded-2xl p-5 space-y-4">
           <div className="flex items-center gap-3">
-            <img src={user?.avatar} alt={user?.name}
-              className="w-16 h-16 rounded-2xl object-cover border-2 border-amber-500/40 shadow-lg" />
+            <div className="relative shrink-0">
+              <img src={user?.avatar} alt={user?.name}
+                className="w-16 h-16 rounded-2xl object-cover border-2 border-amber-500/40 shadow-lg" />
+              <button
+                type="button"
+                onClick={() => setIsAvatarModalOpen(true)}
+                className="absolute -bottom-1.5 -right-1.5 w-6 h-6 rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950 border-2 border-slate-900 flex items-center justify-center shadow-md transition-transform hover:scale-105 cursor-pointer"
+                title="Change profile picture"
+                aria-label="Change profile picture"
+              >
+                <Camera className="w-3 h-3" />
+              </button>
+            </div>
             <div>
               <div className="flex items-center gap-1.5 mb-1">
                 <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
@@ -109,6 +122,15 @@ export const AdminProfile: React.FC = () => {
       <button onClick={logout}
         className="flex items-center gap-2 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition-colors"
       ><LogOut className="w-4 h-4" />Sign Out of Admin Portal</button>
+
+      <ProfilePictureModal
+        open={isAvatarModalOpen}
+        onOpenChange={setIsAvatarModalOpen}
+        currentAvatar={user?.avatar || ''}
+        userName={user?.name || 'Administrator'}
+        role="admin"
+        onSave={updateAvatar}
+      />
     </div>
   );
 };

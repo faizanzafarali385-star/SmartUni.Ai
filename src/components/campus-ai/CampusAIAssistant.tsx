@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Avatar3DCanvas, RobotMovement } from './Avatar3DCanvas';
 import { useApp } from '../../context/AppContext';
 import { robotAudio } from '../../utils/robotAudio';
+import { generateLocalCampusReply } from '../../utils/campusFallbackAI';
 import {
   Mic,
   MicOff,
@@ -171,7 +172,7 @@ interface ChatMessage {
 }
 
 export const CampusAIAssistant: React.FC = () => {
-  const { currentUser, setActiveTab } = useApp();
+  const { currentUser, setActiveTab, courses, exams, feeInvoices, busRoutes, canteenOrders } = useApp();
   const [searchParams, setSearchParams] = useSearchParams();
   const promptHandledRef = useRef<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([
@@ -1007,12 +1008,16 @@ export const CampusAIAssistant: React.FC = () => {
         }),
       });
 
-      if (!res.ok) {
-        throw new Error(`Server returned ${res.status}`);
+      const contentType = res.headers.get('content-type') || '';
+      if (!res.ok || !contentType.includes('application/json')) {
+        throw new Error(`Server returned ${res.status} (${contentType || 'non-json'})`);
       }
 
       const data = await res.json();
-      const replyText = data.reply || "I've checked your campus records.";
+      if (!data?.reply) {
+        throw new Error('Empty reply from AI backend');
+      }
+      const replyText = data.reply;
       const analysis = analyzeEmotion(query, replyText);
       setCurrentEmotionAnalysis(analysis);
       const followUps = getFollowUpsForMessage(query, replyText);
@@ -1034,10 +1039,17 @@ export const CampusAIAssistant: React.FC = () => {
       setActiveEmotionMood(`🎭 Emotion: ${analysis.moodLabel}`);
       speakText(replyText, undefined, analysis.sequence, analysis);
     } catch (err) {
-      console.error(err);
+      console.warn('CampusAI backend unavailable, using local campus intelligence:', err);
       setIsThinking(false);
-      setAvatarState('idle');
-      const fallbackReply = 'I retrieved your campus data. All services are connected and ready.';
+      const localResult = generateLocalCampusReply(query, {
+        currentUser,
+        courses,
+        exams,
+        feeInvoices,
+        busRoutes,
+        canteenOrders,
+      });
+      const fallbackReply = localResult.reply;
       const analysis = analyzeEmotion(query, fallbackReply);
       setCurrentEmotionAnalysis(analysis);
       const followUps = getFollowUpsForMessage(query, fallbackReply);
@@ -1048,6 +1060,7 @@ export const CampusAIAssistant: React.FC = () => {
           sender: 'assistant',
           text: fallbackReply,
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          actionExecuted: localResult.actionExecuted ?? undefined,
           emotionBadge: analysis.moodLabel,
           suggestedFollowUps: followUps,
         },
@@ -1487,9 +1500,9 @@ export const CampusAIAssistant: React.FC = () => {
     : ROBOT_MOVEMENTS.filter((m) => m.category === movementTab);
 
   return (
-    <div className="h-[calc(100vh-4.5rem)] min-h-[640px] flex flex-col lg:flex-row gap-4 max-w-7xl mx-auto p-2 sm:p-4">
+    <div className="lg:h-[calc(100vh-4.5rem)] lg:min-h-[640px] flex flex-col lg:flex-row gap-3 sm:gap-4 max-w-7xl mx-auto p-1.5 sm:p-4">
       {/* LEFT COLUMN: 3D Companion Stage */}
-      <div className="w-full lg:w-5/12 flex flex-col relative rounded-3xl overflow-hidden bg-slate-950 border border-slate-800/80 shadow-2xl h-[380px] sm:h-[440px] lg:h-full shrink-0">
+      <div className="w-full lg:w-5/12 flex flex-col relative rounded-2xl sm:rounded-3xl overflow-hidden bg-slate-950 border border-slate-800/80 shadow-2xl h-[230px] sm:h-[340px] lg:h-full shrink-0">
         {/* Ambient atmospheric glows */}
         <div className="absolute -top-24 -left-24 w-72 h-72 bg-indigo-600/15 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -bottom-24 -right-24 w-72 h-72 bg-cyan-500/15 rounded-full blur-3xl pointer-events-none" />
@@ -1510,6 +1523,7 @@ export const CampusAIAssistant: React.FC = () => {
             wearSunglasses={wearSunglasses}
             wearHeadphones={wearHeadphones}
             onMovementChange={(m) => setCurrentMovement(m)}
+            showStatusBadge={false}
           />
 
           {/* Live Debug Mode HUD Overlay */}
@@ -1674,7 +1688,7 @@ export const CampusAIAssistant: React.FC = () => {
       </div>
 
       {/* RIGHT COLUMN: Unified Conversation & Companion Hub */}
-      <div className="w-full lg:w-7/12 flex flex-col bg-white/90 dark:bg-slate-900/90 backdrop-blur-2xl border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-3 sm:p-4 lg:p-5 shadow-2xl overflow-hidden flex-1 lg:h-full">
+      <div className="w-full lg:w-7/12 flex flex-col bg-white/90 dark:bg-slate-900/90 backdrop-blur-2xl border border-slate-200/80 dark:border-slate-800/80 rounded-2xl sm:rounded-3xl p-3 sm:p-4 lg:p-5 shadow-2xl overflow-hidden min-h-[430px] sm:min-h-[480px] lg:min-h-0 flex-1 lg:h-full">
         {/* Chat Hub Header */}
         <div className="flex items-center justify-between pb-3 border-b border-slate-200/70 dark:border-slate-800/70 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">

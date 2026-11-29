@@ -62,7 +62,7 @@ export const StageHeader = memo(function StageHeader({
               <span className={`absolute inline-flex h-full w-full rounded-full opacity-75 ${cfg.dot}`} />
               <span className={`relative inline-flex rounded-full h-2 w-2 ${cfg.dot.split(' ')[0]}`} />
             </span>
-            <span className="text-[11px] font-semibold hidden sm:inline truncate max-w-[120px]">
+            <span className="text-[11px] font-semibold truncate max-w-[110px] sm:max-w-[140px]">
               {avatarState === 'idle'
                 ? (activeEmotionMood.length > 22
                   ? activeEmotionMood.substring(0, 22) + '…'

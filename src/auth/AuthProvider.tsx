@@ -23,6 +23,7 @@ interface AuthContextType {
     rememberMe?: boolean;
   }) => Promise<UserProfile>;
   devLogin: (role: UserRole) => Promise<void>;
+  updateAvatar: (avatarUrl: string) => Promise<void>;
   logout: () => void;
 }
 
@@ -275,13 +276,49 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const login = useCallback(async (identifier: string, password: string, expectedRole?: UserRole, rememberMe = true) => {
+    const trimmedId = identifier.trim();
+    const trimmedPassword = password.trim();
+    if (!trimmedId) {
+      throw new Error('Identifier (Email, Roll Number, or Staff ID) is required');
+    }
+    if (!trimmedPassword) {
+      throw new Error('Password is required');
+    }
+
+    const resolveRoleFromIdentifier = (): UserRole => {
+      if (expectedRole) return expectedRole;
+      const idLower = trimmedId.toLowerCase();
+      if (idLower.includes('admin') || idLower.includes('sunita') || idLower.startsWith('adm')) return 'admin';
+      if (idLower.includes('faculty') || idLower.includes('prof') || idLower.includes('rajesh') || idLower.startsWith('fac')) return 'faculty';
+      if (idLower.includes('canteen') || idLower.includes('ramesh') || idLower.startsWith('can')) return 'canteen';
+      return 'student';
+    };
+
+    const completeLocalLogin = (role: UserRole) => {
+      const mockUser = getMockUserByRole(role);
+      const mockToken = `smartuni-jwt-${role}-${Date.now()}`;
+      saveStoredAuth(mockToken, mockUser, { rememberMe, provider: null });
+      setToken(mockToken);
+      setUser(mockUser);
+      window.dispatchEvent(new CustomEvent('smartuni:rolechange', { detail: mockUser.role }));
+      window.dispatchEvent(new CustomEvent('smartuni:userupdate', { detail: mockUser }));
+    };
+
     setIsLoading(true);
     try {
       const res = await fetch('/api/v1/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ identifier, password, expectedRole }),
+        body: JSON.stringify({ identifier: trimmedId, password: trimmedPassword, expectedRole }),
       });
+
+      const contentType = res.headers.get('content-type') || '';
+
+      // If static hosting (e.g. Vercel) returns 404/405 or HTML rewrite, use local demo auth
+      if (!contentType.includes('application/json') || res.status === 404 || res.status === 405 || res.status >= 500) {
+        completeLocalLogin(resolveRoleFromIdentifier());
+        return;
+      }
 
       if (!res.ok) {
         const errorData = await res.json().catch(() => ({ detail: 'Authentication failed' }));
@@ -290,7 +327,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       const data = await res.json();
       const accessToken = data.accessToken || data.access_token || `smartuni-jwt-${data.user?.role || expectedRole || 'student'}-${Date.now()}`;
-      const userProfile: UserProfile = data.user || getMockUserByRole(expectedRole || 'student');
+      const userProfile: UserProfile = data.user || getMockUserByRole(resolveRoleFromIdentifier());
 
       saveStoredAuth(accessToken, userProfile, { rememberMe, provider: null });
       setToken(accessToken);
@@ -298,16 +335,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       window.dispatchEvent(new CustomEvent('smartuni:rolechange', { detail: userProfile.role }));
       window.dispatchEvent(new CustomEvent('smartuni:userupdate', { detail: userProfile }));
     } catch (err: any) {
-      // Fallback for demo when server route encounters network issue
-      if (err.message?.includes('Failed to fetch') || err.message?.includes('NetworkError')) {
-        const role = expectedRole || 'student';
-        const mockUser = getMockUserByRole(role);
-        const mockToken = `smartuni-jwt-${role}-${Date.now()}`;
-        saveStoredAuth(mockToken, mockUser, { rememberMe, provider: null });
-        setToken(mockToken);
-        setUser(mockUser);
-        window.dispatchEvent(new CustomEvent('smartuni:rolechange', { detail: mockUser.role }));
-        window.dispatchEvent(new CustomEvent('smartuni:userupdate', { detail: mockUser }));
+      // Fallback for demo when server route is unreachable or non-JSON
+      if (
+        err instanceof SyntaxError ||
+        err.message?.includes('Failed to fetch') ||
+        err.message?.includes('NetworkError')
+      ) {
+        completeLocalLogin(resolveRoleFromIdentifier());
         return;
       }
       throw err;
@@ -428,6 +462,57 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsLoading(false);
   }, []);
 
+  const updateAvatar = useCallback(async (avatarUrl: string) => {
+    const {
+      token: storedToken,
+      role: storedRole,
+      user: storedUser,
+      provider: storedProvider,
+      persistent,
+    } = readStoredAuth();
+
+    const baseUser = user || storedUser || getMockUserByRole(storedRole);
+    const updatedUser: UserProfile = {
+      ...baseUser,
+      avatar: avatarUrl,
+    };
+
+    const activeToken = storedToken || `smartuni-jwt-${updatedUser.role}-${Date.now()}`;
+    const isGoogleSession = storedProvider === 'google' || activeToken.includes('google');
+
+    saveStoredAuth(activeToken, updatedUser, {
+      rememberMe: persistent,
+      provider: isGoogleSession ? 'google' : null,
+    });
+    if (isGoogleSession) {
+      saveGoogleAccountForFuture(updatedUser);
+    }
+
+    setUser(updatedUser);
+    if (!token) {
+      setToken(activeToken);
+    }
+    window.dispatchEvent(new CustomEvent('smartuni:userupdate', { detail: updatedUser }));
+
+    try {
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${activeToken}`,
+        'x-role': updatedUser.role,
+      };
+      if (updatedUser.email) {
+        headers['x-user-email'] = updatedUser.email;
+      }
+      await fetch('/api/v1/auth/me', {
+        method: 'PATCH',
+        headers,
+        body: JSON.stringify({ avatar: avatarUrl }),
+      });
+    } catch {
+      // Offline/demo fallback already persisted locally
+    }
+  }, [user, token]);
+
   const logout = useCallback(() => {
     clearStoredAuth();
     try {
@@ -452,6 +537,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         login,
         loginWithGoogle,
         devLogin,
+        updateAvatar,
         logout,
       }}
     >
